@@ -81,8 +81,11 @@ def run_agent(
         reply = model.invoke(messages)
     else:
         if isinstance(reply, AIMessage) and reply.tool_calls:  # still asking for tools after the cap
-            messages.append(HumanMessage(FINAL_NUDGE))
-            reply = llm.invoke([m for m in messages if not _has_tool_calls(m)])
+            # The final call runs without tools, so tool messages are dropped; their results (passages
+            # still wrapped as data) go along as text, or the model would answer without its sources.
+            results = "\n\n".join(str(m.content) for m in messages if isinstance(m, ToolMessage))
+            final = HumanMessage(f"{FINAL_NUDGE}\n\nTool results so far:\n\n{results}")
+            reply = llm.invoke([*(m for m in messages if not _has_tool_calls(m)), final])
     answer = check_answer(str(reply.content).strip()) or "Sorry, I could not produce an answer."
     return AgentResult(answer, ctx.steps, ctx.sources, round(time.monotonic() - started, 1))
 

@@ -1,7 +1,7 @@
 import json
 from datetime import date
 
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, ToolMessage
 
 from jura_bot_compact.chat import safety
 from jura_bot_compact.chat.agent import run_agent
@@ -124,12 +124,18 @@ def test_agent_reports_unknown_tool_and_tool_errors(kb, embeddings, settings):
     assert any("delete_everything" in e for e in events)
 
 
-def test_agent_stops_after_max_steps(kb, embeddings, settings):
+def test_agent_stops_after_max_steps(kb, embeddings, settings, monkeypatch):
     calls = [tool_call("list_documents", {}, f"c{i}") for i in range(MAX_TOOL_STEPS + 1)]
     llm = FakeToolModel(responses=[*calls, AIMessage("Final answer.")])
+    seen: list[list] = []
+    original = FakeToolModel.invoke
+    monkeypatch.setattr(FakeToolModel, "invoke", lambda self, msgs, *a, **k: seen.append(msgs) or original(self, msgs))
     result = run_agent("Q", [], llm, ToolContext(kb, embeddings, settings))
     assert result.answer == "Final answer."
     assert len(result.steps) == MAX_TOOL_STEPS
+    final = seen[-1]
+    assert not any(isinstance(m, ToolMessage) or getattr(m, "tool_calls", None) for m in final)
+    assert "agg.txt" in final[-1].content  # the tool results reach the final, tool-free call
 
 
 def test_agent_blocks_system_prompt_leak(kb, embeddings, settings):
