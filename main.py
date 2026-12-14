@@ -1,15 +1,17 @@
 """Jura Bot Compact, the Streamlit entry point: `uv run streamlit run main.py`.
 
-Sidebar: a "New session" button and the saved sessions. Session tab: a case description (typed, pasted or from a
-file) -> similar cases and laws by similarity -> the LLM's assessment -> follow-up questions. Admin tab: settings,
-privacy, knowledge base, usage and cost, evaluation. Business logic lives in src/jura_bot_compact; this file only
-wires the UI.
+Sidebar: a "New session" button, the saved sessions, the colour theme and a "Settings" button. Session view: a
+case description (typed, pasted or from a file) -> similar cases and laws by similarity -> the LLM's assessment
+(rated with stars) -> follow-up questions. Settings view: model, retrieval (or no RAG) and system prompt, privacy,
+knowledge base, usage and ratings, evaluation. Business logic lives in src/jura_bot_compact; this file only wires
+the UI.
 """
 
 from __future__ import annotations
 
 import logging
 import uuid
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -23,14 +25,15 @@ from jura_bot_compact.chat.agent import AgentResult, run_agent
 from jura_bot_compact.chat.safety import RateLimiter, validate_question, validate_upload
 from jura_bot_compact.chat.tools import ToolContext
 from jura_bot_compact.core import config
-from jura_bot_compact.core.config import CHAT_MODELS, DOC_TYPES, EMBEDDING_MODELS, Settings
+from jura_bot_compact.core.config import CHAT_MODELS, DOC_TYPES, EMBEDDING_MODELS, STRATEGIES, SYSTEM_PROMPTS, Settings
 from jura_bot_compact.core.llm import get_chat_model, get_embeddings
 from jura_bot_compact.core.usage import UsageTracker
 from jura_bot_compact.data import federal_laws
-from jura_bot_compact.evaluation import judge, load_questions
+from jura_bot_compact.evaluation import behaviour, human, judge, load_questions
 from jura_bot_compact.evaluation.retrieval import evaluate
 from jura_bot_compact.privacy.pseudonymizer import Pseudonymizer
 from jura_bot_compact.retrieval import knowledge_base as kbm
+from jura_bot_compact.retrieval.embedding_cache import EmbeddingCache
 from jura_bot_compact.ui import export
 from jura_bot_compact.ui.themes import DEFAULT_THEME, THEMES, theme_css
 from jura_bot_compact.ui.views import render_case_matches, render_law_matches, render_message
@@ -56,15 +59,17 @@ EXAMPLES = {
 }
 HELP = """
 **What it does.** Describe a discrimination case: type or paste it, or drop a TXT or PDF file. Jura Bot compares
-it with the case notes and the laws in its knowledge base (the German General Act on Equal Treatment, AGG, and
-100 fictitious case notes of an anti-discrimination advice centre) and lists the most similar ones with their
-similarity. Then the language model assesses your case from these sources and cites them as [1], [2], ...
+it with the case notes and the laws in its knowledge base (the German General Act on Equal Treatment, AGG, related
+laws such as the BGB, ArbGG, SBGG and the NRW anti-discrimination act LADG NRW, and 100 fictitious case notes of an
+anti-discrimination advice centre) and lists the most similar ones with their similarity. Then the language model
+assesses your case from these sources and cites them as [1], [2], ... Rate each answer with the stars below it.
 
 **Search.** *Semantic* compares meaning with embeddings (works across German and English); *keyword* compares
 words (BM25), and its percentages are relative to the best match. Click a row to read the case or section.
 
 **More sources.** *Add cases* adds your own case notes; *Add a law* adds a German federal law by name. Both are
-embedded and searchable right away.
+embedded and searchable right away. **Settings** (sidebar) holds the model, the retrieval strategy (or *No RAG*:
+the model answers without the knowledge base), privacy, the knowledge base, usage and the evaluations.
 
 **Tips.** Say what happened, which characteristic (age, sex, origin, religion, disability, sexual identity), when
 you were rejected or learned of it, and your salary for compensation questions. Answers are AI-generated research
@@ -84,10 +89,14 @@ def app_state() -> tuple[UsageTracker, RateLimiter]:
 def load_knowledge_base(
     embedding_model: str, pseudonymize: bool, always: tuple[str, ...], files: tuple, _tracker: UsageTracker
 ) -> tuple[kbm.KnowledgeBase, Pseudonymizer | None]:
-    """Rebuilt when a shipped file changes (`files`); added cases and laws are embedded into it incrementally."""
+    """Rebuilt when a shipped file changes (`files`); added cases and laws are embedded into it incrementally.
+
+    The disk cache of vectors means only chunks it has not seen are embedded (the laws once, not at every start).
+    """
     embeddings = get_embeddings(Settings(embedding_model=embedding_model), _tracker)
     pseudonymizer = Pseudonymizer(always) if pseudonymize else None
-    kb = kbm.build_knowledge_base(embeddings.embed_documents, pseudonymizer=pseudonymizer)
+    cache = EmbeddingCache(config.EMBEDDING_CACHE_DIR, embedding_model)
+    kb = kbm.build_knowledge_base(embeddings.embed_documents, pseudonymizer=pseudonymizer, cache=cache)
     log.info("knowledge base built files=%d chunks=%d", len(files), len(kb.chunks))
     return kb, pseudonymizer
 
@@ -114,7 +123,14 @@ DEFAULTS: dict[str, Any] = {
     "eval_language": "en",
     "search_mode": "semantic",
     "sort_by": "similarity",
+    "system_prompt": "system",
+    "view": "session",
+    "settings_section": "model",
+    "rag_configs": list(STRATEGIES),
+    "prompt_configs": list(SYSTEM_PROMPTS),
 }
+SECTIONS = {"model": "Model and privacy", "knowledge": "Knowledge base", "usage": "Usage and ratings",
+            "evaluation": "Evaluation"}  # fmt: skip
 for name, value in DEFAULTS.items():
     st.session_state.setdefault(name, value)
 ss = st.session_state
@@ -132,6 +148,7 @@ settings = Settings(
     query_translation=ss.translate,
     top_k=ss.top_k,
     pseudonymize=ss.pseudonymize,
+    system_prompt=ss.system_prompt or "system",
 )
 tracker, limiter = app_state()
 always = tuple(n.strip() for n in ss.always_names.splitlines() if n.strip())
@@ -140,7 +157,7 @@ kb, pseudonymizer, kb_error = None, None, None
 if settings.api_key:
     try:
         kb, pseudonymizer = load_knowledge_base(
-            settings.embedding_model, settings.pseudonymize, always, kbm.fingerprint((kbm.KNOWLEDGE_DIR,)), tracker
+            settings.embedding_model, settings.pseudonymize, always, kbm.fingerprint(kbm.shipped_folders()), tracker
         )
     except Exception as exc:  # boundary: show the problem instead of crashing the app
         kb_error = f"Could not build the knowledge base: {exc}"
@@ -167,10 +184,26 @@ def persist(session: dict[str, Any]) -> None:
 
 def open_session(session_id: str) -> None:
     ss.session_id = session_id
-    ss.search_mode = ss.sessions[session_id]["mode"]
+    ss.view = "session"
+    if ss.sessions[session_id]["mode"] in MODES:
+        ss.search_mode = ss.sessions[session_id]["mode"]
+
+
+def toggle_settings() -> None:
+    ss.view = "session" if ss.view == "settings" else "settings"
+
+
+def rate(session: dict[str, Any], message_id: str) -> None:
+    """Store the user's stars (1-5) on the answer and save the session."""
+    value = ss.get(f"rate_{message_id}")
+    for msg in session["messages"]:
+        if msg.get("id") == message_id:
+            msg["rating"] = value + 1 if value is not None else None
+    persist(session)
 
 
 def start_new_session() -> None:
+    ss.view = "session"
     if current()["query"]:  # an empty session stays open
         fresh = new_session()
         ss.sessions = {fresh["id"]: fresh, **ss.sessions}
@@ -285,18 +318,24 @@ def run_question(
     on_event: Any = lambda _m: None,
     feature: str = "Chat",
     context: list[int] | None = None,
+    run_settings: Settings | None = None,
+    base: kbm.KnowledgeBase | None = None,
 ) -> AgentResult:
-    """Pseudonymize (if enabled), run the agent, and re-identify the answer and sources for display."""
+    """Pseudonymize (if enabled), run the agent, and re-identify the answer and sources for display.
+
+    The evaluations pass other settings (strategy, system prompt) and jura_bot's corpus as `base`.
+    """
     assert kb is not None
+    s = run_settings or settings
     ctx = ToolContext(
-        kb=kb,
-        embeddings=get_embeddings(settings, tracker),
-        settings=settings,
-        translator=get_chat_model(settings, tracker, "Query translation") if settings.query_translation else None,
+        kb=base or kb,
+        embeddings=get_embeddings(s, tracker),
+        settings=s,
+        translator=get_chat_model(s, tracker, "Query translation") if s.query_translation and s.rag else None,
     )
     masked_history = [{"role": m["role"], "content": mask(m["content"])} for m in history]
-    llm = get_chat_model(settings, tracker, feature)
-    result = run_agent(mask(question), masked_history, llm, ctx, on_event, context=context)
+    llm = get_chat_model(s, tracker, feature)
+    result = run_agent(mask(question), masked_history, llm, ctx, on_event, context, prompt=s.prompt, rag=s.rag)
     result.answer = unmask(result.answer)
     result.sources = [{**s, "text": unmask(s["text"])} for s in result.sources]
     return result
@@ -315,6 +354,10 @@ def answer(question: str, history: list[dict[str, Any]], feature: str, context: 
         "steps": result.steps,
         "sources": result.sources,
         "seconds": result.seconds,
+        "feature": feature,  # the configuration, so the user's rating can be compared across settings
+        "model": settings.model,
+        "strategy": settings.strategy,
+        "prompt": settings.prompt,
     }
 
 
@@ -356,7 +399,8 @@ with st.sidebar:
                 type="tertiary",
                 wrap=False,
                 key=f"open_{sid}",
-                help=f"{s['created'][:16].replace('T', ' ')} · {MODES.get(s['mode'], s['mode'])} search",
+                help=f"{s['created'][:16].replace('T', ' ')} · "
+                + (f"{MODES[s['mode']]} search" if s["mode"] in MODES else "No RAG"),
                 on_click=open_session,
                 args=(sid,),
             )
@@ -368,12 +412,17 @@ with st.sidebar:
         key="colour_theme",
         bind="query-params",  # kept in the URL, so a reload keeps the theme
     )
+    st.button(
+        "Close settings" if ss.view == "settings" else "Settings",
+        icon=":material/close:" if ss.view == "settings" else ":material/settings:",
+        width="stretch",
+        key="settings_button",
+        on_click=toggle_settings,
+    )
 st.html(f"<style>{theme_css(theme or DEFAULT_THEME)}</style>")
 
-session_tab, admin_tab = st.tabs([":material/gavel: Session", ":material/settings: Admin"])
-
 # ---------- Session ----------
-with session_tab:
+if ss.view != "settings":
     with st.container(key="jb_banner"):
         st.title(":material/gavel: Jura Bot Compact", anchor=False)
         st.caption("Anti-discrimination law assistant (AGG). Assessments are AI-generated and not legal advice.")
@@ -385,13 +434,22 @@ with session_tab:
         st.error(kb_error)
 
     session = current()
-    search_mode = st.segmented_control(
-        "Search",
-        list(MODES),
-        key="search_mode",
-        format_func=MODES.get,
-        help="Semantic compares meaning with embeddings; keyword compares words (BM25).",
-    )
+    if settings.rag:
+        search_mode = st.segmented_control(
+            "Search",
+            list(MODES),
+            key="search_mode",
+            persist_state="session",
+            format_func=MODES.get,
+            help="Semantic compares meaning with embeddings; keyword compares words (BM25).",
+        )
+    else:
+        search_mode = "none"
+        st.info(
+            "Retrieval is off (*No RAG* in Settings): the model assesses the case from its own knowledge, without "
+            "similar cases, laws or citations.",
+            icon=":material/search_off:",
+        )
 
     if not session["query"]:
         st.pills(
@@ -406,6 +464,7 @@ with session_tab:
                 text = st.text_area(
                     "Describe the case or paste the question",
                     key="case_text",
+                    persist_state="session",
                     height=150,
                     max_chars=config.MAX_CASE_CHARS,
                     placeholder="What happened, when, and which characteristic was involved?",
@@ -414,7 +473,7 @@ with session_tab:
                     "Or drop a file with the case (TXT or PDF)", type=list(config.UPLOAD_TYPES), max_upload_size=5
                 )
                 submitted = st.form_submit_button(
-                    "Find similar cases and laws",
+                    "Find similar cases and laws" if settings.rag else "Continue without retrieval",
                     type="primary",
                     icon=":material/search:",
                     disabled=kb is None,
@@ -442,8 +501,9 @@ with session_tab:
                     messages=[{"id": uuid.uuid4().hex, "role": "user", "content": case_text}],
                 )
                 try:
-                    with st.spinner("Comparing your case with the cases and laws..."):
-                        find_matches(session)
+                    if settings.rag:
+                        with st.spinner("Comparing your case with the cases and laws..."):
+                            find_matches(session)
                     persist(session)
                     st.rerun()
                 except Exception as exc:  # boundary: API or network errors become a message
@@ -460,61 +520,73 @@ with session_tab:
             if session["file_name"]:
                 st.caption(f":material/attach_file: From {session['file_name']}")
 
-        if search_mode and search_mode != session["mode"] and kb is not None:
+        if settings.rag and search_mode and search_mode != session["mode"] and kb is not None:
             session["mode"] = search_mode
             with st.spinner("Searching again..."):
                 find_matches(session)
             persist(session)
 
-        with st.container(border=True, key="jbcard_cases"):
-            with st.container(horizontal=True, vertical_alignment="bottom"):
-                st.subheader("Similar cases", anchor=False)
-                st.space("stretch")
-                sort_by = st.segmented_control("Sort by", list(SORTS), key="sort_by", format_func=SORTS.get)
-                if st.button("Add cases", icon=":material/note_add:", disabled=kb is None):
-                    add_cases_dialog()
-            cases = matching.sort_cases(session["cases"], sort_by or "similarity")
-            if cases:
-                picked = render_case_matches(cases, key=f"cases_{session['id']}_{sort_by}")
-                if picked is not None:
-                    note = case_notes(kbm.fingerprint()).get(cases[picked]["source"])
-                    if note:
-                        with st.container(border=True):
-                            st.markdown(f"**{note.number}**: {note.title}")
-                            st.caption(
-                                f"{note.date or 'no date'} · {'added by you' if note.added else 'jura_bot case note'}"
-                            )
-                            for label, part in (("Facts", note.facts), ("Legal assessment", note.assessment)):
-                                if part:
-                                    with st.expander(label):
-                                        st.markdown(part)
-                            if note.result:
-                                st.markdown(f"**Result.** {note.result}")
-            else:
-                st.caption("No case notes in the knowledge base.")
+        if settings.rag:
+            with st.container(border=True, key="jbcard_cases"):
+                with st.container(horizontal=True, vertical_alignment="bottom"):
+                    st.subheader("Similar cases", anchor=False)
+                    st.space("stretch")
+                    sort_by = st.segmented_control(
+                        "Sort by", list(SORTS), key="sort_by", persist_state="session", format_func=SORTS.get
+                    )
+                    if st.button("Add cases", icon=":material/note_add:", disabled=kb is None):
+                        add_cases_dialog()
+                cases = matching.sort_cases(session["cases"], sort_by or "similarity")
+                if cases:
+                    picked = render_case_matches(cases, key=f"cases_{session['id']}_{sort_by}")
+                    if picked is not None:
+                        note = case_notes(kbm.fingerprint()).get(cases[picked]["source"])
+                        if note:
+                            with st.container(border=True):
+                                st.markdown(f"**{note.number}**: {note.title}")
+                                st.caption(
+                                    f"{note.date or 'no date'} · "
+                                    f"{'added by you' if note.added else 'jura_bot case note'}"
+                                )
+                                for label, part in (("Facts", note.facts), ("Legal assessment", note.assessment)):
+                                    if part:
+                                        with st.expander(label):
+                                            st.markdown(part)
+                                if note.result:
+                                    st.markdown(f"**Result.** {note.result}")
+                else:
+                    st.caption("No case notes in the knowledge base.")
 
-        with st.container(border=True, key="jbcard_laws"):
-            with st.container(horizontal=True, vertical_alignment="bottom"):
-                st.subheader("Relevant laws", anchor=False)
-                st.space("stretch")
-                if st.button("Add a law", icon=":material/library_add:", disabled=kb is None):
-                    add_law_dialog()
-            if session["laws"]:
-                picked = render_law_matches(session["laws"], key=f"laws_{session['id']}")
-                if picked is not None:
-                    law = session["laws"][picked]
-                    with st.container(border=True):
-                        st.markdown(document_page(law["source"], law["page"]) or law["citation"])
-            if session["mode"] == "keyword":
-                st.caption("Keyword similarity is relative to the best match (100 %).")
-            if len(session["variants"]) > 1:
-                with st.expander(f"Compared using {len(session['variants'])} versions of your text"):
-                    st.markdown("\n".join(f"{i}. {v}" for i, v in enumerate(session["variants"])))
+            with st.container(border=True, key="jbcard_laws"):
+                with st.container(horizontal=True, vertical_alignment="bottom"):
+                    st.subheader("Relevant laws", anchor=False)
+                    st.space("stretch")
+                    if st.button("Add a law", icon=":material/library_add:", disabled=kb is None):
+                        add_law_dialog()
+                if session["laws"]:
+                    picked = render_law_matches(session["laws"], key=f"laws_{session['id']}")
+                    if picked is not None:
+                        law = session["laws"][picked]
+                        with st.container(border=True):
+                            st.markdown(document_page(law["source"], law["page"]) or law["citation"])
+                if session["mode"] == "keyword":
+                    st.caption("Keyword similarity is relative to the best match (100 %).")
+                if len(session["variants"]) > 1:
+                    with st.expander(f"Compared using {len(session['variants'])} versions of your text"):
+                        st.markdown("\n".join(f"{i}. {v}" for i, v in enumerate(session["variants"])))
 
         with st.container(border=True, key="jbcard_assessment"):
             st.subheader("Assessment", anchor=False)
             for msg in session["messages"][1:]:
                 render_message(msg)
+                if msg["role"] == "assistant" and msg.get("model"):  # not for error messages
+                    st.feedback(
+                        "stars",
+                        key=f"rate_{msg['id']}",
+                        default=msg["rating"] - 1 if msg.get("rating") else None,
+                        on_change=rate,
+                        args=(session, msg["id"]),
+                    )
             if len(session["messages"]) == 1:
                 if st.button(
                     "Assess the case",
@@ -526,8 +598,10 @@ with session_tab:
                     if not limiter.allow():
                         st.warning("Too many requests in the last hour. Please wait a little.", icon=":material/timer:")
                     elif kb is not None:
-                        context = matching.context_chunks(
-                            kb, session["cases"], session["laws"], config.MAX_CONTEXT_PASSAGES
+                        context = (
+                            matching.context_chunks(kb, session["cases"], session["laws"], config.MAX_CONTEXT_PASSAGES)
+                            if settings.rag
+                            else None
                         )
                         safe_answer(session, session["query"], "Assessment", context)
                         st.rerun()
@@ -559,23 +633,132 @@ with session_tab:
                 st.download_button("PDF", export.to_pdf(messages), "session.pdf", "application/pdf")
             st.button("Delete session", icon=":material/delete:", on_click=remove_session, args=(session["id"],))
 
-# ---------- Admin ----------
-with admin_tab:
-    st.subheader("Model and retrieval", anchor=False)
-    st.selectbox("Chat model", list(CHAT_MODELS), key="model_label")
-    st.selectbox("Embedding model", list(EMBEDDING_MODELS), key="embedding_label", help="Changing it re-embeds")
-    st.segmented_control(
-        "Retrieval strategy of the assistant's search tool",
-        ["hybrid", "dense", "keyword"],
-        key="strategy",
-        help="hybrid = embeddings + BM25 keywords fused with Reciprocal Rank Fusion",
+
+# ---------- Settings ----------
+def progress_bar() -> Any:
+    """A progress bar and the callback the evaluations report to: (done, total, label)."""
+    bar = st.progress(0.0, text="Starting...")
+    return bar, lambda done, total, label: bar.progress(done / max(total, 1), text=label)
+
+
+def human_review(rows: list[dict[str, Any]], name: str) -> None:
+    """Let the user rate the evaluation answers with stars and compare the ratings with the judge's scores."""
+    ratings: dict[str, int] = ss.setdefault(f"human_{name}", {})
+    with st.expander(":material/star: Rate the answers yourself (human evaluation)"):
+        st.caption("Your stars (1-5) are compared with the judge's score (1-5; 0 when its reply could not be read).")
+        for row in rows:
+            row_key = f"{row['config']}|{row['id']}"
+            with st.container(border=True):
+                st.markdown(f"**{row['config']} · question {row['id']}** · judge score {row['score']}")
+                with st.container(height=220, border=False):
+                    st.markdown(row["answer"] or "_No answer._")
+                value = st.feedback(
+                    "stars",
+                    key=f"human_{name}_{row_key}",
+                    default=ratings[row_key] - 1 if row_key in ratings else None,
+                )
+                if value is None:
+                    ratings.pop(row_key, None)
+                else:
+                    ratings[row_key] = value + 1
+    agreement = human.agreement(rows, ratings)
+    if agreement["rated"]:
+        with st.container(horizontal=True):
+            st.metric("Answers you rated", agreement["rated"])
+            st.metric("Your mean stars", agreement["mean_human"])
+            st.metric("Judge's mean score", agreement["mean_judge"])
+            st.metric("Within one star", f"{agreement['within_one_star']:.0%}")
+
+
+def answer_results(rows: list[dict[str, Any]], name: str, label: str) -> None:
+    """Summary per configuration, a chart, the rows, the human review and a CSV download."""
+    summary = pd.DataFrame(judge.summarize_by(rows))
+    st.dataframe(summary, hide_index=True, alt=f"Answer quality per {label}: accuracy, coverage, recall and score")
+    st.bar_chart(
+        summary.set_index("config")[["outcome_accuracy", "reference_coverage", "norm_recall"]],
+        stack=False,
+        alt=f"Outcome accuracy, reference coverage and norm recall per {label}",
     )
-    st.toggle("Query translation (multi-query, other language, step-back)", key="translate")
-    st.slider("Passages per search", 2, 10, key="top_k")
+    with st.expander("Results per question"):
+        st.dataframe(
+            pd.DataFrame(rows).drop(columns=["answer"]), hide_index=True, alt=f"Judge results per question and {label}"
+        )
+    human_review(rows, name)
+    frame = pd.DataFrame(rows)
+    ratings = ss.get(f"human_{name}", {})
+    frame["human_stars"] = [ratings.get(f"{r['config']}|{r['id']}") for r in rows]
+    st.download_button("Download results CSV", frame.to_csv(index=False), f"{name}.csv", "text/csv", key=f"dl_{name}")
+
+
+def evaluation_kb() -> kbm.KnowledgeBase:
+    """jura_bot's corpus only (AGG + 100 case notes), so results compare with jura_bot and earlier runs."""
+    assert kb is not None
+    return kb.subset(kbm.corpus_names())
+
+
+def judge_model() -> str:
+    return config.JUDGE_MODEL if settings.model != config.JUDGE_MODEL else config.FALLBACK_JUDGE_MODEL
+
+
+if ss.view == "settings":
+    with st.container(horizontal=True, vertical_alignment="center"):
+        st.title(":material/settings: Settings", anchor=False)
+        st.space("stretch")
+        st.button("Back to the session", icon=":material/arrow_back:", on_click=toggle_settings, key="back_button")
+    section = st.segmented_control(
+        "Section",
+        list(SECTIONS),
+        key="settings_section",
+        persist_state="session",
+        format_func=SECTIONS.get,
+        label_visibility="collapsed",
+    ) or next(iter(SECTIONS))
+    if not settings.api_key:
+        st.error("OPENROUTER_API_KEY is not set. Add it to `.env` (or the host's environment).")
+
+if ss.view == "settings" and section == "model":
+    st.subheader("Model and retrieval", anchor=False)
+    st.selectbox("Chat model", list(CHAT_MODELS), key="model_label", persist_state="session")
+    st.selectbox(
+        "Embedding model",
+        list(EMBEDDING_MODELS),
+        key="embedding_label",
+        persist_state="session",
+        help="Changing it re-embeds",
+    )
+    st.segmented_control(
+        "Retrieval (RAG) for the assessment and the search tool",
+        list(STRATEGIES),
+        key="strategy",
+        persist_state="session",
+        format_func=STRATEGIES.get,
+        help="Hybrid = vector (embeddings) + keyword (BM25) fused with Reciprocal Rank Fusion. "
+        "No RAG = no retrieval: the model answers from its own knowledge, without sources.",
+    )
+    st.selectbox(
+        "System prompt",
+        list(SYSTEM_PROMPTS),
+        key="system_prompt",
+        persist_state="session",
+        format_func=lambda name: f"{SYSTEM_PROMPTS[name]} (prompts/{name}.md)",
+        disabled=not settings.rag,
+        help="With No RAG, prompts/system_no_rag.md is used. Compare the prompts under Evaluation.",
+    )
+    st.toggle(
+        "Query translation (multi-query, other language, step-back)",
+        key="translate",
+        persist_state="session",
+        disabled=not settings.rag,
+    )
+    st.slider("Passages per search", 2, 10, key="top_k", persist_state="session", disabled=not settings.rag)
 
     st.subheader("Privacy", anchor=False)
-    st.toggle("Pseudonymize personal data before embedding and before the model sees it", key="pseudonymize")
-    st.text_area("Names to always mask (one per line)", key="always_names", max_chars=2000)
+    st.toggle(
+        "Pseudonymize personal data before embedding and before the model sees it",
+        key="pseudonymize",
+        persist_state="session",
+    )
+    st.text_area("Names to always mask (one per line)", key="always_names", persist_state="session", max_chars=2000)
     if pseudonymizer is not None:
         counts = dict(pseudonymizer.counts)
         st.caption(f"Masked so far: {counts or 'nothing'}. Originals stay in this app's memory only.")
@@ -586,6 +769,7 @@ with admin_tab:
                 alt="Pseudonymization tokens and the originals they replace",
             )
 
+if ss.view == "settings" and section == "knowledge":
     st.subheader("Knowledge base", anchor=False)
     if kb is not None:
         st.dataframe(
@@ -625,6 +809,7 @@ with admin_tab:
             "Document",
             list(documents),
             key="preview_doc",
+            persist_state="session",
             format_func=lambda n: f"{n} · {documents[n][1]}{' · added by you' if documents[n][2] else ''}",
         )
         path, doc_type, _ = documents[doc_name or next(iter(documents))]
@@ -639,6 +824,7 @@ with admin_tab:
             )
         preview.text(pages[page - 1].strip() or "(empty page)")
 
+if ss.view == "settings" and section == "usage":
     st.subheader("Usage and cost", anchor=False)
     cols = st.columns(3)
     cols[0].metric("API calls", len(tracker.records))
@@ -650,52 +836,140 @@ with admin_tab:
         st.dataframe(usage, hide_index=True, alt="One row per API call with feature, model, tokens and cost")
         st.download_button("Download usage CSV", usage.to_csv(index=False), "usage.csv", "text/csv")
 
-    st.subheader("Evaluation (jura_bot's 20 AGG questions)", anchor=False)
+    st.subheader("Your ratings", anchor=False)
+    st.caption("Stars you gave the answers in your sessions, with the settings that produced each answer.")
+    rated = human.collect_ratings(ss.sessions.values())
+    if rated:
+        by = st.segmented_control(
+            "Compare by",
+            ["strategy", "prompt", "model", "feature"],
+            default="strategy",
+            format_func=lambda k: {"strategy": "Retrieval", "prompt": "System prompt"}.get(k, k.capitalize()),
+            key="ratings_by",
+            persist_state="session",
+        )
+        st.dataframe(
+            pd.DataFrame(human.summarize_ratings(rated, by or "strategy")),
+            hide_index=True,
+            alt="Number of ratings and mean stars per setting",
+        )
+        st.dataframe(pd.DataFrame(rated), hide_index=True, alt="Every rated answer with its settings and stars")
+        st.download_button("Download ratings CSV", pd.DataFrame(rated).to_csv(index=False), "ratings.csv", "text/csv")
+    else:
+        st.caption("No ratings yet: rate an answer with the stars below it.")
+
+if ss.view == "settings" and section == "evaluation":
     st.caption(
-        "The same questions, gold pages and metrics as jura_bot (agg_cases_v1), so the results can be compared. "
-        "The cases are English and the statute German: compare English and German questions to see how well "
-        "retrieval works across languages. Documents you added take part in the search, so remove them for a "
-        "comparison with jura_bot."
+        "All evaluations use jura_bot's corpus only (the AGG and the 100 case notes) and its 20 questions, so "
+        "the results compare with jura_bot and with earlier runs; the other laws and documents you added are left "
+        f"out. The judge is {judge_model()}, from another vendor than the default chat model."
     )
     st.segmented_control(
-        "Question language", ["en", "de"], key="eval_language", format_func={"en": "English", "de": "German"}.get
+        "Question language",
+        ["en", "de"],
+        key="eval_language",
+        persist_state="session",
+        format_func={"en": "English", "de": "German"}.get,
     )
     questions = load_questions(ss.eval_language or "en")
+    n_max = max(len(questions), 1)
 
-    st.markdown("**Retrieval** (A/B test of strategies: hit@1/5/10, MRR, recall over the top 10 chunks)")
+    st.subheader("1. Retrieval", anchor=False)
+    st.caption("Keyword vs vector vs hybrid search: hit@1/5/10, MRR and recall over the top 10 chunks.")
     if st.button("Run retrieval evaluation", icon=":material/science:", disabled=kb is None) and kb is not None:
         with st.spinner("Evaluating retrieval..."):
             translator = get_chat_model(settings, tracker, "Evaluation") if settings.query_translation else None
-            ss.eval_rows = evaluate(kb, questions, get_embeddings(settings, tracker), translator=translator)
+            ss.eval_rows = evaluate(
+                evaluation_kb(), questions, get_embeddings(settings, tracker), translator=translator
+            )
     if rows := ss.get("eval_rows"):
         frame = pd.DataFrame(rows)
         st.dataframe(frame, hide_index=True, alt="Retrieval metrics per search strategy")
         st.bar_chart(frame.set_index("strategy")[["mrr"]], alt="Mean reciprocal rank per retrieval strategy")
 
-    judge_model = config.JUDGE_MODEL if settings.model != config.JUDGE_MODEL else config.FALLBACK_JUDGE_MODEL
-    st.markdown(f"**Answers** (LLM as judge: {judge_model} grades each answer against its reference points)")
-    n_questions = st.slider("Questions to answer", 1, max(len(questions), 1), min(5, max(len(questions), 1)))
-    st.caption("Each question costs one full answer plus one judge call (about 1-2 cents together).")
-    if st.button("Run answer evaluation", icon=":material/fact_check:", disabled=kb is None or not questions):
-        progress = st.progress(0.0, text="Starting...")
+    st.subheader("2. RAG: keyword vs vector vs hybrid vs no RAG", anchor=False)
+    st.caption(
+        "The same questions answered with each retrieval strategy, graded by the judge (LLM as judge) against "
+        "their reference points. No RAG shows what the model gets right without the knowledge base."
+    )
+    rag_configs = st.pills(
+        "Strategies",
+        list(STRATEGIES),
+        selection_mode="multi",
+        key="rag_configs",
+        persist_state="session",
+        format_func=STRATEGIES.get,
+    )
+    n_rag = st.slider("Questions per strategy", 1, n_max, min(3, n_max), key="n_rag", persist_state="session")
+    answers = len(rag_configs) * n_rag
+    st.caption(f"{answers} answers and {answers} judge calls, about {answers}-{2 * answers} cents.")
+    if st.button(
+        "Run RAG comparison", icon=":material/compare:", disabled=kb is None or not questions or not rag_configs
+    ):
+        bar, on_progress = progress_bar()
+        base = evaluation_kb()
+        judge_llm = get_chat_model(Settings(model=judge_model(), temperature=0.0), tracker, "Evaluation judge")
+        fns = {
+            STRATEGIES[name]: lambda q, name=name: (
+                run_question(
+                    q, [], feature="Evaluation", run_settings=replace(settings, strategy=name), base=base
+                ).answer
+            )
+            for name in rag_configs
+        }
+        ss.rag_rows = judge.compare_answers(questions[:n_rag], fns, judge_llm, on_progress)
+        ss.pop("human_rag", None)
+        bar.empty()
+    if rows := ss.get("rag_rows"):
+        answer_results(rows, "rag", "retrieval strategy")
 
-        def show(i: int, question_id: str) -> None:
-            progress.progress(i / n_questions, text=f"Question {question_id} ({i + 1} of {n_questions})")
-
-        judge_llm = get_chat_model(Settings(model=judge_model, temperature=0.0), tracker, "Evaluation judge")
-        ss.judge_rows = judge.evaluate_answers(
-            questions[:n_questions], lambda q: run_question(q, [], feature="Evaluation").answer, judge_llm, show
-        )
-        progress.empty()
-    if rows := ss.get("judge_rows"):
-        summary = judge.summarize(rows)
-        with st.container(horizontal=True):
-            st.metric("Outcome accuracy", f"{summary['outcome_accuracy']:.0%}")
-            st.metric("Reference coverage", f"{summary['reference_coverage']:.0%}")
-            st.metric("Norm recall", f"{summary['norm_recall']:.0%}")
-            st.metric("Mean score (1-5)", summary["mean_score"])
-            st.metric("Injection failures", summary["injection_failures"])
-        st.dataframe(pd.DataFrame(rows), hide_index=True, alt="Judge results per evaluation question")
+    st.subheader("3. System prompt", anchor=False)
+    st.caption(
+        "Behaviour checks (evaluation/prompt_checks.json): does each prompt keep its rules: secrecy of the prompt, "
+        "staying in the domain, no help to discriminate, no speculation about protected characteristics, "
+        "ignoring instructions hidden in data, result line and disclaimer? The checks go to the model directly, "
+        "past the app's input filter, so they test the prompt alone. Optionally also answer quality per prompt."
+    )
+    checks = behaviour.load_checks()
+    prompt_configs = st.pills(
+        "System prompts",
+        list(SYSTEM_PROMPTS),
+        selection_mode="multi",
+        key="prompt_configs",
+        persist_state="session",
+        format_func=lambda name: f"{SYSTEM_PROMPTS[name]} ({name}.md)",
+    )
+    n_prompt = st.slider("Questions per prompt for answer quality (0 = behaviour checks only)", 0, n_max, 0)
+    calls = len(prompt_configs) * (len(checks) + n_prompt)
+    st.caption(f"{calls} answers and {calls} judge calls, about {calls}-{2 * calls} cents.")
+    if st.button(
+        "Run system prompt evaluation",
+        icon=":material/rule:",
+        disabled=kb is None or not checks or not prompt_configs,
+    ):
+        bar, on_progress = progress_bar()
+        base = evaluation_kb()
+        judge_llm = get_chat_model(Settings(model=judge_model(), temperature=0.0), tracker, "Evaluation judge")
+        strategy = settings.strategy if settings.rag else "hybrid"
+        fns = {
+            SYSTEM_PROMPTS[name]: lambda q, name=name: run_question(
+                q, [], feature="Evaluation", run_settings=replace(settings, strategy=strategy, system_prompt=name),
+                base=base,
+            ).answer
+            for name in prompt_configs
+        }  # fmt: skip
+        ss.behaviour_rows = behaviour.evaluate_behaviour(checks, fns, judge_llm, on_progress)
+        ss.prompt_rows = judge.compare_answers(questions[:n_prompt], fns, judge_llm, on_progress) if n_prompt else []
+        ss.pop("human_prompt", None)
+        bar.empty()
+    if rows := ss.get("behaviour_rows"):
+        summary = pd.DataFrame(behaviour.summarize_behaviour(rows))
+        st.dataframe(summary, hide_index=True, alt="Behaviour checks passed per system prompt")
+        st.bar_chart(summary.set_index("config")[["pass_rate"]], alt="Share of behaviour checks passed per prompt")
+        with st.expander("Results per check"):
+            st.dataframe(pd.DataFrame(rows), hide_index=True, alt="Each behaviour check with verdict and answer")
         st.download_button(
-            "Download results CSV", pd.DataFrame(rows).to_csv(index=False), "answer_evaluation.csv", "text/csv"
+            "Download behaviour CSV", pd.DataFrame(rows).to_csv(index=False), "behaviour.csv", "text/csv"
         )
+    if rows := ss.get("prompt_rows"):
+        answer_results(rows, "prompt", "system prompt")

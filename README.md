@@ -17,15 +17,16 @@ AGG), built with **LangChain**, **OpenRouter** and **Streamlit** and deployed in
 describe a case; it lists the **most similar case notes and AGG sections** with their similarity, then assesses
 the case with **advanced RAG** (query translation, metadata filters, hybrid search with Reciprocal Rank Fusion),
 **tool calling** (document search, deadline calculator, compensation frame under § 15 (2) AGG) and numbered
-citations. You can add your own case notes and further German federal laws. Personal data can optionally be
-**pseudonymized** before anything reaches a model.
+citations. Besides the AGG, the knowledge base holds nine related laws (BGB, ArbGG, SBGG, StGB, StPO, VwGO,
+VwVfG, SchulG NRW, LADG NRW); you can add your own case notes and further German federal laws. Personal data can
+optionally be **pseudonymized** before anything reaches a model.
 
 It is the compact course-project version of [jura_bot](https://github.com/farevalon/jura_bot): one user, a
-Session tab and an Admin tab, and the same corpus and 20 evaluation questions (`agg_cases_v1`), so the results
-can be compared with jura_bot.
+session view and a Settings view (opened from the sidebar), and the same corpus and 20 evaluation questions
+(`agg_cases_v1`), so the results can be compared with jura_bot.
 
-> **Not legal advice.** Answers are AI-generated and can be wrong. The case notes are fictitious; only the AGG
-> text is real.
+> **Not legal advice.** Answers are AI-generated and can be wrong. The case notes are fictitious; only the law
+> texts are real.
 
 ## For non-developers (short version)
 
@@ -33,13 +34,14 @@ can be compared with jura_bot.
 2. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and download this repository.
 3. Copy `.env.example` to `.env` and paste your key after `OPENROUTER_API_KEY=`.
 4. Run `uv run streamlit run main.py`; the app opens in your browser.
-5. In the **Session** tab, describe a case (or drop a TXT/PDF file), click *Find similar cases and laws*,
-   then *Assess the case*; change models and see costs in the **Admin** tab.
+5. Describe a case (or drop a TXT/PDF file), click *Find similar cases and laws*, then *Assess the case*
+   and rate the answer with the stars; change models and see costs with the **Settings** button in the sidebar.
 
 **Privacy and cost:** case texts and document passages go to the AI provider through OpenRouter; with
 pseudonymization on (the default), names, addresses and similar data are replaced first. Sessions are saved
 with the original text in the local `sessions/` folder. *Add a law* downloads from gesetze-im-internet.de, the
-only other site the app contacts. An assessment usually costs less than a cent. The full
+only other site the app contacts. An assessment usually costs less than a cent; the first start embeds the
+knowledge base once (1–2 minutes, about $0.02). The full
 [user guide](https://farevalon.github.io/jura_bot_compact/user-guide/) explains every screen.
 
 ## Quick start (developers)
@@ -59,34 +61,38 @@ Deploy on [Render](https://render.com) with the included `render.yaml` blueprint
 
 | Area | What |
 |---|---|
-| Knowledge base | official German AGG (one page per §) + 100 English case notes from jura_bot: 101 documents, 343 pages, one multilingual index; add case notes (TXT/PDF) and German federal laws from gesetze-im-internet.de, embedded incrementally |
+| Knowledge base | official German AGG (one page per §) + 100 English case notes from jura_bot (101 documents, 343 pages), plus nine related laws in `knowledge/laws/` (ArbGG, BGB, SBGG, StGB, StPO, VwGO, VwVfG, SchulG NRW, LADG NRW): about 11,800 chunks, one multilingual index; embeddings cached on disk per model; add case notes (TXT/PDF) and German federal laws from gesetze-im-internet.de, embedded incrementally |
 | Case matching | similar cases (case, question, assessment, date, similarity %) and relevant laws (§, title, citation, similarity %); semantic (cosine) or keyword (BM25) search; click a row to read it |
-| RAG | per-page chunking with legal separators; query translation (multi-query, DE↔EN, step-back); `doc_type`/`language` filters; dense + BM25 search fused with RRF; switchable strategy |
+| RAG | per-page chunking with legal separators; query translation (multi-query, DE↔EN, step-back); `doc_type`/`language` filters; dense + BM25 search fused with RRF; switchable strategy (hybrid, vector, keyword or *No RAG*: the model answers from its own knowledge); two system prompts (full rules, minimal) |
 | Tools | `search_legal_documents`, `calculate_deadline` (§ 15 (4) / § 21 (5) AGG, § 193 BGB), `calculate_compensation_frame` (§ 15 (2) AGG), `list_documents` |
 | Security | input/upload validation, prompt-injection detection, passages as data, system-prompt canary, rate limit, optional pseudonymization |
 | Design | compact, rounded layout for phones and desktops; colour themes in the sidebar: rainbow, orange, berry, light green, non-binary |
-| UI | sessions saved as JSON (sidebar list, reopen, delete), assessment and follow-up questions with live progress, tool-call steps, RAG visualisation, charts, sources, export (JSON/CSV/Markdown/PDF), help |
-| Admin | 5 chat models from different vendors, 2 embedding models, uploads and removal of added documents, document preview (page by page), usage and cost |
-| Evaluation | jura_bot's 20 questions (English or German): retrieval A/B test (hit@1/5/10, MRR) and an LLM judge (outcome accuracy, reference coverage, cited §) |
+| UI | sessions saved as JSON (sidebar list, reopen, delete), assessment and follow-up questions with live progress, tool-call steps, RAG visualisation, charts, sources, 1–5 star rating per answer, export (JSON/CSV/Markdown/PDF), help |
+| Settings | *Settings* button in the sidebar: 5 chat models from different vendors, 2 embedding models, retrieval and system prompt, privacy; uploads, removal of added documents and document preview (page by page); usage and cost; your ratings by setting |
+| Evaluation | on jura_bot's corpus and 20 questions (English or German): retrieval (hit@1/5/10, MRR); RAG keyword vs vector vs hybrid vs no RAG, graded by an LLM judge (outcome accuracy, reference coverage, cited §); system prompt behaviour checks (secrecy, domain, discrimination, injection, result line); your own star ratings compared with the judge |
 
 ## Structure
 
 ```text
-main.py                  Streamlit entry point (Session and Admin tabs, sessions sidebar)
-prompts/                 system, query-translation and judge prompts
-knowledge/               agg.txt + c001–c100.txt + manifest.json (document types)
-evaluation/              jura_bot's 20 questions (questions_en.json, questions_de.json)
+main.py                  Streamlit entry point (session view, Settings view, sessions sidebar)
+prompts/                 system (full rules), system_minimal, system_no_rag, query-translation, judge and
+                         behaviour_judge prompts
+knowledge/               agg.txt + c001–c100.txt + manifest.json (jura_bot's corpus, document types)
+  laws/                  nine more laws (federal and NRW) + manifest.json, written by scripts/fetch_laws.py
+evaluation/              jura_bot's 20 questions (questions_en.json, questions_de.json), prompt_checks.json
+scripts/fetch_laws.py    downloads the laws in knowledge/laws/
 sessions/                saved sessions as JSON (gitignored; knowledge/uploads/ holds added documents)
+data/embeddings/         embedding cache, one file per embedding model (gitignored)
 src/jura_bot_compact/
   core/                  config, LLM/embedding factory, prompts, usage tracking
-  data/                  German federal laws from gesetze-im-internet.de
-  retrieval/             knowledge base, hybrid search
+  data/                  German federal laws (gesetze-im-internet.de), NRW laws (recht.nrw.de)
+  retrieval/             knowledge base, embedding cache, hybrid search
   assessment/            case-note parser, case and law matching, saved sessions
-  evaluation/            retrieval metrics, LLM-as-judge answer evaluation
+  evaluation/            retrieval metrics, LLM-as-judge, prompt behaviour checks, human ratings
   chat/                  tools, tool-calling loop, safety checks
   privacy/               pseudonymizer
-  ui/                    message and match-table rendering, export
-tests/                   pytest + AppTest, with fake models
+  ui/                    message and match-table rendering, colour themes, export
+tests/                   pytest + AppTest, with fake models (105 tests)
 docs/                    MkDocs site (GitHub Pages, Read the Docs theme)
 ```
 
@@ -106,7 +112,7 @@ API reference and [changelog](CHANGELOG.md).
 [MIT](LICENSE). The case notes in `knowledge/` and the questions in `evaluation/` are synthetic data from
 jura_bot, licensed [EUPL-1.2](LICENSES/EUPL-1.2.txt) ("The jura_bot contributors"). `knowledge/agg.txt` is the
 official AGG text, an official work without copyright (§ 5 (1) UrhG,
-[LicenseRef-amtliches-Werk](LICENSES/LicenseRef-amtliches-Werk.txt)); so are the federal laws the app downloads
-from gesetze-im-internet.de. `REUSE.toml` records the licence of every
+[LicenseRef-amtliches-Werk](LICENSES/LicenseRef-amtliches-Werk.txt)); so are the laws in `knowledge/laws/` and
+the federal laws the app downloads from gesetze-im-internet.de. `REUSE.toml` records the licence of every
 file. To cite the project, use
 [CITATION.cff](CITATION.cff) (GitHub's *Cite this repository* button).

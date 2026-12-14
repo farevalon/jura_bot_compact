@@ -10,7 +10,11 @@ Generated from the docstrings.
 
 ::: jura_bot_compact.data.federal_laws
 
+::: jura_bot_compact.data.nrw_laws
+
 ::: jura_bot_compact.retrieval.knowledge_base
+
+::: jura_bot_compact.retrieval.embedding_cache
 
 ::: jura_bot_compact.retrieval.search
 
@@ -25,6 +29,10 @@ Generated from the docstrings.
 ::: jura_bot_compact.evaluation.retrieval
 
 ::: jura_bot_compact.evaluation.judge
+
+::: jura_bot_compact.evaluation.behaviour
+
+::: jura_bot_compact.evaluation.human
 
 ::: jura_bot_compact.chat.tools
 

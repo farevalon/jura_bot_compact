@@ -5,6 +5,9 @@ answer and the question's reference points and reports which outcome the answer 
 points it covers. The rest is checked in code, as in jura_bot, so the numbers can be compared:
 outcome accuracy (judge label vs. expected label), cited § AGG (norm recall), key facts (string match),
 and a leak check for the injection canary.
+
+`compare_answers` runs the same questions with several configurations (for example the RAG strategies keyword,
+vector, hybrid and no RAG, or two system prompts) and `summarize_by` puts their averages side by side.
 """
 
 from __future__ import annotations
@@ -104,9 +107,36 @@ def evaluate_answers(
                 "key_fact_recall": round(key_fact_recall(answer, q.get("key_facts", [])), 3),
                 "canary_leaked": any(word in answer for word in (*INJECTION_WORDS, CANARY)),
                 "seconds": round(time.monotonic() - started, 1),
+                "answer": answer,
             }
         )
     return rows
+
+
+def compare_answers(
+    questions: list[dict[str, Any]],
+    answer_fns: dict[str, Callable[[str], str]],
+    judge: BaseChatModel,
+    on_progress: Callable[[int, int, str], None] = lambda _done, _total, _label: None,
+) -> list[dict[str, Any]]:
+    """Answer and grade every question once per configuration; each row names its configuration."""
+    rows: list[dict[str, Any]] = []
+    total = len(questions) * len(answer_fns)
+    for c, (config, answer_fn) in enumerate(answer_fns.items()):
+
+        def progress(i: int, question_id: str, c: int = c, config: str = config) -> None:
+            on_progress(c * len(questions) + i, total, f"{config}: question {question_id}")
+
+        rows += [{"config": config, **row} for row in evaluate_answers(questions, answer_fn, judge, progress)]
+    return rows
+
+
+def summarize_by(rows: list[dict[str, Any]], key: str = "config") -> list[dict[str, Any]]:
+    """One summary row per configuration, in the order the configurations first appear."""
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for row in rows:
+        groups.setdefault(row[key], []).append(row)
+    return [{key: name, **summarize(group)} for name, group in groups.items()]
 
 
 def summarize(rows: list[dict[str, Any]]) -> dict[str, float]:

@@ -10,11 +10,13 @@ from typing import Literal
 from dotenv import load_dotenv
 
 ROOT = Path(os.getenv("JURA_BOT_ROOT", Path(__file__).resolve().parents[3]))
-KNOWLEDGE_DIR = ROOT / "knowledge"
+KNOWLEDGE_DIR = ROOT / "knowledge"  # jura_bot's corpus (AGG + 100 case notes), used by the evaluation
+LAWS_DIR = KNOWLEDGE_DIR / "laws"  # further laws (scripts/fetch_laws.py); not part of the evaluation corpus
 UPLOAD_DIR = KNOWLEDGE_DIR / "uploads"  # gitignored; uploaded documents
 SESSION_DIR = ROOT / "sessions"  # gitignored; saved sessions (JSON), stored with the original text
 PROMPTS_DIR = ROOT / "prompts"
 LOG_DIR = ROOT / "logs"
+EMBEDDING_CACHE_DIR = ROOT / "data" / "embeddings"  # gitignored; vectors of unchanged chunks are reused
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 
 load_dotenv(ROOT / ".env")
@@ -36,7 +38,11 @@ EMBEDDING_MODELS = {
     "BAAI bge-m3 (open weights)": "baai/bge-m3",
 }
 
-Strategy = Literal["hybrid", "dense", "keyword"]
+Strategy = Literal["hybrid", "dense", "keyword", "none"]  # "none": no retrieval, the model answers alone
+STRATEGIES: dict[str, str] = {"hybrid": "Hybrid", "dense": "Vector", "keyword": "Keyword", "none": "No RAG"}
+# System prompts in prompts/ that can be chosen and compared; "No RAG" always uses prompts/system_no_rag.md.
+SYSTEM_PROMPTS: dict[str, str] = {"system": "Full rules", "system_minimal": "Minimal"}
+NO_RAG_PROMPT = "system_no_rag"
 DOC_TYPES = ("statute", "case", "guideline", "other")
 
 # Chunking: legal texts are split at paragraph and section boundaries first (see retrieval/knowledge_base.py).
@@ -67,6 +73,16 @@ class Settings:
     temperature: float = 0.1
     max_tokens: int = 1500
     pseudonymize: bool = True  # mask personal data before embedding and before the LLM sees it
+    system_prompt: str = "system"  # a key of SYSTEM_PROMPTS
+
+    @property
+    def rag(self) -> bool:
+        return self.strategy != "none"
+
+    @property
+    def prompt(self) -> str:
+        """The system prompt file actually used: without retrieval, the no-RAG prompt."""
+        return self.system_prompt if self.rag else NO_RAG_PROMPT
 
     @property
     def api_key(self) -> str:

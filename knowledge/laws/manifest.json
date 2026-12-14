@@ -1,0 +1,52 @@
+{
+  "id": "laws",
+  "description": "German federal laws (gesetze-im-internet.de) and laws of North Rhine-Westphalia (recht.nrw.de), official texts without copyright (Section 5 (1) UrhG), one page per section. Written by scripts/fetch_laws.py; not part of jura_bot's corpus, so the evaluation leaves them out.",
+  "page_separator": "<!-- page -->",
+  "documents": [
+    {
+      "file": "arbgg.txt",
+      "type": "statute",
+      "language": "de"
+    },
+    {
+      "file": "bgb.txt",
+      "type": "statute",
+      "language": "de"
+    },
+    {
+      "file": "sbgg.txt",
+      "type": "statute",
+      "language": "de"
+    },
+    {
+      "file": "stgb.txt",
+      "type": "statute",
+      "language": "de"
+    },
+    {
+      "file": "stpo.txt",
+      "type": "statute",
+      "language": "de"
+    },
+    {
+      "file": "vwgo.txt",
+      "type": "statute",
+      "language": "de"
+    },
+    {
+      "file": "vwvfg.txt",
+      "type": "statute",
+      "language": "de"
+    },
+    {
+      "file": "schulg_nrw.txt",
+      "type": "statute",
+      "language": "de"
+    },
+    {
+      "file": "ladg_nrw.txt",
+      "type": "statute",
+      "language": "de"
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 # Render blueprint: New -> Blueprint -> select this repository. Set OPENROUTER_API_KEY in the dashboard.
-# The free plan's disk is ephemeral: uploads and logs are lost on redeploy (the shipped knowledge/ stays).
+# The free plan's disk is ephemeral: sessions, uploads, logs and the embedding cache are lost on redeploy or restart
+# (the shipped knowledge/ stays; the first visit after a restart embeds it again, 1-2 minutes and about $0.02).
 services:
   - type: web
     name: jura-bot-compact
