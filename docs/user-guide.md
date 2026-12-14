@@ -32,7 +32,7 @@ your own case notes and further German federal laws.
 3. **Download Jura Bot:** on the GitHub page click *Code → Download ZIP* and unzip it, or use `git clone`.
 4. **Add your key:** copy the file `.env.example` to `.env` and paste your key after `OPENROUTER_API_KEY=`.
 5. **Start it:** open a terminal in the folder and run `uv run streamlit run main.py`. Your browser opens
-   the app. The first start takes 2–3 minutes and costs about 2 cents, because all documents (about 11,800
+   the app. The first start takes 1–2 minutes and costs about 2 cents, because all documents (about 11,800
    pieces of text) are turned into embeddings once. They are kept in the `data/` folder, so later starts are
    quick.
 
@@ -121,7 +121,7 @@ sections.
 
 - **Chat model:** the AI that writes the assessment (OpenAI, Anthropic, Google, Mistral or DeepSeek).
 - **Embedding model:** the model that turns texts into numbers for the semantic search. Changing it embeds
-  all documents again (2–3 minutes and about 2 cents the first time).
+  all documents again (1–2 minutes and about 2 cents the first time).
 - **Retrieval:** how Jura Bot finds passages for the assessment. *Hybrid* (the default and best in most cases)
   combines *Vector* (meaning) and *Keyword* (words). *No RAG* switches the search off; see below.
 - **System prompt:** the instructions the AI gets. *Full rules* is the normal one. *Minimal* only says "search
@@ -226,7 +226,7 @@ choose a smaller law.
 documents are lost when the app restarts. Export a session to keep it.
 
 **The app takes minutes to start on the server.** On Render's free plan the stored embeddings are lost on each
-restart, so the first visit embeds all documents again: 2–3 minutes and about 2 cents.
+restart, so the first visit embeds all documents again: 1–2 minutes and about 2 cents.
 
 **Where is the Admin tab?** It is now the *Settings* button in the sidebar.
 

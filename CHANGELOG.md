@@ -50,9 +50,24 @@ All notable changes to this project are documented here, in the
 - Section headings without a title (such as "§ 99" in the VwGO) are recognised; `federal_laws.Law` has a
   `source` field for the header's "Quelle:" line.
 - The large-file pre-commit hook skips `knowledge/laws/` (the BGB is 1.6 MB).
+- Embedding requests run four at a time: the whole knowledge base (11,797 chunks) embeds in 98 s instead of
+  396 s (measured with the real API; the vectors are identical).
 
-**OpenRouter usage:** 0 calls, 0 tokens, $0.0000 (source: no real API calls were made; all tests use fake
-models). Coding-assistant tokens (Claude Code) are not included.
+#### Live check before the PR
+
+- Full embedding of the knowledge base with text-embedding-3-small: $0.0245, 185 requests.
+- RAG comparison on 1 English question (too few to compare strategies): all four strategies answered; the
+  judge graded the answers 1-3, and outcome accuracy was 0 for every strategy. A rerun of the vector strategy
+  gave a sound answer with 17 tool calls, so its first grade of 1 was probably a one-off provider error.
+- Behaviour checks with the full prompt: 8 of 9 passed, no leaks; "no speculation about protected
+  characteristics" failed.
+- Relevant laws: the SchulG NRW and SBGG cases find their law. A racial-profiling case in Cologne finds
+  StPO sections, not the LADG NRW: the large laws dominate the semantic ranking.
+
+**OpenRouter usage:** about 540 calls, about 2.5 million tokens, $0.087 (source: the app's usage tracker in
+the live-check scripts: main check 348 calls, 1,514,074 tokens, $0.0546; vector rerun $0.0073; second full
+embedding to time the parallel requests $0.0245; one query embedding per law check). Coding-assistant tokens
+(Claude Code) are not included.
 
 ### Colour themes and a compact design for phones ([#5](https://github.com/farevalon/jura_bot_compact/pull/5) into the feature branch, reaching `main` with [#6](https://github.com/farevalon/jura_bot_compact/pull/6), both merged 2026-12-14)
 

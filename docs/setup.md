@@ -14,7 +14,7 @@ cp .env.example .env             # then set OPENROUTER_API_KEY
 uv run streamlit run main.py     # http://localhost:8501
 ```
 
-The first start embeds the whole knowledge base (about 11,800 chunks, about 1 million tokens): 2–3 minutes and
+The first start embeds the whole knowledge base (about 11,800 chunks, about 1 million tokens): 1–2 minutes and
 about $0.02 with `text-embedding-3-small`. The vectors are kept in `data/embeddings/`, so later starts only
 embed chunks that are new or changed.
 

@@ -32,7 +32,7 @@ Status of each course requirement, evaluation criterion and optional task, with 
 | Good code organisation | done | packages by concern: `core/`, `data/`, `retrieval/`, `assessment/`, `evaluation/`, `chat/`, `privacy/`, `ui/` |
 | Error scenarios and edge cases | done | [Error handling](architecture.md#error-handling); failure-path tests in `tests/` |
 | Uses a front-end library | done | Streamlit: sidebar, segmented controls, pills, selectable dataframes, dialogs, chat, status steps, star feedback, charts, forms, popover |
-| Works as intended | done | `tests/test_app.py` (session flow: matching, assessment, follow-up, mode switch, ratings saved, No RAG flow, settings view, evaluations with human rating, with fakes; 105 tests in all); headless run of the app without a key; a live run of the No RAG flow, the new evaluations and the embedding of the laws is still to do |
+| Works as intended | done | `tests/test_app.py` (session flow: matching, assessment, follow-up, mode switch, ratings saved, No RAG flow, settings view, evaluations with human rating, with fakes; 105 tests in all); headless run of the app without a key; live check of the law embedding, a RAG comparison on one question and the behaviour checks (see CHANGELOG); the No RAG flow in the browser is not checked live |
 | Relevant knowledge base | done | `knowledge/` (AGG + 100 cases) + `knowledge/laws/` (nine related laws) + jura_bot's 20 gold questions in `evaluation/questions_en.json` / `questions_de.json` and nine prompt behaviour checks in `evaluation/prompt_checks.json` |
 | Security considerations | done | [Architecture → Security](architecture.md#security) |
 | Understands the problems | done | [Known limitations](architecture.md#known-limitations) |
@@ -76,7 +76,7 @@ sessions), and deployment on **Render** (`render.yaml`).
 | Outcome accuracy is moderate (0.75 English, 0.60 German; jura_bot 0.56): answers often end with "undecidable" although they cover the reference points | Clearer criteria for "undecidable" and "partly" in the prompt, few-shot examples, faithfulness metrics |
 | Citations are not verified in code; rule-based pseudonymization misses some names | Fuzzy quote verification as in jura_bot; NER-based pseudonymization |
 | Similarity percentages are not calibrated: cosine values of `text-embedding-3-small` rarely exceed about 0.7; keyword % is relative to the best match | Calibrate against the evaluation's gold pages, or show ranks with the percentages |
-| Adding a large law takes time and some embedding cost; on Render's free plan the embedding cache is lost on restart, so the first visit embeds about 11,800 chunks again (2–3 min, about $0.02) | Keep `data/embeddings/` on persistent storage (a Render disk); embed only the sections that are searched |
+| Adding a large law takes time and some embedding cost; on Render's free plan the embedding cache is lost on restart, so the first visit embeds about 11,800 chunks again (1–2 min, about $0.02) | Keep `data/embeddings/` on persistent storage (a Render disk); embed only the sections that are searched |
 | Behaviour checks are few (nine) and graded by an LLM; star ratings come from a single user | More checks per rule, several raters, compare judges |
 | Sessions are stored unencrypted on the local disk (lost on Render's free plan) | Encrypted, per-user storage with authentication |
 | The parser for added case notes is heuristic (first line = title, last date = date) | Let the user check the parsed fields, or extract them with the LLM |

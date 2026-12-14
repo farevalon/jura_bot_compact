@@ -41,7 +41,7 @@ session view and a Settings view (opened from the sidebar), and the same corpus 
 pseudonymization on (the default), names, addresses and similar data are replaced first. Sessions are saved
 with the original text in the local `sessions/` folder. *Add a law* downloads from gesetze-im-internet.de, the
 only other site the app contacts. An assessment usually costs less than a cent; the first start embeds the
-knowledge base once (2–3 minutes, about $0.02). The full
+knowledge base once (1–2 minutes, about $0.02). The full
 [user guide](https://farevalon.github.io/jura_bot_compact/user-guide/) explains every screen.
 
 ## Quick start (developers)

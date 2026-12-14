@@ -135,7 +135,7 @@ about 160 MB.
 embedding model, `data/embeddings/<model>.npz` (gitignored), with vectors keyed by the SHA-256 hash of the chunk
 text. `build_knowledge_base(..., cache=...)` and `add_files(..., cache=...)` embed only chunks the cache has not
 seen. Locally the laws are embedded once; on Render's free plan the disk is temporary, so the first visit after
-each restart embeds everything again (about 2–3 minutes and $0.02). Because the key is the chunk text, a changed
+each restart embeds everything again (about 1–2 minutes and $0.02). Because the key is the chunk text, a changed
 pseudonymization or chunking simply produces new keys.
 
 ## Case matching and sessions
@@ -341,7 +341,7 @@ now retrieve as well as German ones). Both runs cost $0.33 together, including a
   compensation tool gives a frame, not an amount; the court decides.
 - Usage records and the pseudonymization mapping live in memory and are lost on restart. The embedding cache
   is on disk; on Render's free plan it is lost on restart too, so the first visit after a restart embeds about
-  11,800 chunks again (2–3 minutes, about $0.02) and needs about 160 MB of memory at its peak.
+  11,800 chunks again (1–2 minutes, about $0.02) and needs about 160 MB of memory at its peak.
 - Similarity percentages are not calibrated: cosine values of `text-embedding-3-small` rarely exceed about 0.7
   even for close matches, and keyword percentages are relative to the best match of the same search.
 - Sessions are stored unencrypted on the local disk, with the original text; on Render's free plan they (with
