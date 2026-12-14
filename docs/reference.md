@@ -8,9 +8,17 @@ Generated from the docstrings.
 
 ::: jura_bot_compact.core.usage
 
+::: jura_bot_compact.data.federal_laws
+
 ::: jura_bot_compact.retrieval.knowledge_base
 
 ::: jura_bot_compact.retrieval.search
+
+::: jura_bot_compact.assessment.cases
+
+::: jura_bot_compact.assessment.matching
+
+::: jura_bot_compact.assessment.sessions
 
 ::: jura_bot_compact.evaluation
 
@@ -25,5 +33,7 @@ Generated from the docstrings.
 ::: jura_bot_compact.chat.safety
 
 ::: jura_bot_compact.privacy.pseudonymizer
+
+::: jura_bot_compact.ui.views
 
 ::: jura_bot_compact.ui.export

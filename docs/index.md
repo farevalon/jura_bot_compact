@@ -2,12 +2,15 @@
 
 Jura Bot Compact is a research assistant for German anti-discrimination law, the General Act on Equal
 Treatment (Allgemeines Gleichbehandlungsgesetz, AGG), built with LangChain, OpenRouter and Streamlit. You
-describe a situation or ask a question in English or German; it searches the AGG and 100 case notes, calls
-tools for deadlines and compensation, and answers with numbered citations and a result line
-(`Result: claim succeeds | claim fails | partly | undecidable`).
+describe a case in English or German (typed, pasted or from a file); it lists the most similar case notes and
+AGG sections with their similarity, then assesses the case from them, calls tools for deadlines and
+compensation, and answers with numbered citations and a result line
+(`Result: claim succeeds | claim fails | partly | undecidable`). Follow-up questions, saved sessions and your
+own case notes and German federal laws complete it.
 
 It is the compact version of [jura_bot](https://github.com/farevalon/jura_bot), built as a course project:
-one user, one Streamlit app with a **Chat** tab and an **Admin** tab, and about 1,650 lines of code. It is
+one user, one Streamlit app with a **Session** tab, an **Admin** tab and a sidebar of saved sessions, and about
+2,600 lines of code. It is
 cloud-first (OpenRouter for chat and embeddings, deployed on Render) and works the same locally. The knowledge
 base and the 20 evaluation questions are the same as jura_bot's `agg_cases_v1` dataset, so the results of
 both projects can be compared.
@@ -22,10 +25,11 @@ both projects can be compared.
 |---|---|
 | Advanced RAG | Query translation (multi-query, a German variant, step-back), metadata filters, hybrid search (embeddings + BM25) fused with Reciprocal Rank Fusion |
 | Tool calling | Document search, deadline calculator (§ 15 (4), § 21 (5) AGG, § 61b ArbGG; § 193 BGB), compensation frame (§ 15 (2) AGG), document list |
-| Domain | The official German AGG text (43 pages, one per §) and 100 fictitious English case notes of an anti-discrimination advice centre: 101 documents, 343 pages, one multilingual index |
+| Domain | The official German AGG text (43 pages, one per §) and 100 fictitious English case notes of an anti-discrimination advice centre: 101 documents, 343 pages, one multilingual index; more case notes and German federal laws (from gesetze-im-internet.de) can be added |
+| Case matching | Similar cases and relevant laws as tables with a similarity percentage, by semantic (cosine) or keyword (BM25) search; click a row to read the case or section |
 | Security | Input validation, prompt-injection detection, data-not-instructions prompt, system-prompt leak check, rate limit, optional pseudonymization of personal data |
-| Interface | Chat with tool-call steps, RAG visualisation, deadline metrics and a compensation chart, sources, export (JSON, CSV, Markdown, PDF) |
-| Admin | Model choice (5 vendors), retrieval settings, uploads, usage and cost, evaluation: retrieval A/B test and an LLM judge on jura_bot's 20 questions, in English or German |
+| Interface | Sessions saved as JSON and reopened from the sidebar; assessment and follow-ups with tool-call steps, RAG visualisation, deadline metrics and a compensation chart, sources, export (JSON, CSV, Markdown, PDF) |
+| Admin | Model choice (5 vendors), retrieval settings, uploads and removal of added documents, usage and cost, evaluation: retrieval A/B test and an LLM judge on jura_bot's 20 questions, in English or German |
 
 ## Where to go next
 

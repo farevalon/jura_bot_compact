@@ -12,6 +12,7 @@ from dotenv import load_dotenv
 ROOT = Path(os.getenv("JURA_BOT_ROOT", Path(__file__).resolve().parents[3]))
 KNOWLEDGE_DIR = ROOT / "knowledge"
 UPLOAD_DIR = KNOWLEDGE_DIR / "uploads"  # gitignored; uploaded documents
+SESSION_DIR = ROOT / "sessions"  # gitignored; saved sessions (JSON), stored with the original text
 PROMPTS_DIR = ROOT / "prompts"
 LOG_DIR = ROOT / "logs"
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
@@ -43,11 +44,14 @@ CHUNK_SIZE = 600
 CHUNK_OVERLAP = 100
 
 # Input limits (security): enforced in the widgets and again in chat/safety.py.
-MAX_QUESTION_CHARS = 1000
+MAX_QUESTION_CHARS = 1000  # chat and follow-up questions
+MAX_CASE_CHARS = 6000  # a case description, typed or extracted from a file
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 UPLOAD_TYPES = ("txt", "pdf")
 MAX_TOOL_STEPS = 5  # tool-calling rounds per question
 MAX_HISTORY_TURNS = 6  # earlier messages sent to the model
+MATCHES_SHOWN = 5  # similar cases and AGG sections listed per session
+MAX_CONTEXT_PASSAGES = 25  # passages of the matched cases and sections given to the assessment
 RATE_LIMIT = (30, 3600.0)  # at most 30 questions per hour (protects the API budget when deployed)
 
 

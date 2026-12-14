@@ -27,7 +27,7 @@ from jura_bot_compact.privacy.pseudonymizer import Pseudonymizer
 
 PAGE_SEPARATOR = "<!-- page -->"
 TOKEN_RE = re.compile(r"\w+", re.UNICODE)
-SECTION_RE = re.compile(r"^(§ \d+[a-z]? [^\n]{0,200})$", re.MULTILINE)
+SECTION_RE = re.compile(r"^((?:§|Art\.?) \d+[a-z]? [^\n]{0,200})$", re.MULTILINE)
 GERMAN_HINTS = {"der", "die", "das", "und", "nicht", "ist", "des", "wird", "mit", "für", "auf", "dem", "eine"}
 
 SPLITTER = RecursiveCharacterTextSplitter(
@@ -68,7 +68,7 @@ def chunk_document(name: str, pages: list[str], doc_type: str, language: str | N
         heading = ""  # the last "§ n Title" line seen, carried into chunks that continue that section
         for text in SPLITTER.split_text(page.strip()):
             text = text.strip()
-            content = text if not heading or text.startswith("§") else f"[{heading}]\n{text}"
+            content = text if not heading or SECTION_RE.match(text) else f"[{heading}]\n{text}"
             if found := SECTION_RE.findall(text):
                 heading = found[-1].strip()[:100]  # long titles (§§ 26a-26i) are shortened
             meta = {"source": name, "page": page_no, "doc_type": doc_type, "language": language}
@@ -105,6 +105,15 @@ class KnowledgeBase:
         old = self.vectors[keep] if len(keep) else np.zeros((0, new.shape[1]))
         self.chunks = [self.chunks[i] for i in keep] + chunks
         self.vectors = np.vstack([old, new]) if len(old) else new
+        self.bm25 = BM25Okapi([tokenize(c.page_content) for c in self.chunks]) if self.chunks else None
+
+    def remove(self, names: set[str]) -> None:
+        """Drop every chunk of the named documents."""
+        keep = [i for i, c in enumerate(self.chunks) if c.metadata["source"] not in names]
+        self.chunks = [self.chunks[i] for i in keep]
+        self.vectors = (
+            self.vectors[keep] if keep else np.zeros((0, self.vectors.shape[1] if self.vectors.ndim == 2 else 0))
+        )
         self.bm25 = BM25Okapi([tokenize(c.page_content) for c in self.chunks]) if self.chunks else None
 
     @property
@@ -160,6 +169,15 @@ def save_upload(name: str, data: bytes, doc_type: str, folder: Path | None = Non
     return path
 
 
+def remove_upload(name: str, folder: Path | None = None) -> None:
+    """Delete an uploaded file and its manifest entry."""
+    folder = folder or UPLOAD_DIR
+    (folder / Path(name).name).unlink(missing_ok=True)
+    manifest = load_manifest(folder)
+    manifest["documents"] = [d for d in manifest.get("documents", []) if d["file"] != Path(name).name]
+    (folder / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+
+
 def default_folders() -> tuple[Path, ...]:
     """The shipped knowledge folder and the upload folder (read at call time, so tests can redirect them)."""
     return KNOWLEDGE_DIR, UPLOAD_DIR
@@ -174,24 +192,41 @@ def fingerprint(folders: tuple[Path, ...] | None = None) -> tuple[tuple[str, int
 EMBED_BATCH = 128  # chunks per embeddings request
 
 
+def load_chunks(
+    paths: list[tuple[Path, str, str | None]], pseudonymizer: Pseudonymizer | None = None
+) -> list[Document]:
+    """Read, (optionally) pseudonymize and chunk the given (path, doc_type, language) files."""
+    chunks: list[Document] = []
+    for path, doc_type, language in paths:
+        pages = read_pages(path.name, path.read_bytes())
+        if pseudonymizer is not None:
+            pages = [pseudonymizer.pseudonymize(page) for page in pages]
+        chunks += chunk_document(path.name, pages, doc_type, language)
+    return chunks
+
+
+def add_files(
+    kb: KnowledgeBase,
+    paths: list[tuple[Path, str, str | None]],
+    embed: Callable[[list[str]], list[list[float]]],
+    pseudonymizer: Pseudonymizer | None = None,
+) -> int:
+    """Embed only these files and add them to the knowledge base (replacing earlier versions); returns chunks."""
+    chunks = load_chunks(paths, pseudonymizer)
+    if chunks:  # embed in batches (few API requests) and build the BM25 index once
+        texts = [c.page_content for c in chunks]
+        vectors = [v for i in range(0, len(texts), EMBED_BATCH) for v in embed(texts[i : i + EMBED_BATCH])]
+        kb.add(chunks, vectors)
+    return len(chunks)
+
+
 def build_knowledge_base(
     embed: Callable[[list[str]], list[list[float]]],
     folders: tuple[Path, ...] | None = None,
     pseudonymizer: Pseudonymizer | None = None,
 ) -> KnowledgeBase:
     """Load, (optionally) pseudonymize, chunk and embed every document in the folders."""
-    chunks: list[Document] = []
-    for folder in folders or default_folders():
-        if not folder.exists():
-            continue
-        for path, doc_type, language in knowledge_files(folder):
-            pages = read_pages(path.name, path.read_bytes())
-            if pseudonymizer is not None:
-                pages = [pseudonymizer.pseudonymize(page) for page in pages]
-            chunks += chunk_document(path.name, pages, doc_type, language)
+    paths = [entry for folder in folders or default_folders() if folder.exists() for entry in knowledge_files(folder)]
     kb = KnowledgeBase()
-    if chunks:  # embed in batches (few API requests) and build the BM25 index once
-        texts = [c.page_content for c in chunks]
-        vectors = [v for i in range(0, len(texts), EMBED_BATCH) for v in embed(texts[i : i + EMBED_BATCH])]
-        kb.add(chunks, vectors)
+    add_files(kb, paths, embed, pseudonymizer)
     return kb

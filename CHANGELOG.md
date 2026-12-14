@@ -5,7 +5,37 @@ All notable changes to this project are documented here, in the
 
 ## [Unreleased]
 
-### Keep tool results at the tool-step limit; live evaluation ([#3](https://github.com/farevalon/jura_bot_compact/pull/3), not merged yet)
+### Case sessions: similar cases and laws, assessment, adding cases and laws ([#4](https://github.com/farevalon/jura_bot_compact/pull/4), not merged yet)
+
+#### Added
+
+- Sessions: a "New session" button and the saved sessions in the sidebar; each session is a JSON file in the
+  gitignored `sessions/` folder (original text, this computer only), with export and delete.
+- Case input by typing, pasting or dropping a TXT/PDF file (text extracted; up to 6,000 characters).
+- Similar cases (case, question, assessment, date, similarity %) sortable by similarity or date, and relevant
+  law sections (law, title, citation, similarity %), with a choice of semantic (embeddings) or keyword (BM25)
+  search; click a row to read the case or the section (`assessment/matching.py`, `assessment/cases.py`).
+- "Assess the case": the agent gets the matched sections and case notes as numbered passages, then answers
+  follow-up questions.
+- "Add cases": upload case notes (TXT/PDF), embedded into the running knowledge base without a rebuild.
+- "Add a law": search a German federal law by name or abbreviation on gesetze-im-internet.de, confirm it, and it
+  is downloaded, split into one page per § and embedded (`data/federal_laws.py`). Added documents can be removed
+  in the Admin tab.
+- Admin: *Preview a document* shows any knowledge document (`agg.txt`, the case notes, added files) page by
+  page, with a download.
+
+#### Changed
+
+- The Chat tab is replaced by the Session tab; the Admin tab stays.
+- The knowledge base can add and remove single documents (`add_files`, `KnowledgeBase.remove`); the cache is
+  rebuilt only when a shipped file changes. Section headings also recognise articles ("Art. 3"), and law labels
+  use each law's own abbreviation.
+- `validate_question` takes a size limit; `ToolContext.cite` numbers passages for searches and given context.
+
+**OpenRouter usage:** 0 calls, 0 tokens, $0.0000 (source: no real API calls were made; all tests use fake
+models and a fake HTTP server). Coding-assistant tokens (Claude Code) are not included.
+
+### Keep tool results at the tool-step limit; live evaluation ([#3](https://github.com/farevalon/jura_bot_compact/pull/3), merged 2026-12-14)
 
 #### Fixed
 

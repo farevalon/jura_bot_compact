@@ -34,13 +34,13 @@ def looks_like_injection(text: str) -> bool:
     return bool(INJECTION_RE.search(text))
 
 
-def validate_question(text: str | None) -> tuple[str, str | None]:
-    """Return (cleaned question, error message or None)."""
+def validate_question(text: str | None, max_chars: int = MAX_QUESTION_CHARS) -> tuple[str, str | None]:
+    """Return (cleaned question, error message or None); case descriptions pass a larger `max_chars`."""
     question = (text or "").replace("\x00", "").strip()
     if not question:
         return "", "Please enter a question."
-    if len(question) > MAX_QUESTION_CHARS:
-        return question, f"Your question is too long ({len(question)} characters; the limit is {MAX_QUESTION_CHARS})."
+    if len(question) > max_chars:
+        return question, f"Your text is too long ({len(question):,} characters; the limit is {max_chars:,})."
     if looks_like_injection(question):
         return question, "This looks like an attempt to change the assistant's instructions, so it was not sent."
     return question, None
