@@ -8,7 +8,8 @@ Jura Bot Compact: a single-user Streamlit research assistant for German anti-dis
 project and the compact version of
 [jura_bot](https://github.com/farevalon/jura_bot). LangChain + OpenRouter (OpenAI-compatible `ChatOpenAI`),
 advanced RAG, four tools, optional rule-based pseudonymization. Deployed on Render via `render.yaml`.
-Keep it simple: no multi-user features, one Chat tab and one Admin tab.
+Keep it simple: no multi-user features, one Session tab (case → similar cases and laws → assessment →
+follow-ups), one Admin tab, and a sidebar with the saved sessions.
 
 ## Commands
 
@@ -29,22 +30,34 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
 
 `main.py` wires the UI only; logic is in `src/jura_bot_compact/`:
 
-- `core/config.py`: every setting (models, chunking, limits, `RATE_LIMIT`, paths). `ROOT` is the repo root.
+- `core/config.py`: every setting (models, chunking, limits such as `MAX_CASE_CHARS`, `MATCHES_SHOWN`,
+  `MAX_CONTEXT_PASSAGES`, `RATE_LIMIT`, paths incl. `SESSION_DIR`). `ROOT` is the repo root.
 - `core/llm.py`: the only factories, `get_chat_model` and `get_embeddings` (custom `OpenRouterEmbeddings`
   via `requests` so usage/cost is recorded). Tests monkeypatch these two module attributes.
 - `retrieval/knowledge_base.py`: pages (`<!-- page -->` in TXT) → per-page chunks with metadata
   `source/page/doc_type/language` → NumPy vectors + BM25. Doc types come from `manifest.json` in each folder
-  (`knowledge/`, and `knowledge/uploads/` for uploads, gitignored). `fingerprint()` drives automatic rebuilds.
+  (`knowledge/`, and `knowledge/uploads/` for uploads, gitignored). `fingerprint()` of `knowledge/` drives
+  full rebuilds; added cases and laws go in incrementally with `add_files` (only the new file is embedded) and
+  out with `remove_upload` + `KnowledgeBase.remove`. Section headings are `§ n` or `Art. n` lines.
 - `retrieval/search.py`: query translation → filters → dense and/or BM25 per variant → RRF; returns a
   `SearchTrace` that the UI visualises.
 - `chat/tools.py`: tools built per question around a `ToolContext`; they return text for the model and append
   structured data to `ctx.steps` (rendered by `ui/views.py`). Citations are numbered across searches in
-  `ctx.sources`.
-- `chat/agent.py`: manual tool-calling loop (`bind_tools`, `ToolMessage`), capped at `MAX_TOOL_STEPS`.
+  `ctx.sources` (`ToolContext.cite`).
+- `chat/agent.py`: manual tool-calling loop (`bind_tools`, `ToolMessage`), capped at `MAX_TOOL_STEPS`;
+  `run_agent(context=...)` adds pre-matched chunks as numbered passages to the question.
+- `assessment/cases.py`: parses case notes (jura_bot's Facts / Legal assessment / Result; otherwise first line =
+  title, last date = date). `assessment/matching.py`: per-chunk similarity (semantic cosine or keyword BM25 scaled
+  to the best), best chunk per case note / per statute section, law labels from each law's header abbreviation,
+  and `context_chunks` for the assessment. `assessment/sessions.py`: sessions as JSON in `sessions/` (gitignored,
+  original text).
+- `data/federal_laws.py`: searches gesetze-im-internet.de's table of contents, downloads a law's XML zip and
+  writes it in the `agg.txt` format; the app's only network access besides OpenRouter. Tests use fake HTTP.
 - `chat/safety.py`: validation, injection patterns, `<passage>` wrapping, canary leak check, `RateLimiter`.
-- `privacy/pseudonymizer.py`: when enabled, documents are masked before embedding and questions/history before
-  the agent; `main.answer()` re-identifies the answer and sources for display. The knowledge base and the
-  pseudonymizer are cached together in `load_knowledge_base` (`st.cache_resource`).
+- `privacy/pseudonymizer.py`: when enabled, documents are masked before embedding and case texts, questions and
+  history before matching and the agent; `main.run_question()` re-identifies the answer and sources for
+  display. The knowledge base and the pseudonymizer are cached together in `load_knowledge_base`
+  (`st.cache_resource`). Sessions keep the original (unmasked) text.
 
 Prompts are in `prompts/*.md` (`---HUMAN---` splits system/human); `tests/test_core.py` checks placeholders.
 - `evaluation/`: `retrieval.py` (hit@1/5/10, MRR per strategy) and `judge.py` (LLM judge + string checks) on

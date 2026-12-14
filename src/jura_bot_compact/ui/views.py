@@ -64,3 +64,52 @@ def render_message(msg: dict[str, Any]) -> None:
         st.markdown(msg["content"])
         if msg.get("sources"):
             render_sources(msg["sources"], msg["id"])
+
+
+SIMILARITY = st.column_config.ProgressColumn(
+    "Similarity", format="%.0f%%", min_value=0, max_value=100, help="How close the text is to your case"
+)
+
+
+def render_case_matches(cases: list[dict[str, Any]], key: str) -> int | None:
+    """Similar cases as a table (case, question, assessment, date, similarity); returns the selected row."""
+    frame = pd.DataFrame(cases, columns=["case", "question", "assessment", "date", "similarity"])
+    frame["similarity"] = frame["similarity"] * 100
+    frame["date"] = pd.to_datetime(frame["date"])
+    event = st.dataframe(
+        frame,
+        hide_index=True,
+        key=key,
+        on_select="rerun",
+        selection_mode="single-row",
+        column_config={
+            "case": st.column_config.TextColumn("Case", width="small"),
+            "question": st.column_config.TextColumn("Question", width="large"),
+            "assessment": st.column_config.TextColumn("Assessment", width="medium"),
+            "date": st.column_config.DateColumn("Date", format="YYYY-MM-DD", width="small"),
+            "similarity": SIMILARITY,
+        },
+    )
+    rows = event.selection.rows
+    return rows[0] if rows else None
+
+
+def render_law_matches(laws: list[dict[str, Any]], key: str) -> int | None:
+    """Similar statute sections as a table (law, title, citation, similarity); returns the selected row."""
+    frame = pd.DataFrame(laws, columns=["law", "title", "citation", "similarity"])
+    frame["similarity"] = frame["similarity"] * 100
+    event = st.dataframe(
+        frame,
+        hide_index=True,
+        key=key,
+        on_select="rerun",
+        selection_mode="single-row",
+        column_config={
+            "law": st.column_config.TextColumn("Law", width="small"),
+            "title": st.column_config.TextColumn("Title", width="medium"),
+            "citation": st.column_config.TextColumn("Citation", width="large"),
+            "similarity": SIMILARITY,
+        },
+    )
+    rows = event.selection.rows
+    return rows[0] if rows else None

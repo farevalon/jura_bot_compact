@@ -34,6 +34,16 @@ class ToolContext:
     sources: list[dict[str, Any]] = field(default_factory=list)  # numbered passages, across all searches
     steps: list[dict[str, Any]] = field(default_factory=list)  # one entry per tool call, for the UI
 
+    def cite(self, index: int) -> tuple[dict[str, Any], str]:
+        """Number a chunk once (citation numbers are shared across searches) and wrap it as a passage."""
+        chunk = self.kb.chunks[index]
+        meta = chunk.metadata
+        existing = next((x for x in self.sources if x["chunk"] == index), None)
+        if existing is None:
+            existing = {"number": len(self.sources) + 1, "chunk": index, "text": chunk.page_content, **meta}
+            self.sources.append(existing)
+        return existing, wrap_passage(existing["number"], meta["source"], meta["page"], chunk.page_content)
+
 
 def add_months(start: date, months: int) -> date:
     """Same day number `months` later; the last day of the month if that day does not exist."""
@@ -130,13 +140,9 @@ def build_tools(ctx: ToolContext) -> list[BaseTool]:
         )
         passages, rows = [], []
         for hit in trace.hits:
-            chunk = ctx.kb.chunks[hit.index]
-            meta = chunk.metadata
-            existing = next((x for x in ctx.sources if x["chunk"] == hit.index), None)
-            if existing is None:
-                existing = {"number": len(ctx.sources) + 1, "chunk": hit.index, "text": chunk.page_content, **meta}
-                ctx.sources.append(existing)
-            passages.append(wrap_passage(existing["number"], meta["source"], meta["page"], chunk.page_content))
+            existing, passage = ctx.cite(hit.index)
+            meta = ctx.kb.chunks[hit.index].metadata
+            passages.append(passage)
             rows.append(
                 {
                     "citation": existing["number"],
