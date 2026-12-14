@@ -8,3 +8,14 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Secrets and local data
+.env
+logs/
+knowledge/uploads/
+sessions/
+site/
+.coverage
+htmlcov/
+.pytest_cache/
+.ruff_cache/

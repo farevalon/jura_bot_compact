@@ -1,0 +1,23 @@
+Landgericht Musterstadt
+Aktenzeichen: 4 S 77/25
+Urteil vom 12. Mai 2025
+
+Fiktive Entscheidung für die Evaluation von jura_bot. Alle Namen sind erfunden.
+
+In dem Rechtsstreit
+der Hanna Wiegand, Lindenallee 14, 12345 Musterstadt, Klägerin und Berufungsklägerin,
+gegen
+den Bernd Oltmanns, Hafenstraße 3, 12345 Musterstadt, Beklagten und Berufungsbeklagten,
+
+Tatbestand
+Die Klägerin ist Mieterin einer Wohnung des Beklagten. Sie hält dort seit März 2025 drei Zwergkaninchen. Mit Schreiben vom 2. Januar 2025 beantragte sie die Zustimmung des Beklagten zur Haltung der Tiere. Der Beklagte antwortete erst mit Schreiben vom 20. Februar 2025 und verlangte die Entfernung der Tiere. Die Klägerin begehrt die Feststellung, dass sie die Tiere halten darf, sowie den Ersatz von Kosten für ein Gutachten über die Geruchsbelastung in Höhe von 450 Euro.
+<!-- page -->
+Entscheidungsgründe
+Die Berufung ist überwiegend begründet.
+1. Die Klägerin darf die drei Zwergkaninchen halten. Die Haltung von mehr als zwei Kleintieren bedarf zwar nach § 4 Abs. 1 KlTierG der Zustimmung des Vermieters. Der Beklagte hat über den Antrag der Klägerin jedoch nicht innerhalb von vier Wochen entschieden. Nach § 4 Abs. 3 Satz 2 KlTierG gilt die Zustimmung daher als erteilt. Auf die spätere Ablehnung kommt es nicht an.
+2. Ein wichtiger Grund zur Verweigerung lag im Übrigen nicht vor. Eine unzumutbare Beeinträchtigung anderer Mieter hat der Beklagte nicht dargelegt.
+<!-- page -->
+3. Die Klage auf Ersatz der Gutachterkosten ist unbegründet. Die Klägerin hat nicht nachgewiesen, dass das Gutachten zur Rechtsverfolgung erforderlich war; die Kosten sind daher nicht ersatzfähig.
+4. Die Kosten des Rechtsstreits trägt der Beklagte zu vier Fünfteln, die Klägerin zu einem Fünftel.
+
+Die Revision wird nicht zugelassen.

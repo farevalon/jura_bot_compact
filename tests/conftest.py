@@ -1,0 +1,62 @@
+"""Shared fakes: no network and no API key needed."""
+
+from __future__ import annotations
+
+import hashlib
+from typing import Any
+
+import pytest
+from langchain_core.embeddings import Embeddings
+from langchain_core.language_models.fake_chat_models import FakeMessagesListChatModel
+from langchain_core.messages import AIMessage
+
+from jura_bot_compact.core.config import KNOWLEDGE_DIR, Settings
+from jura_bot_compact.retrieval.knowledge_base import build_knowledge_base, tokenize
+
+DIM = 256
+
+
+class FakeEmbeddings(Embeddings):
+    """Deterministic bag-of-words hashing vectors: texts sharing words are similar."""
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def _embed(self, text: str) -> list[float]:
+        vec = [0.0] * DIM
+        for word in tokenize(text):
+            vec[int(hashlib.md5(word.encode()).hexdigest(), 16) % DIM] += 1.0
+        return vec
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        self.calls += 1
+        return [self._embed(t) for t in texts]
+
+    def embed_query(self, text: str) -> list[float]:
+        return self._embed(text)
+
+
+class FakeToolModel(FakeMessagesListChatModel):
+    """Fake chat model that accepts bind_tools and replays the given messages in order."""
+
+    def bind_tools(self, tools: Any, **kwargs: Any) -> FakeToolModel:  # type: ignore[override]
+        return self
+
+
+def tool_call(name: str, args: dict[str, Any], call_id: str = "call_1") -> AIMessage:
+    return AIMessage(content="", tool_calls=[{"name": name, "args": args, "id": call_id, "type": "tool_call"}])
+
+
+@pytest.fixture
+def embeddings() -> FakeEmbeddings:
+    return FakeEmbeddings()
+
+
+@pytest.fixture
+def kb(embeddings: FakeEmbeddings):
+    return build_knowledge_base(embeddings.embed_documents, folders=(KNOWLEDGE_DIR,))
+
+
+@pytest.fixture
+def settings() -> Settings:
+    return Settings(query_translation=False)

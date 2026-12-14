@@ -1,0 +1,17 @@
+ASSURED SHORTHOLD TENANCY AGREEMENT
+
+Fictitious agreement for the evaluation of jura_bot. All names and addresses are invented.
+
+Landlord: Harbourview Lettings Ltd
+Tenant: Oliver Pennington
+Property: Flat 4, 12 Example Road, Sampletown
+
+1. Term. The tenancy starts on 1 February 2025 and runs for a fixed term of 24 months.
+2. Rent. The rent is 950 pounds per calendar month, payable in advance on or before the third working day of each month.
+3. Deposit. The tenant pays a deposit of 1,900 pounds, which is protected in a government-approved scheme within 30 days.
+4. Utilities. The tenant pays for electricity, gas, water and council tax.
+<!-- page -->
+7. Pets. The tenant may keep one cat at the property. Any other pet requires the landlord's prior written consent, which shall not be unreasonably withheld.
+9. Termination. After the first 12 months of the term, either party may end the tenancy by giving three months' written notice.
+11. Repairs. The landlord is responsible for the heating, hot water and the structure of the building. The tenant must report any defect in writing within 7 days of noticing it.
+12. Subletting. The tenant must not sublet the property or any part of it.

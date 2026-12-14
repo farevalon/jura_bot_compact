@@ -1,0 +1,29 @@
+Gesetz über die Haltung von Kleintieren in Mietwohnungen des Landes Musterland (Kleintierhaltungsgesetz – KlTierG)
+
+Fiktives Gesetz für die Evaluation von jura_bot. Es gilt in keinem realen Staat.
+
+§ 1 Anwendungsbereich
+(1) Dieses Gesetz regelt die Haltung von Tieren in Wohnräumen, die zu Wohnzwecken vermietet sind.
+(2) Es gilt nicht für Tiere, die gewerblich gezüchtet oder gehandelt werden.
+
+§ 2 Begriffsbestimmungen
+(1) Kleintiere im Sinne dieses Gesetzes sind Tiere mit einem Körpergewicht von höchstens fünf Kilogramm, insbesondere Kaninchen, Meerschweinchen, Hamster, Ziervögel und Zierfische.
+(2) Gifttiere sind keine Kleintiere, auch wenn sie das Gewicht nach Absatz 1 nicht überschreiten.
+<!-- page -->
+§ 3 Erlaubnisfreie Haltung
+Die Haltung von bis zu zwei Kleintieren bedarf keiner Zustimmung des Vermieters. Aquarien bis zu einem Fassungsvermögen von 100 Litern gelten unabhängig von der Zahl der Fische als ein Kleintier.
+
+§ 4 Zustimmungspflichtige Haltung
+(1) Die Haltung von mehr als zwei Kleintieren sowie die Haltung von Hunden und Katzen bedarf der schriftlichen Zustimmung des Vermieters.
+(2) Der Vermieter darf die Zustimmung nur aus wichtigem Grund verweigern. Ein wichtiger Grund liegt insbesondere vor, wenn die Haltung andere Mieter unzumutbar beeinträchtigt.
+(3) Der Vermieter hat über den Antrag des Mieters innerhalb von vier Wochen nach Zugang schriftlich zu entscheiden. Entscheidet er nicht fristgerecht, gilt die Zustimmung als erteilt.
+<!-- page -->
+§ 5 Schäden und Mietsicherheit
+(1) Der Mieter haftet für Schäden, die durch die von ihm gehaltenen Tiere an der Mietsache entstehen.
+(2) Bei zustimmungspflichtiger Haltung darf der Vermieter verlangen, dass die Mietsicherheit um höchstens 200 Euro erhöht wird.
+
+§ 6 Ordnungswidrigkeiten
+Ordnungswidrig handelt, wer ein Gifttier ohne Genehmigung der zuständigen Behörde in einer Mietwohnung hält. Die Ordnungswidrigkeit kann mit einer Geldbuße bis zu 1.000 Euro geahndet werden.
+
+§ 7 Inkrafttreten
+Dieses Gesetz tritt am 1. Januar 2025 in Kraft.

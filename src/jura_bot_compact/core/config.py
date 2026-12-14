@@ -1,0 +1,66 @@
+"""All settings in one place: models, retrieval options, limits and paths."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Literal
+
+from dotenv import load_dotenv
+
+ROOT = Path(os.getenv("JURA_BOT_ROOT", Path(__file__).resolve().parents[3]))
+KNOWLEDGE_DIR = ROOT / "knowledge"
+UPLOAD_DIR = KNOWLEDGE_DIR / "uploads"  # gitignored; uploaded documents
+PROMPTS_DIR = ROOT / "prompts"
+LOG_DIR = ROOT / "logs"
+OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+
+load_dotenv(ROOT / ".env")
+
+# Chat models from several vendors, all reached through OpenRouter (label -> model id).
+CHAT_MODELS = {
+    "OpenAI GPT-6 Luna (default, cheap)": "openai/gpt-6-luna",
+    "Anthropic Claude Haiku 5.5": "anthropic/claude-haiku-5.5",
+    "Google Gemini 4 Hydrogen": "google/gemini-4-hydrogen",
+    "Mistral Large 4": "mistralai/mistral-large-4-0",
+    "DeepSeek V4.1 Flash": "deepseek/deepseek-v4.1-flash",
+}
+# Multilingual embedding models: the knowledge base mixes German and English documents.
+EMBEDDING_MODELS = {
+    "OpenAI text-embedding-3-small": "openai/text-embedding-3-small",
+    "BAAI bge-m3 (open weights)": "baai/bge-m3",
+}
+
+Strategy = Literal["hybrid", "dense", "keyword"]
+DOC_TYPES = ("statute", "judgment", "contract", "guideline", "other")
+
+# Chunking: legal texts are split at paragraph and section boundaries first (see retrieval/knowledge_base.py).
+CHUNK_SIZE = 600
+CHUNK_OVERLAP = 100
+
+# Input limits (security): enforced in the widgets and again in chat/safety.py.
+MAX_QUESTION_CHARS = 1000
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+UPLOAD_TYPES = ("txt", "pdf")
+MAX_TOOL_STEPS = 5  # tool-calling rounds per question
+MAX_HISTORY_TURNS = 6  # earlier messages sent to the model
+RATE_LIMIT = (30, 3600.0)  # at most 30 questions per hour (protects the API budget when deployed)
+
+
+@dataclass
+class Settings:
+    """User-adjustable settings; the API key comes only from the environment."""
+
+    model: str = CHAT_MODELS["OpenAI GPT-6 Luna (default, cheap)"]
+    embedding_model: str = EMBEDDING_MODELS["OpenAI text-embedding-3-small"]
+    strategy: Strategy = "hybrid"
+    query_translation: bool = True
+    top_k: int = 5
+    temperature: float = 0.1
+    max_tokens: int = 1500
+    pseudonymize: bool = True  # mask personal data before embedding and before the LLM sees it
+
+    @property
+    def api_key(self) -> str:
+        return os.getenv("OPENROUTER_API_KEY", "").strip()
