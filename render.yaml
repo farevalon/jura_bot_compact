@@ -1,0 +1,17 @@
+# Render blueprint: New -> Blueprint -> select this repository. Set OPENROUTER_API_KEY in the dashboard.
+# The free plan's disk is ephemeral: uploads and logs are lost on redeploy (the shipped knowledge/ stays).
+services:
+  - type: web
+    name: jura-bot-compact
+    runtime: python
+    plan: free
+    buildCommand: pip install uv && uv sync --frozen --no-dev
+    startCommand: >-
+      uv run --no-dev streamlit run main.py --server.port $PORT --server.address 0.0.0.0
+      --server.headless true
+    healthCheckPath: /_stcore/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: OPENROUTER_API_KEY
+        sync: false

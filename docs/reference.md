@@ -1,0 +1,25 @@
+# API reference
+
+Generated from the docstrings.
+
+::: jura_bot_compact.core.config
+
+::: jura_bot_compact.core.llm
+
+::: jura_bot_compact.core.usage
+
+::: jura_bot_compact.retrieval.knowledge_base
+
+::: jura_bot_compact.retrieval.search
+
+::: jura_bot_compact.retrieval.evaluation
+
+::: jura_bot_compact.chat.tools
+
+::: jura_bot_compact.chat.agent
+
+::: jura_bot_compact.chat.safety
+
+::: jura_bot_compact.privacy.pseudonymizer
+
+::: jura_bot_compact.ui.export

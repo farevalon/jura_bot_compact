@@ -1,0 +1,96 @@
+import json
+
+import pytest
+
+from jura_bot_compact.core import llm as llm_module
+from jura_bot_compact.core.config import Settings
+from jura_bot_compact.core.prompts import load_prompt, placeholders
+from jura_bot_compact.core.usage import UsageTracker
+from jura_bot_compact.privacy.pseudonymizer import Pseudonymizer
+from jura_bot_compact.ui import export
+
+
+def test_prompt_placeholders_match_code():
+    system, human = load_prompt("system")
+    assert placeholders(system) == {"today", "canary"} and human == ""
+    system, human = load_prompt("query_translation")
+    assert placeholders(system) == {"n"} and placeholders(human) == {"question"}
+
+
+def test_chat_model_factory(monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-test")
+    model = llm_module.get_chat_model(Settings(model="openai/gpt-6-luna"), UsageTracker())
+    assert model.model_name == "openai/gpt-6-luna"
+    assert "openrouter.ai" in str(model.openai_api_base)
+    assert model.extra_body == {"usage": {"include": True}}
+
+
+def test_missing_key_is_reported(monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "")
+    with pytest.raises(ValueError, match="OPENROUTER_API_KEY"):
+        llm_module.get_chat_model(Settings(), UsageTracker())
+    with pytest.raises(ValueError):
+        llm_module.get_embeddings(Settings())
+
+
+def test_embeddings_record_usage(monkeypatch):
+    class Response:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {
+                "data": [{"index": 1, "embedding": [0.0, 1.0]}, {"index": 0, "embedding": [1.0, 0.0]}],
+                "usage": {"prompt_tokens": 7, "cost": 0.0001},
+            }
+
+    monkeypatch.setattr(llm_module.requests, "post", lambda *a, **k: Response())
+    tracker = UsageTracker()
+    vectors = llm_module.OpenRouterEmbeddings("m", "key", tracker).embed_documents(["a", "b"])
+    assert vectors == [[1.0, 0.0], [0.0, 1.0]]
+    assert tracker.total_tokens == 7 and tracker.total_cost == pytest.approx(0.0001)
+
+
+def test_usage_tracker_without_cost():
+    tracker = UsageTracker()
+    assert tracker.record("Chat", "m", None) is None
+    rec = tracker.record("Chat", "m", {"prompt_tokens": 10, "completion_tokens": 5})
+    assert rec is not None and not rec.cost_reported and tracker.total_tokens == 15
+
+
+def test_pseudonymizer_masks_and_restores():
+    p = Pseudonymizer(always=["Max Mustermann"])
+    text = (
+        "der Hanna Wiegand, Lindenallee 14, 12345 Musterstadt, Az. 4 S 77/25. Frau Wiegand schrieb an "
+        "max@example.com; Max Mustermann zahlte von DE89 3704 0044 0532 0130 00."
+    )
+    masked = p.pseudonymize(text)
+    for secret in ("Hanna", "Wiegand", "Lindenallee", "12345", "4 S 77/25", "max@example.com", "Mustermann", "DE89"):
+        assert secret not in masked
+    assert "[PERSON_2]" in masked and masked.count("[PERSON_2]") == 2  # full name and surname alone
+    assert p.reidentify(masked).replace("Frau Hanna Wiegand", "Frau Wiegand") == text
+    assert p.pseudonymize("Was gilt für Wiegand?") == "Was gilt für [PERSON_2]?"
+
+
+def test_pseudonymizer_leaves_legal_text_alone():
+    text = "§ 4 Abs. 3 KlTierG: Der Vermieter hat innerhalb von vier Wochen zu entscheiden."
+    assert Pseudonymizer().pseudonymize(text) == text
+
+
+MESSAGES = [
+    {"role": "user", "content": "Was gilt?"},
+    {
+        "role": "assistant",
+        "content": "Zwei Tiere <ok> & mehr [1].",
+        "sources": [{"number": 1, "source": "kleintierg.txt", "page": 2}],
+        "steps": [{"tool": "search_legal_documents"}],
+    },
+]
+
+
+def test_exports():
+    assert json.loads(export.to_json(MESSAGES))[1]["sources"][0]["page"] == 2
+    csv_text = export.to_csv(MESSAGES)
+    assert csv_text.splitlines()[0] == "role,content,sources,tools" and "kleintierg.txt p. 2" in csv_text
+    assert "## Assistant" in export.to_markdown(MESSAGES)
+    assert export.to_pdf(MESSAGES).startswith(b"%PDF")

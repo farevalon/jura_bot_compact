@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from jura-bot-compact!")
+"""Jura Bot Compact: a legal research assistant with advanced RAG and tool calling."""

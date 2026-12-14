@@ -1,0 +1,12 @@
+Sampleland Bar Association – Guideline on the Retention of Client Files
+
+Fictitious guideline for the evaluation of jura_bot.
+
+1. Scope. This guideline applies to paper and electronic files that a lawyer keeps for a client.
+2. Retention period. Client files must be retained for six years after the end of the mandate.
+3. Security. Electronic client files must be stored encrypted. Paper files must be kept in a locked cabinet.
+4. Copies. The client may request copies of the file within six months after the end of the mandate.
+<!-- page -->
+5. Deletion. After the retention period, files must be deleted or destroyed. Every deletion must be documented in a deletion log that records the file number and the date, but not the content.
+6. Exceptions. The deletion of a file is suspended while litigation concerning the mandate is pending, and for as long as a statutory duty requires longer retention.
+7. Review. This guideline is reviewed every three years.

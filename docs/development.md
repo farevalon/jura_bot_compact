@@ -1,0 +1,50 @@
+# Development
+
+## Commands
+
+```bash
+uv sync                                         # install app + dev tools
+uv run streamlit run main.py                    # run the app
+uv run python -m pytest                         # all tests (no network, no API key)
+uv run python -m pytest tests/test_chat.py::test_agent_stops_after_max_steps   # one test
+uv run python -m pytest --cov --cov-report=term-missing                         # coverage
+uv run ruff check --fix . && uv run ruff format .
+uv run pre-commit install                       # run the hooks on every commit
+uv run pre-commit run --all-files               # the same checks CI runs
+```
+
+## Tests
+
+Tests never call the network. `tests/conftest.py` provides:
+
+- `FakeEmbeddings`: deterministic bag-of-words hashing vectors, so texts that share words are similar;
+- `FakeToolModel`: LangChain's `FakeMessagesListChatModel` with a `bind_tools` override, replaying scripted
+  `AIMessage`s (including tool calls);
+- `kb`: the real knowledge base from `knowledge/`, embedded with the fakes.
+
+| File | Covers |
+|---|---|
+| `test_retrieval.py` | chunking, metadata filters, language detection, RRF, hybrid/keyword search, query translation (and its failure), uploads, evaluation |
+| `test_chat.py` | each tool and its validation, the agent loop (tool use, unknown tool, tool error, step cap, prompt leak), safety checks, rate limiter |
+| `test_core.py` | prompt placeholders, LLM and embedding factories, missing key, usage tracking, pseudonymization, exports |
+| `test_app.py` | `main.py` end to end with `AppTest`: missing key, a full chat round trip, a blocked injection, the Admin tab |
+
+Coverage of non-UI code is about 96 %.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` has four jobs, which the branch ruleset can require:
+
+| Job | Runs |
+|---|---|
+| `lint` | `pre-commit run --all-files` with `SKIP=pytest` (file hygiene, private-key check, `uv-lock`, ruff) |
+| `test (ubuntu-latest)`, `test (windows-latest)` | `pytest` with coverage |
+| `docs` | `mkdocs build --strict` |
+
+`.github/workflows/pages.yml` publishes the docs site to GitHub Pages on pushes to `main`.
+
+## Pull requests
+
+Work on a feature branch. Before opening a PR, update `.gitignore`, `CLAUDE.md`, `README.md`, the docs and
+`CHANGELOG.md` (with the PR's LLM usage: calls, tokens and cost, and their source; the app's usage CSV in the
+Admin tab is the fallback source). The checklist is in `.github/pull_request_template.md`.

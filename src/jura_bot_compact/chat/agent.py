@@ -1,0 +1,91 @@
+"""The tool-calling loop.
+
+1. The model gets the system prompt, recent history and the question, with the tools bound.
+2. If it answers with tool calls, each call is run and its result goes back as a ToolMessage.
+   Unknown tools and tool errors become error text the model can react to.
+3. This repeats until the model answers without tool calls, or MAX_TOOL_STEPS rounds have run;
+   then the model must answer from what it has, without tools.
+"""
+
+from __future__ import annotations
+
+import logging
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import date
+from typing import Any
+
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
+
+from jura_bot_compact.chat.safety import CANARY, check_answer
+from jura_bot_compact.chat.tools import ToolContext, build_tools
+from jura_bot_compact.core.config import MAX_HISTORY_TURNS, MAX_TOOL_STEPS
+from jura_bot_compact.core.prompts import load_prompt
+
+log = logging.getLogger(__name__)
+FINAL_NUDGE = "Tool limit reached. Answer now from the passages you already have, with citations."
+
+
+@dataclass
+class AgentResult:
+    answer: str
+    steps: list[dict[str, Any]] = field(default_factory=list)
+    sources: list[dict[str, Any]] = field(default_factory=list)
+    seconds: float = 0.0
+
+
+def history_messages(history: list[dict[str, Any]]) -> list[BaseMessage]:
+    """The last turns of the conversation as plain messages (tool details are not resent)."""
+    recent = history[-MAX_HISTORY_TURNS:]
+    return [HumanMessage(m["content"]) if m["role"] == "user" else AIMessage(m["content"]) for m in recent]
+
+
+def run_agent(
+    question: str,
+    history: list[dict[str, Any]],
+    llm: BaseChatModel,
+    ctx: ToolContext,
+    on_event: Callable[[str], None] = lambda _msg: None,
+) -> AgentResult:
+    """Answer one question with tool calling; `on_event` receives progress messages for the UI."""
+    started = time.monotonic()
+    tools = {t.name: t for t in build_tools(ctx)}
+    system, _ = load_prompt("system")
+    messages: list[BaseMessage] = [
+        SystemMessage(system.format(today=date.today().isoformat(), canary=CANARY)),
+        *history_messages(history),
+        HumanMessage(question),
+    ]
+    model = llm.bind_tools(list(tools.values()))
+    on_event("Thinking about the question")
+    reply = model.invoke(messages)
+    for _ in range(MAX_TOOL_STEPS):
+        if not isinstance(reply, AIMessage) or not reply.tool_calls:
+            break
+        messages.append(reply)
+        for call in reply.tool_calls:
+            on_event(f"Calling `{call['name']}`")
+            log.info("tool call name=%s", call["name"])
+            if call["name"] not in tools:
+                output = f"Error: unknown tool {call['name']!r}. Available: {', '.join(tools)}."
+            else:
+                try:
+                    output = str(tools[call["name"]].invoke(call["args"]))
+                except Exception as exc:  # boundary: the model sees the error and can retry or explain
+                    output = f"Error in {call['name']}: {exc}"
+                    ctx.steps.append({"tool": call["name"], "args": call["args"], "error": str(exc)})
+            messages.append(ToolMessage(output, tool_call_id=call["id"]))
+        on_event("Writing the answer")
+        reply = model.invoke(messages)
+    else:
+        if isinstance(reply, AIMessage) and reply.tool_calls:  # still asking for tools after the cap
+            messages.append(HumanMessage(FINAL_NUDGE))
+            reply = llm.invoke([m for m in messages if not _has_tool_calls(m)])
+    answer = check_answer(str(reply.content).strip()) or "Sorry, I could not produce an answer."
+    return AgentResult(answer, ctx.steps, ctx.sources, round(time.monotonic() - started, 1))
+
+
+def _has_tool_calls(message: BaseMessage) -> bool:
+    return isinstance(message, ToolMessage) or (isinstance(message, AIMessage) and bool(message.tool_calls))

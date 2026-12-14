@@ -1,0 +1,8 @@
+[browser]
+gatherUsageStats = false
+
+[server]
+maxUploadSize = 5  # MB, the same limit the app checks
+
+[theme]
+primaryColor = "#1f4e79"
