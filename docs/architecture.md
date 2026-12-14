@@ -135,6 +135,17 @@ jura_bot's baseline (German questions, 2026-12-11, `gpt-6-luna`, judge `mistral-
 hit@1/5/10 and MRR 0.05/0.20/0.50/0.157, outcome accuracy 0.56, cost $0.03 for 20 answers plus $0.38 for
 judging.
 
+This app on 2026-12-14 (same models for answers; judge `claude-haiku-5.5`; hybrid search with query
+translation; pseudonymization on):
+
+| Questions | hit@1 | hit@5 | hit@10 | MRR | Outcome accuracy | Reference coverage | Citation rate |
+|---|---|---|---|---|---|---|---|
+| English | 0.65 | 1.00 | 1.00 | 0.817 | 0.75 | 0.69 | 0.95 |
+| German | 0.70 | 1.00 | 1.00 | 0.814 | 0.60 | 0.72 | 1.00 |
+
+Query translation and the BM25 half of hybrid search close jura_bot's cross-language gap (English questions
+now retrieve as well as German ones). Both runs cost $0.33 together, including a re-run.
+
 ## Error handling
 
 - Missing API key: shown in the Chat tab, chat input disabled; the Admin tab still works.
@@ -147,10 +158,10 @@ judging.
 
 ## Known limitations
 
-- Cross-language retrieval is weak: English questions must find German statute pages. Query translation helps
-  but does not close the gap; compare English and German questions in the evaluation.
-- Outcome accuracy is modest (jura_bot: 0.56): "undecidable" and "partly" are hard to tell apart, and the judge
-  itself can misread an answer.
+- Retrieval depends on query translation for English questions against the German statute; without it
+  (the setting can be turned off) cross-language results drop.
+- Outcome accuracy is moderate (0.75 English, 0.60 German): most misses are answers that cover the reference
+  points but end with "undecidable" instead of a verdict. The judge itself can also misread an answer.
 - Rule-based pseudonymization misses names in unusual positions (for example a name at the start of a
   sentence without a title) and may mask company names as persons. The original jura_bot uses NER models.
 - Citations are requested by the prompt, not verified in code; the model could cite the wrong passage.

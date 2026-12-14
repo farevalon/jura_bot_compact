@@ -71,9 +71,8 @@ Beyond the list: optional **pseudonymization** of personal data (`privacy/pseudo
 
 | Limitation | Possible improvement |
 |---|---|
-| Cross-language retrieval is weak (jura_bot: hit@10 0.00 for English vs 0.50 for German questions) | Full German translation of the question before searching the statute; compare languages in the evaluation |
-| Retrieval ranks gold pages low (jura_bot baseline hit@1 0.05, MRR 0.157) | Multilingual cross-encoder reranker; tune chunk size with the evaluation |
-| Outcome accuracy is modest (jura_bot baseline 0.56) | Clearer criteria for "undecidable" and "partly", few-shot examples, faithfulness metrics |
+| Gold page first in only 65–70 % of questions (hit@1; hit@5 is 1.00 and MRR about 0.82, against jura_bot's 0.05 and 0.157) | Multilingual cross-encoder reranker; tune chunk size with the evaluation |
+| Outcome accuracy is moderate (0.75 English, 0.60 German; jura_bot 0.56): answers often end with "undecidable" although they cover the reference points | Clearer criteria for "undecidable" and "partly" in the prompt, few-shot examples, faithfulness metrics |
 | Citations are not verified in code; rule-based pseudonymization misses some names | Fuzzy quote verification as in jura_bot; NER-based pseudonymization |
 
 More in [Architecture → Known limitations](architecture.md#known-limitations).

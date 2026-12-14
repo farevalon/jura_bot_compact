@@ -5,7 +5,28 @@ All notable changes to this project are documented here, in the
 
 ## [Unreleased]
 
-### Focus on anti-discrimination law (AGG), cloud-first ([#2](https://github.com/farevalon/jura_bot_compact/pull/2), not merged yet)
+### Keep tool results at the tool-step limit; live evaluation ([#3](https://github.com/farevalon/jura_bot_compact/pull/3), not merged yet)
+
+#### Fixed
+
+- When the model still asked for tools after the last allowed round, the final, tool-free call dropped all
+  tool results, so the model answered without its passages ("no sources found"). The results now go along as
+  text. Live evaluation: English outcome accuracy 0.55 → 0.75, citation rate 0.80 → 0.95.
+
+**Live evaluation (2026-12-14):** `gpt-6-luna`, `text-embedding-3-small`, judge `claude-haiku-5.5`, hybrid
+search with query translation, pseudonymization on; jura_bot's baseline in brackets (German questions).
+
+| Questions | hit@1 | hit@5 | hit@10 | MRR | Outcome accuracy | Reference coverage | Mean score (0–5) |
+|---|---|---|---|---|---|---|---|
+| English | 0.65 | 1.00 | 1.00 | 0.817 | 0.75 | 0.69 | 3.4 |
+| German | 0.70 (0.05) | 1.00 (0.20) | 1.00 (0.50) | 0.814 (0.157) | 0.60 (0.56) | 0.72 | 3.55 |
+
+**OpenRouter usage:** 1,988 calls, 2,858,365 tokens (2,455,370 in / 402,995 out), $0.3270 (source: the app's
+usage tracker in the evaluation runs: one full run of retrieval and answers in both languages, one answer-only
+re-run after the fix, and two single-question debug runs, whose tokens are not included in the token count).
+Coding-assistant tokens (Claude Code) are not included.
+
+### Focus on anti-discrimination law (AGG), cloud-first ([#2](https://github.com/farevalon/jura_bot_compact/pull/2), merged 2026-12-14)
 
 #### Added
 
