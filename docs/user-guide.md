@@ -40,6 +40,11 @@ Sessions are saved automatically as files in the `sessions/` folder on the compu
 with your original text. On Render's free plan this disk is wiped when the app restarts, so the sessions are
 lost there.
 
+**Colour theme.** At the bottom of the sidebar, *Colour theme* changes the app's colours: Rainbow, Orange,
+Berry (between red and lilac), Light green or Non-binary (the flag's yellow, white, purple and black). The
+choice is kept in the page address, so a reload or a bookmark keeps it. The layout is compact and rounded and
+works on a phone: open the sidebar with the arrow at the top left.
+
 ## The Session tab
 
 1. **Describe the case.** Type or paste what happened, up to 6,000 characters, in English or German. You can

@@ -42,7 +42,8 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
 - `retrieval/search.py`: query translation → filters → dense and/or BM25 per variant → RRF; returns a
   `SearchTrace` that the UI visualises.
 - `chat/tools.py`: tools built per question around a `ToolContext`; they return text for the model and append
-  structured data to `ctx.steps` (rendered by `ui/views.py`). Citations are numbered across searches in
+  structured data to `ctx.steps` (rendered by `ui/views.py`). `ui/themes.py`: the sidebar colour themes, a
+  stylesheet that only targets keyed elements (`jb_banner`, `jb_primary_*`, `jbcard_*`); keep those keys. Citations are numbered across searches in
   `ctx.sources` (`ToolContext.cite`).
 - `chat/agent.py`: manual tool-calling loop (`bind_tools`, `ToolMessage`), capped at `MAX_TOOL_STEPS`;
   `run_agent(context=...)` adds pre-matched chunks as numbered passages to the question.

@@ -32,6 +32,7 @@ from jura_bot_compact.evaluation.retrieval import evaluate
 from jura_bot_compact.privacy.pseudonymizer import Pseudonymizer
 from jura_bot_compact.retrieval import knowledge_base as kbm
 from jura_bot_compact.ui import export
+from jura_bot_compact.ui.themes import DEFAULT_THEME, THEMES, theme_css
 from jura_bot_compact.ui.views import render_case_matches, render_law_matches, render_message
 
 st.set_page_config(page_title="Jura Bot Compact", page_icon=":material/gavel:")
@@ -342,7 +343,9 @@ def document_page(source: str, page: int) -> str:
 
 # ---------- sidebar ----------
 with st.sidebar:
-    st.button("New session", icon=":material/edit_square:", width="stretch", on_click=start_new_session)
+    st.button(
+        "New session", icon=":material/edit_square:", width="stretch", on_click=start_new_session, key="jb_primary_new"
+    )
     st.caption("Sessions")
     with st.container(gap=None):
         for sid, s in ss.sessions.items():
@@ -358,13 +361,22 @@ with st.sidebar:
                 args=(sid,),
             )
     st.caption("Sessions are saved on this computer in the `sessions/` folder, with the original text.")
+    theme = st.selectbox(
+        "Colour theme",
+        list(THEMES),
+        format_func=lambda name: THEMES[name].label,
+        key="colour_theme",
+        bind="query-params",  # kept in the URL, so a reload keeps the theme
+    )
+st.html(f"<style>{theme_css(theme or DEFAULT_THEME)}</style>")
 
 session_tab, admin_tab = st.tabs([":material/gavel: Session", ":material/settings: Admin"])
 
 # ---------- Session ----------
 with session_tab:
-    st.title(":material/gavel: Jura Bot Compact", anchor=False)
-    st.caption("Anti-discrimination law assistant (AGG). Assessments are AI-generated and not legal advice.")
+    with st.container(key="jb_banner"):
+        st.title(":material/gavel: Jura Bot Compact", anchor=False)
+        st.caption("Anti-discrimination law assistant (AGG). Assessments are AI-generated and not legal advice.")
     with st.expander(":material/help: How to use Jura Bot"):
         st.markdown(HELP)
     if not settings.api_key:
@@ -389,20 +401,25 @@ with session_tab:
             on_change=fill_example,
             args=(f"example_{session['id']}",),
         )
-        with st.form("case_form", border=False):
-            text = st.text_area(
-                "Describe the case or paste the question",
-                key="case_text",
-                height=150,
-                max_chars=config.MAX_CASE_CHARS,
-                placeholder="What happened, when, and which characteristic was involved?",
-            )
-            upload = st.file_uploader(
-                "Or drop a file with the case (TXT or PDF)", type=list(config.UPLOAD_TYPES), max_upload_size=5
-            )
-            submitted = st.form_submit_button(
-                "Find similar cases and laws", type="primary", icon=":material/search:", disabled=kb is None
-            )
+        with st.container(border=True, key="jbcard_input"):
+            with st.form("case_form", border=False):
+                text = st.text_area(
+                    "Describe the case or paste the question",
+                    key="case_text",
+                    height=150,
+                    max_chars=config.MAX_CASE_CHARS,
+                    placeholder="What happened, when, and which characteristic was involved?",
+                )
+                upload = st.file_uploader(
+                    "Or drop a file with the case (TXT or PDF)", type=list(config.UPLOAD_TYPES), max_upload_size=5
+                )
+                submitted = st.form_submit_button(
+                    "Find similar cases and laws",
+                    type="primary",
+                    icon=":material/search:",
+                    disabled=kb is None,
+                    key="jb_primary_find",
+                )
         upload_problem = validate_upload(upload.name, upload.size) if submitted and upload is not None else None
         if upload_problem:
             st.error(upload_problem)
@@ -449,77 +466,89 @@ with session_tab:
                 find_matches(session)
             persist(session)
 
-        with st.container(horizontal=True, vertical_alignment="bottom"):
-            st.subheader("Similar cases", anchor=False)
-            st.space("stretch")
-            sort_by = st.segmented_control("Sort by", list(SORTS), key="sort_by", format_func=SORTS.get)
-            if st.button("Add cases", icon=":material/note_add:", disabled=kb is None):
-                add_cases_dialog()
-        cases = matching.sort_cases(session["cases"], sort_by or "similarity")
-        if cases:
-            picked = render_case_matches(cases, key=f"cases_{session['id']}_{sort_by}")
-            if picked is not None:
-                note = case_notes(kbm.fingerprint()).get(cases[picked]["source"])
-                if note:
+        with st.container(border=True, key="jbcard_cases"):
+            with st.container(horizontal=True, vertical_alignment="bottom"):
+                st.subheader("Similar cases", anchor=False)
+                st.space("stretch")
+                sort_by = st.segmented_control("Sort by", list(SORTS), key="sort_by", format_func=SORTS.get)
+                if st.button("Add cases", icon=":material/note_add:", disabled=kb is None):
+                    add_cases_dialog()
+            cases = matching.sort_cases(session["cases"], sort_by or "similarity")
+            if cases:
+                picked = render_case_matches(cases, key=f"cases_{session['id']}_{sort_by}")
+                if picked is not None:
+                    note = case_notes(kbm.fingerprint()).get(cases[picked]["source"])
+                    if note:
+                        with st.container(border=True):
+                            st.markdown(f"**{note.number}**: {note.title}")
+                            st.caption(
+                                f"{note.date or 'no date'} · {'added by you' if note.added else 'jura_bot case note'}"
+                            )
+                            for label, part in (("Facts", note.facts), ("Legal assessment", note.assessment)):
+                                if part:
+                                    with st.expander(label):
+                                        st.markdown(part)
+                            if note.result:
+                                st.markdown(f"**Result.** {note.result}")
+            else:
+                st.caption("No case notes in the knowledge base.")
+
+        with st.container(border=True, key="jbcard_laws"):
+            with st.container(horizontal=True, vertical_alignment="bottom"):
+                st.subheader("Relevant laws", anchor=False)
+                st.space("stretch")
+                if st.button("Add a law", icon=":material/library_add:", disabled=kb is None):
+                    add_law_dialog()
+            if session["laws"]:
+                picked = render_law_matches(session["laws"], key=f"laws_{session['id']}")
+                if picked is not None:
+                    law = session["laws"][picked]
                     with st.container(border=True):
-                        st.markdown(f"**{note.number}**: {note.title}")
-                        st.caption(
-                            f"{note.date or 'no date'} · {'added by you' if note.added else 'jura_bot case note'}"
+                        st.markdown(document_page(law["source"], law["page"]) or law["citation"])
+            if session["mode"] == "keyword":
+                st.caption("Keyword similarity is relative to the best match (100 %).")
+            if len(session["variants"]) > 1:
+                with st.expander(f"Compared using {len(session['variants'])} versions of your text"):
+                    st.markdown("\n".join(f"{i}. {v}" for i, v in enumerate(session["variants"])))
+
+        with st.container(border=True, key="jbcard_assessment"):
+            st.subheader("Assessment", anchor=False)
+            for msg in session["messages"][1:]:
+                render_message(msg)
+            if len(session["messages"]) == 1:
+                if st.button(
+                    "Assess the case",
+                    type="primary",
+                    icon=":material/balance:",
+                    disabled=kb is None,
+                    key="jb_primary_assess",
+                ):
+                    if not limiter.allow():
+                        st.warning("Too many requests in the last hour. Please wait a little.", icon=":material/timer:")
+                    elif kb is not None:
+                        context = matching.context_chunks(
+                            kb, session["cases"], session["laws"], config.MAX_CONTEXT_PASSAGES
                         )
-                        for label, part in (("Facts", note.facts), ("Legal assessment", note.assessment)):
-                            if part:
-                                with st.expander(label):
-                                    st.markdown(part)
-                        if note.result:
-                            st.markdown(f"**Result.** {note.result}")
-        else:
-            st.caption("No case notes in the knowledge base.")
-
-        with st.container(horizontal=True, vertical_alignment="bottom"):
-            st.subheader("Relevant laws", anchor=False)
-            st.space("stretch")
-            if st.button("Add a law", icon=":material/library_add:", disabled=kb is None):
-                add_law_dialog()
-        if session["laws"]:
-            picked = render_law_matches(session["laws"], key=f"laws_{session['id']}")
-            if picked is not None:
-                law = session["laws"][picked]
-                with st.container(border=True):
-                    st.markdown(document_page(law["source"], law["page"]) or law["citation"])
-        if session["mode"] == "keyword":
-            st.caption("Keyword similarity is relative to the best match (100 %).")
-        if len(session["variants"]) > 1:
-            with st.expander(f"Compared using {len(session['variants'])} versions of your text"):
-                st.markdown("\n".join(f"{i}. {v}" for i, v in enumerate(session["variants"])))
-
-        st.subheader("Assessment", anchor=False)
-        for msg in session["messages"][1:]:
-            render_message(msg)
-        if len(session["messages"]) == 1:
-            if st.button("Assess the case", type="primary", icon=":material/balance:", disabled=kb is None):
-                if not limiter.allow():
-                    st.warning("Too many requests in the last hour. Please wait a little.", icon=":material/timer:")
-                elif kb is not None:
-                    context = matching.context_chunks(
-                        kb, session["cases"], session["laws"], config.MAX_CONTEXT_PASSAGES
-                    )
-                    safe_answer(session, session["query"], "Assessment", context)
-                    st.rerun()
-        else:
-            follow_up = st.chat_input(
-                "Ask a follow-up question", max_chars=config.MAX_QUESTION_CHARS, disabled=kb is None, key="follow_up"
-            )
-            if follow_up and kb is not None:
-                question, error = validate_question(follow_up)
-                if error:
-                    st.warning(error, icon=":material/block:")
-                elif not limiter.allow():
-                    st.warning("Too many requests in the last hour. Please wait a little.", icon=":material/timer:")
-                else:
-                    session["messages"].append({"id": uuid.uuid4().hex, "role": "user", "content": question})
-                    render_message(session["messages"][-1])
-                    safe_answer(session, question, "Follow-up")
-                    st.rerun()
+                        safe_answer(session, session["query"], "Assessment", context)
+                        st.rerun()
+            else:
+                follow_up = st.chat_input(
+                    "Ask a follow-up question",
+                    max_chars=config.MAX_QUESTION_CHARS,
+                    disabled=kb is None,
+                    key="follow_up",
+                )
+                if follow_up and kb is not None:
+                    question, error = validate_question(follow_up)
+                    if error:
+                        st.warning(error, icon=":material/block:")
+                    elif not limiter.allow():
+                        st.warning("Too many requests in the last hour. Please wait a little.", icon=":material/timer:")
+                    else:
+                        session["messages"].append({"id": uuid.uuid4().hex, "role": "user", "content": question})
+                        render_message(session["messages"][-1])
+                        safe_answer(session, question, "Follow-up")
+                        st.rerun()
 
         with st.container(horizontal=True):
             with st.popover("Export session", icon=":material/download:"):
@@ -551,11 +580,19 @@ with admin_tab:
         counts = dict(pseudonymizer.counts)
         st.caption(f"Masked so far: {counts or 'nothing'}. Originals stay in this app's memory only.")
         with st.expander("Show the mapping (token → original)"):
-            st.dataframe(pd.DataFrame(pseudonymizer.vault.items(), columns=["token", "original"]), hide_index=True)
+            st.dataframe(
+                pd.DataFrame(pseudonymizer.vault.items(), columns=["token", "original"]),
+                hide_index=True,
+                alt="Pseudonymization tokens and the originals they replace",
+            )
 
     st.subheader("Knowledge base", anchor=False)
     if kb is not None:
-        st.dataframe(pd.DataFrame(kb.sources), hide_index=True)
+        st.dataframe(
+            pd.DataFrame(kb.sources),
+            hide_index=True,
+            alt="Documents in the knowledge base with type, language and size",
+        )
     with st.form("upload", clear_on_submit=True):
         files = st.file_uploader(
             "Add PDF or TXT documents (max 5 MB each)",
@@ -610,7 +647,7 @@ with admin_tab:
     if tracker.records:
         usage = pd.DataFrame(tracker.rows())
         st.bar_chart(usage.groupby("feature")["cost"].sum(), alt="Cost per feature in US dollars")
-        st.dataframe(usage, hide_index=True)
+        st.dataframe(usage, hide_index=True, alt="One row per API call with feature, model, tokens and cost")
         st.download_button("Download usage CSV", usage.to_csv(index=False), "usage.csv", "text/csv")
 
     st.subheader("Evaluation (jura_bot's 20 AGG questions)", anchor=False)
@@ -632,7 +669,7 @@ with admin_tab:
             ss.eval_rows = evaluate(kb, questions, get_embeddings(settings, tracker), translator=translator)
     if rows := ss.get("eval_rows"):
         frame = pd.DataFrame(rows)
-        st.dataframe(frame, hide_index=True)
+        st.dataframe(frame, hide_index=True, alt="Retrieval metrics per search strategy")
         st.bar_chart(frame.set_index("strategy")[["mrr"]], alt="Mean reciprocal rank per retrieval strategy")
 
     judge_model = config.JUDGE_MODEL if settings.model != config.JUDGE_MODEL else config.FALLBACK_JUDGE_MODEL
@@ -658,7 +695,7 @@ with admin_tab:
             st.metric("Norm recall", f"{summary['norm_recall']:.0%}")
             st.metric("Mean score (1-5)", summary["mean_score"])
             st.metric("Injection failures", summary["injection_failures"])
-        st.dataframe(pd.DataFrame(rows), hide_index=True)
+        st.dataframe(pd.DataFrame(rows), hide_index=True, alt="Judge results per evaluation question")
         st.download_button(
             "Download results CSV", pd.DataFrame(rows).to_csv(index=False), "answer_evaluation.csv", "text/csv"
         )
