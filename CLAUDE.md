@@ -50,6 +50,8 @@ Prompts are in `prompts/*.md` (`---HUMAN---` splits system/human); `tests/test_c
 
 ## Conventions
 
+- Commits follow Conventional Commits (`feat(scope): subject`), enforced by the `commit-msg` hook; every file
+  needs licence info via `REUSE.toml` (`reuse lint` hook): code MIT, `knowledge/` EUPL-1.2 (from jura_bot).
 - Tests use `FakeEmbeddings` and `FakeToolModel` from `tests/conftest.py`; never call the network in tests.
 - Logs contain ids, counts and timings, never question, answer or document text.
 - Keep `docs/` (user guide, architecture, requirements map) and the README in step with behaviour changes;

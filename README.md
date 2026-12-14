@@ -1,8 +1,16 @@
 # Jura Bot Compact
 
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![REUSE status](https://img.shields.io/badge/REUSE-compliant-green)](https://reuse.software/)
+[![Project status: WIP](https://www.repostatus.org/badges/latest/wip.svg)](https://www.repostatus.org/#wip)
 [![CI](https://github.com/farevalon/jura_bot_compact/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/farevalon/jura_bot_compact/actions/workflows/ci.yml)
-[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://farevalon.github.io/jura_bot_compact/)
-![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
+[![Docs](https://github.com/farevalon/jura_bot_compact/actions/workflows/pages.yml/badge.svg?branch=main)](https://farevalon.github.io/jura_bot_compact/)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue?logo=python&logoColor=white)](pyproject.toml)
+[![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+[![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit)](https://github.com/pre-commit/pre-commit)
+[![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-%23FE5196?logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org/en/v1.0.0/)
+[![Citation](https://img.shields.io/badge/cite-CITATION.cff-blue)](CITATION.cff)
 
 A legal research assistant built with **LangChain**, **OpenRouter** and **Streamlit**. It answers questions
 from a knowledge base of legal documents (German and English) with **advanced RAG** (query translation,
@@ -80,4 +88,6 @@ API reference and [changelog](CHANGELOG.md).
 
 ## License
 
-[MIT](LICENSE). The documents in `knowledge/` are fictitious test data from jura_bot.
+[MIT](LICENSE). The documents in `knowledge/` are fictitious test data from jura_bot, licensed
+[EUPL-1.2](LICENSES/EUPL-1.2.txt); `REUSE.toml` records the licence of every file. To cite the project, use
+[CITATION.cff](CITATION.cff) (GitHub's *Cite this repository* button).

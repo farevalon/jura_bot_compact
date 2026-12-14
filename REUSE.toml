@@ -1,0 +1,17 @@
+version = 1
+SPDX-PackageName = "jura_bot_compact"
+SPDX-PackageDownloadLocation = "https://github.com/farevalon/jura_bot_compact"
+
+# Code, docs and configuration.
+[[annotations]]
+path = "**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 The jura_bot_compact contributors"
+SPDX-License-Identifier = "MIT"
+
+# Synthetic test documents taken from jura_bot (legal_qa_v1), which is licensed EUPL-1.2.
+[[annotations]]
+path = "knowledge/**"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 The jura_bot contributors"
+SPDX-License-Identifier = "EUPL-1.2"

@@ -9,7 +9,7 @@ uv run python -m pytest                         # all tests (no network, no API 
 uv run python -m pytest tests/test_chat.py::test_agent_stops_after_max_steps   # one test
 uv run python -m pytest --cov --cov-report=term-missing                         # coverage
 uv run ruff check --fix . && uv run ruff format .
-uv run pre-commit install                       # run the hooks on every commit
+uv run pre-commit install                       # pre-commit and commit-msg hooks
 uv run pre-commit run --all-files               # the same checks CI runs
 ```
 
@@ -37,7 +37,7 @@ Coverage of non-UI code is about 96 %.
 
 | Job | Runs |
 |---|---|
-| `lint` | `pre-commit run --all-files` with `SKIP=pytest` (file hygiene, private-key check, `uv-lock`, ruff) |
+| `lint` | `pre-commit run --all-files` with `SKIP=pytest` (file hygiene, private-key check, REUSE licensing, `uv-lock`, ruff) |
 | `test (ubuntu-latest)`, `test (windows-latest)` | `pytest` with coverage |
 | `docs` | `mkdocs build --strict` |
 
@@ -45,6 +45,7 @@ Coverage of non-UI code is about 96 %.
 
 ## Pull requests
 
-Work on a feature branch. Before opening a PR, update `.gitignore`, `CLAUDE.md`, `README.md`, the docs and
-`CHANGELOG.md` (with the PR's LLM usage: calls, tokens and cost, and their source; the app's usage CSV in the
+Work on a feature branch and write [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
+(`feat(retrieval): add hybrid search`), checked by the `commit-msg` hook. Before opening a PR, update
+`.gitignore`, `CLAUDE.md`, `README.md`, the docs and `CHANGELOG.md` (with the PR's LLM usage: calls, tokens and cost, and their source; the app's usage CSV in the
 Admin tab is the fallback source). The checklist is in `.github/pull_request_template.md`.

@@ -22,6 +22,8 @@ All notable changes to this project are documented here, in the
 - Multi-model selection (5 vendors), token and cost tracking, conversation export (JSON, CSV, Markdown, PDF).
 - Tests (39, no network, 96 % coverage of non-UI code), ruff, pre-commit, CI (`lint`, `test` on Ubuntu and
   Windows, `docs`), MkDocs site on GitHub Pages, Render blueprint.
+- README badges; REUSE compliance (`REUSE.toml`, `LICENSES/`), `CITATION.cff`, and `reuse` and Conventional
+  Commits hooks.
 
 #### Removed
 
