@@ -4,5 +4,25 @@ gatherUsageStats = false
 [server]
 maxUploadSize = 5  # MB, the same limit the app checks
 
+# Compact, rounded base design that works on phones. The colour themes (sidebar dropdown) add their accent
+# colours on top with a small stylesheet (src/jura_bot_compact/ui/themes.py); everything else comes from here.
 [theme]
-primaryColor = "#1f4e79"
+base = "light"
+primaryColor = "#4c3d73"  # a muted violet that sits well next to every colour theme; white text stays readable
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f5f4f8"
+textColor = "#1f1d2b"
+borderColor = "#e3e0ea"
+baseFontSize = 14
+baseRadius = "large"
+buttonRadius = "full"
+headingFontSizes = ["1.75rem", "1.25rem", "1.1rem", "1rem", "0.9rem", "0.85rem"]
+headingFontWeights = [700, 650, 600, 600, 600, 600]
+paddingTop = "1.25rem"
+paddingBottom = "2rem"
+showSidebarBorder = false
+
+[theme.sidebar]
+backgroundColor = "#f5f4f8"
+secondaryBackgroundColor = "#ffffff"
+paddingTop = "0.75rem"

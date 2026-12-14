@@ -26,7 +26,9 @@ def render_step(step: dict[str, Any], key: str) -> None:
         st.markdown(f"**Query variants** ({step['strategy']} search over {step['candidates']} chunks):")
         st.markdown("\n".join(f"{i}. {v}" for i, v in enumerate(step["variants"])))
         st.markdown("**Fused ranking** (Reciprocal Rank Fusion; other columns are each retriever's rank):")
-        st.dataframe(pd.DataFrame(step["hits"]), hide_index=True, key=f"hits_{key}")
+        st.dataframe(
+            pd.DataFrame(step["hits"]), hide_index=True, key=f"hits_{key}", alt="Passages found, ranked by fused score"
+        )
     elif tool == "calculate_deadline":
         cols = st.columns(3)
         cols[0].metric("Deadline", step["deadline"], help="Moved to Monday if it falls on a weekend")
@@ -43,7 +45,9 @@ def render_step(step: dict[str, Any], key: str) -> None:
         data = pd.DataFrame({"frame": list(step["orientation"]), "amount": list(step["orientation"].values())})
         st.bar_chart(data, x="frame", y="amount", height=220, alt="Compensation for one, two and three salaries")
     elif tool == "list_documents":
-        st.dataframe(pd.DataFrame(step["documents"]), hide_index=True, key=f"docs_{key}")
+        st.dataframe(
+            pd.DataFrame(step["documents"]), hide_index=True, key=f"docs_{key}", alt="Documents in the knowledge base"
+        )
 
 
 def render_sources(sources: list[dict[str, Any]], key: str) -> None:
@@ -82,6 +86,7 @@ def render_case_matches(cases: list[dict[str, Any]], key: str) -> int | None:
         key=key,
         on_select="rerun",
         selection_mode="single-row",
+        alt="Most similar cases with their question, assessment, date and similarity; select a row to read it",
         column_config={
             "case": st.column_config.TextColumn("Case", width="small"),
             "question": st.column_config.TextColumn("Question", width="large"),
@@ -104,6 +109,7 @@ def render_law_matches(laws: list[dict[str, Any]], key: str) -> int | None:
         key=key,
         on_select="rerun",
         selection_mode="single-row",
+        alt="Most similar law sections with a citation and similarity; select a row to read the section",
         column_config={
             "law": st.column_config.TextColumn("Law", width="small"),
             "title": st.column_config.TextColumn("Title", width="medium"),
