@@ -5,7 +5,7 @@ All notable changes to this project are documented here, in the
 
 ## [Unreleased]
 
-### Focus on anti-discrimination law (AGG), cloud-first (PR pending, not merged)
+### Focus on anti-discrimination law (AGG), cloud-first ([#2](https://github.com/farevalon/jura_bot_compact/pull/2), not merged yet)
 
 #### Added
 
@@ -42,7 +42,7 @@ All notable changes to this project are documented here, in the
 **OpenRouter usage:** 0 calls, 0 tokens, $0.0000 (source: no real API calls were made; all tests use fake
 models). Coding-assistant tokens (Claude Code) are not included.
 
-### Compact legal RAG assistant (PR pending, not merged)
+### Compact legal RAG assistant ([#1](https://github.com/farevalon/jura_bot_compact/pull/1), merged 2026-12-14)
 
 #### Added
 
