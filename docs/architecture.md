@@ -31,7 +31,7 @@ flowchart LR
 | `evaluation/` | Loading the 20 questions (`__init__.py`), retrieval metrics and A/B test (`retrieval.py`), LLM-as-judge answer evaluation (`judge.py`) |
 | `chat/` | Tools (`tools.py`), the tool-calling loop (`agent.py`), security checks (`safety.py`) |
 | `privacy/` | Optional pseudonymization (`pseudonymizer.py`) |
-| `ui/` | Rendering of messages, tool results, sources and the match tables (`views.py`); session export (`export.py`) |
+| `ui/` | Rendering of messages, tool results, sources and the match tables (`views.py`); session export (`export.py`); colour themes (`themes.py`) |
 
 `main.py` only wires the UI to these modules. Prompts live in `prompts/*.md`.
 
@@ -130,6 +130,26 @@ first, then titles containing every word. After the user confirms, `download_law
 then one page per § or article. Chunking recognises `§ n` and `Art. n` headings. Official texts are not
 protected by copyright (§ 5 UrhG).
 
+## Design and colour themes
+
+The base design is in `.streamlit/config.toml`: light, 14 px text, large radii and pill-shaped buttons,
+tight padding, and a neutral violet accent that fits every theme. The default `centered` layout keeps lines
+short and works on phones.
+
+Streamlit cannot change its config theme while the app runs, so the five colour themes in the sidebar
+(`ui/themes.py`) are a small stylesheet added with `st.html`. It styles only elements the app gives a key,
+through the stable `st-key-<key>` class Streamlit adds, never Streamlit's internal class names:
+
+| Key | Element | Styled with |
+|---|---|---|
+| `jb_banner` | header with the title | the theme's colour band and a soft background |
+| `jb_primary_*` | *New session*, *Find similar cases and laws*, *Assess the case* | the accent colour, white text |
+| `jbcard_*` | the input, cases, laws and assessment cards | a thin colour band on top |
+
+Accents keep white text at a contrast of at least 4.5:1 (WCAG AA), which `tests/test_themes.py` checks. Native
+widgets (toggles, segmented controls, progress bars in the tables) keep the neutral accent from the config.
+The chosen theme is bound to the URL (`bind="query-params"`).
+
 ## Tool calling
 
 The model is bound to four LangChain `@tool` functions, whose type hints (`Literal` enums) and docstrings
@@ -217,6 +237,8 @@ now retrieve as well as German ones). Both runs cost $0.33 together, including a
 
 ## Known limitations
 
+- The colour themes tint the banner, the main buttons and the cards; other widgets keep the neutral accent,
+  because Streamlit has no supported way to change the whole theme at runtime.
 - Retrieval depends on query translation for English questions against the German statute; without it
   (the setting can be turned off) cross-language results drop.
 - Outcome accuracy is moderate (0.75 English, 0.60 German): most misses are answers that cover the reference

@@ -5,7 +5,23 @@ All notable changes to this project are documented here, in the
 
 ## [Unreleased]
 
-### Case sessions: similar cases and laws, assessment, adding cases and laws ([#4](https://github.com/farevalon/jura_bot_compact/pull/4), not merged yet)
+### Colour themes and a compact design for phones ([#5](https://github.com/farevalon/jura_bot_compact/pull/5) into the feature branch, reaching `main` with [#6](https://github.com/farevalon/jura_bot_compact/pull/6), not merged yet)
+
+#### Added
+
+- *Colour theme* dropdown in the sidebar: rainbow, orange, berry, light green and non-binary (black and white
+  with the flag's yellow and purple), kept in the URL (`ui/themes.py`).
+- Descriptive `alt` texts for every table.
+
+#### Changed
+
+- Compact, rounded base design in `.streamlit/config.toml` (14 px text, large radii, pill buttons, tight
+  padding); the header, the main buttons and the session sections are keyed cards the themes colour.
+
+**OpenRouter usage:** 0 calls, 0 tokens, $0.0000 (source: no real API calls were made; all tests use fake
+models). Coding-assistant tokens (Claude Code) are not included.
+
+### Case sessions: similar cases and laws, assessment, adding cases and laws ([#4](https://github.com/farevalon/jura_bot_compact/pull/4), merged 2026-12-14)
 
 #### Added
 

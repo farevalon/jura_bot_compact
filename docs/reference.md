@@ -36,4 +36,6 @@ Generated from the docstrings.
 
 ::: jura_bot_compact.ui.views
 
+::: jura_bot_compact.ui.themes
+
 ::: jura_bot_compact.ui.export
