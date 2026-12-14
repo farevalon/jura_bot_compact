@@ -35,7 +35,7 @@ All notable changes to this project are documented here, in the
 **OpenRouter usage:** 0 calls, 0 tokens, $0.0000 (source: no real API calls were made; all tests use fake
 models and a fake HTTP server). Coding-assistant tokens (Claude Code) are not included.
 
-### Keep tool results at the tool-step limit; live evaluation ([#3](https://github.com/farevalon/jura_bot_compact/pull/3), not merged yet)
+### Keep tool results at the tool-step limit; live evaluation ([#3](https://github.com/farevalon/jura_bot_compact/pull/3), merged 2026-12-14)
 
 #### Fixed
 
