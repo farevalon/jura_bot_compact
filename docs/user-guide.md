@@ -103,6 +103,8 @@ you learned of it. For compensation, give your monthly gross salary.
   each), pick the document type and click *Add to knowledge base*. Only the new file is embedded, so this is
   quick. Documents you added (here, with *Add cases* or with *Add a law*) can be removed again: choose them
   under *Documents you added* and click *Remove*.
+  *Preview a document* shows the text of any document, for example `agg.txt` (one § per page) or a case
+  note such as `c001.txt` (facts, legal assessment, result): choose it and page through it, or download it.
   To see the prompt-injection defence, upload `docs/examples/injection_complaint.txt`: it hides an
   instruction to the AI, which Jura Bot flags and ignores.
 - **Usage and cost:** number of AI calls, tokens and cost in US dollars since the app started, by feature,

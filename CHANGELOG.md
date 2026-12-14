@@ -21,6 +21,8 @@ All notable changes to this project are documented here, in the
 - "Add a law": search a German federal law by name or abbreviation on gesetze-im-internet.de, confirm it, and it
   is downloaded, split into one page per § and embedded (`data/federal_laws.py`). Added documents can be removed
   in the Admin tab.
+- Admin: *Preview a document* shows any knowledge document (`agg.txt`, the case notes, added files) page by
+  page, with a download.
 
 #### Changed
 

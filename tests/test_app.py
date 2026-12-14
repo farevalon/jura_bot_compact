@@ -120,3 +120,15 @@ def test_admin_tab_renders_knowledge_base(monkeypatch):
     assert any("agg.txt" in set(t.get("document", [])) for t in tables)
     at.toggle[1].set_value(False).run()  # pseudonymization off
     assert not at.exception
+
+
+def test_admin_previews_documents(monkeypatch):
+    fakes(monkeypatch, [AIMessage("unused")])
+    at = AppTest.from_file(MAIN, default_timeout=30).run()
+    assert at.selectbox(key="preview_doc").value == "agg.txt"
+    assert any("Allgemeines Gleichbehandlungsgesetz" in t.value for t in at.text)
+    at.selectbox(key="preview_doc").set_value("c001.txt").run()
+    assert any(t.value.startswith("Case note ADB-2025-001") for t in at.text)
+    at.get("pagination")[0].set_value(3).run()  # the case's result page
+    assert not at.exception
+    assert any(t.value.startswith("Result") for t in at.text)

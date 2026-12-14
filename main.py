@@ -576,6 +576,32 @@ with admin_tab:
                 kb.remove(set(remove))
                 st.rerun()
 
+    st.markdown("**Preview a document**")
+    documents = {
+        path.name: (path, doc_type, folder == kbm.UPLOAD_DIR)
+        for folder in kbm.default_folders()
+        if folder.exists()
+        for path, doc_type, _ in kbm.knowledge_files(folder)
+    }
+    if documents:
+        doc_name = st.selectbox(
+            "Document",
+            list(documents),
+            key="preview_doc",
+            format_func=lambda n: f"{n} · {documents[n][1]}{' · added by you' if documents[n][2] else ''}",
+        )
+        path, doc_type, _ = documents[doc_name or next(iter(documents))]
+        data = path.read_bytes()
+        pages = kbm.read_pages(path.name, data)
+        preview = st.container(height=380, border=True)
+        with st.container(horizontal=True, vertical_alignment="center"):
+            page = st.pagination(len(pages), key=f"preview_page_{path.name}") if len(pages) > 1 else 1
+            st.caption(f"Page {page} of {len(pages)} · {len(data):,} bytes")
+            st.download_button(
+                "Download", data, path.name, "application/octet-stream", icon=":material/download:", key="preview_dl"
+            )
+        preview.text(pages[page - 1].strip() or "(empty page)")
+
     st.subheader("Usage and cost", anchor=False)
     cols = st.columns(3)
     cols[0].metric("API calls", len(tracker.records))

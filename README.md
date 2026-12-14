@@ -65,7 +65,7 @@ Deploy on [Render](https://render.com) with the included `render.yaml` blueprint
 | Tools | `search_legal_documents`, `calculate_deadline` (§ 15 (4) / § 21 (5) AGG, § 193 BGB), `calculate_compensation_frame` (§ 15 (2) AGG), `list_documents` |
 | Security | input/upload validation, prompt-injection detection, passages as data, system-prompt canary, rate limit, optional pseudonymization |
 | UI | sessions saved as JSON (sidebar list, reopen, delete), assessment and follow-up questions with live progress, tool-call steps, RAG visualisation, charts, sources, export (JSON/CSV/Markdown/PDF), help |
-| Admin | 5 chat models from different vendors, 2 embedding models, uploads and removal of added documents, usage and cost |
+| Admin | 5 chat models from different vendors, 2 embedding models, uploads and removal of added documents, document preview (page by page), usage and cost |
 | Evaluation | jura_bot's 20 questions (English or German): retrieval A/B test (hit@1/5/10, MRR) and an LLM judge (outcome accuracy, reference coverage, cited §) |
 
 ## Structure
