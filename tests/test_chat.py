@@ -1,5 +1,6 @@
 import json
 from datetime import date
+from typing import ClassVar
 
 from langchain_core.messages import AIMessage, ToolMessage
 
@@ -164,3 +165,42 @@ def test_rate_limiter():
     assert limiter.allow(0) and limiter.allow(1)
     assert not limiter.allow(2)
     assert limiter.allow(11.5)
+
+
+class RecordingModel(FakeToolModel):
+    """Remembers the tools it was bound to and the messages of each call."""
+
+    bound: ClassVar[list] = []
+    seen: ClassVar[list] = []
+
+    def bind_tools(self, tools, **kwargs):
+        RecordingModel.bound = [t.name for t in tools]
+        return self
+
+    def invoke(self, messages, *args, **kwargs):
+        RecordingModel.seen.append(list(messages))  # a copy: the agent keeps appending
+        return super().invoke(messages, *args, **kwargs)
+
+
+def test_no_rag_drops_retrieval_tools_and_context(kb, embeddings, settings):
+    RecordingModel.seen = []
+    ctx = ToolContext(kb=kb, embeddings=embeddings, settings=settings)
+    llm = RecordingModel(
+        responses=[tool_call("search_legal_documents", {"query": "§ 22 AGG"}), AIMessage("From memory: § 22 AGG.")]
+    )
+    result = run_agent("Age limit in a job ad?", [], llm, ctx, context=[0, 1], rag=False)
+    assert RecordingModel.bound == ["calculate_deadline", "calculate_compensation_frame"]
+    first = RecordingModel.seen[0]
+    assert "retrieval is switched off" in first[0].content  # prompts/system_no_rag.md
+    assert first[-1].content == "Age limit in a job ad?"  # no passages added
+    assert "unknown tool" in RecordingModel.seen[1][-1].content  # the search tool is not available
+    assert result.sources == [] and result.answer == "From memory: § 22 AGG."
+
+
+def test_agent_uses_the_chosen_prompt(kb, embeddings, settings):
+    RecordingModel.seen = []
+    ctx = ToolContext(kb=kb, embeddings=embeddings, settings=settings)
+    run_agent("Hello", [], RecordingModel(responses=[AIMessage("Hi")]), ctx, prompt="system_minimal")
+    system = RecordingModel.seen[0][0].content
+    assert system.startswith("You are Jura Bot") and "Safety rules" not in system
+    assert "search_legal_documents" in RecordingModel.bound

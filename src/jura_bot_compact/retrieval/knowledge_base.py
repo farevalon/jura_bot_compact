@@ -22,12 +22,14 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 from pypdf import PdfReader
 from rank_bm25 import BM25Okapi
 
-from jura_bot_compact.core.config import CHUNK_OVERLAP, CHUNK_SIZE, KNOWLEDGE_DIR, UPLOAD_DIR
+from jura_bot_compact.core.config import CHUNK_OVERLAP, CHUNK_SIZE, KNOWLEDGE_DIR, LAWS_DIR, UPLOAD_DIR
 from jura_bot_compact.privacy.pseudonymizer import Pseudonymizer
+from jura_bot_compact.retrieval.embedding_cache import EmbeddingCache
 
 PAGE_SEPARATOR = "<!-- page -->"
 TOKEN_RE = re.compile(r"\w+", re.UNICODE)
-SECTION_RE = re.compile(r"^((?:§|Art\.?) \d+[a-z]? [^\n]{0,200})$", re.MULTILINE)
+# "§ 15 Entschädigung und Schadensersatz", or "§ 99" alone (older laws such as the VwGO have no section titles)
+SECTION_RE = re.compile(r"^((?:§|Art\.?) \d+[a-z]?(?: [^\n]{1,200})?)$", re.MULTILINE)
 GERMAN_HINTS = {"der", "die", "das", "und", "nicht", "ist", "des", "wird", "mit", "für", "auf", "dem", "eine"}
 
 SPLITTER = RecursiveCharacterTextSplitter(
@@ -96,13 +98,16 @@ class KnowledgeBase:
     vectors: np.ndarray = field(default_factory=lambda: np.zeros((0, 0)))
     bm25: BM25Okapi | None = None
 
-    def add(self, chunks: list[Document], vectors: list[list[float]]) -> None:
-        """Add chunks with precomputed vectors; replaces earlier chunks from the same source."""
+    def add(self, chunks: list[Document], vectors: list[list[float]] | np.ndarray) -> None:
+        """Add chunks with precomputed vectors; replaces earlier chunks from the same source.
+
+        A float32 array is normalised in place (no copy of the largest object in memory), so pass a fresh one.
+        """
         names = {c.metadata["source"] for c in chunks}
         keep = [i for i, c in enumerate(self.chunks) if c.metadata["source"] not in names]
-        new = np.asarray(vectors, dtype=float)
-        new = new / np.clip(np.linalg.norm(new, axis=1, keepdims=True), 1e-12, None)  # cosine = dot product
-        old = self.vectors[keep] if len(keep) else np.zeros((0, new.shape[1]))
+        new = np.asarray(vectors, dtype=np.float32)  # float32: half the memory of float64
+        new /= np.clip(np.linalg.norm(new, axis=1, keepdims=True), 1e-12, None)  # cosine = dot product
+        old = self.vectors[keep] if len(keep) else np.zeros((0, new.shape[1]), dtype=np.float32)
         self.chunks = [self.chunks[i] for i in keep] + chunks
         self.vectors = np.vstack([old, new]) if len(old) else new
         self.bm25 = BM25Okapi([tokenize(c.page_content) for c in self.chunks]) if self.chunks else None
@@ -115,6 +120,13 @@ class KnowledgeBase:
             self.vectors[keep] if keep else np.zeros((0, self.vectors.shape[1] if self.vectors.ndim == 2 else 0))
         )
         self.bm25 = BM25Okapi([tokenize(c.page_content) for c in self.chunks]) if self.chunks else None
+
+    def subset(self, names: set[str]) -> KnowledgeBase:
+        """A knowledge base with only the named documents (a copy of their vectors, its own BM25 index)."""
+        keep = [i for i, c in enumerate(self.chunks) if c.metadata["source"] in names]
+        part = KnowledgeBase([self.chunks[i] for i in keep], self.vectors[keep] if keep else self.vectors[:0])
+        part.bm25 = BM25Okapi([tokenize(c.page_content) for c in part.chunks]) if part.chunks else None
+        return part
 
     @property
     def sources(self) -> list[dict]:
@@ -178,9 +190,19 @@ def remove_upload(name: str, folder: Path | None = None) -> None:
     (folder / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
 
+def shipped_folders() -> tuple[Path, ...]:
+    """jura_bot's corpus and the further laws, both in git (read at call time, so tests can redirect them)."""
+    return KNOWLEDGE_DIR, LAWS_DIR
+
+
 def default_folders() -> tuple[Path, ...]:
-    """The shipped knowledge folder and the upload folder (read at call time, so tests can redirect them)."""
-    return KNOWLEDGE_DIR, UPLOAD_DIR
+    """The shipped folders and the upload folder."""
+    return (*shipped_folders(), UPLOAD_DIR)
+
+
+def corpus_names() -> set[str]:
+    """File names of jura_bot's corpus (AGG + case notes): the documents the evaluation searches."""
+    return {path.name for path, _, _ in knowledge_files(KNOWLEDGE_DIR)} if KNOWLEDGE_DIR.exists() else set()
 
 
 def fingerprint(folders: tuple[Path, ...] | None = None) -> tuple[tuple[str, int], ...]:
@@ -195,11 +217,14 @@ EMBED_BATCH = 128  # chunks per embeddings request
 def load_chunks(
     paths: list[tuple[Path, str, str | None]], pseudonymizer: Pseudonymizer | None = None
 ) -> list[Document]:
-    """Read, (optionally) pseudonymize and chunk the given (path, doc_type, language) files."""
+    """Read, (optionally) pseudonymize and chunk the given (path, doc_type, language) files.
+
+    Statutes are not pseudonymized: they hold no personal data, and the rules would mask words in them.
+    """
     chunks: list[Document] = []
     for path, doc_type, language in paths:
         pages = read_pages(path.name, path.read_bytes())
-        if pseudonymizer is not None:
+        if pseudonymizer is not None and doc_type != "statute":
             pages = [pseudonymizer.pseudonymize(page) for page in pages]
         chunks += chunk_document(path.name, pages, doc_type, language)
     return chunks
@@ -210,23 +235,35 @@ def add_files(
     paths: list[tuple[Path, str, str | None]],
     embed: Callable[[list[str]], list[list[float]]],
     pseudonymizer: Pseudonymizer | None = None,
+    cache: EmbeddingCache | None = None,
 ) -> int:
-    """Embed only these files and add them to the knowledge base (replacing earlier versions); returns chunks."""
+    """Embed only these files and add them to the knowledge base (replacing earlier versions); returns chunks.
+
+    With a cache, only chunk texts it has not seen are embedded.
+    """
     chunks = load_chunks(paths, pseudonymizer)
     if chunks:  # embed in batches (few API requests) and build the BM25 index once
         texts = [c.page_content for c in chunks]
-        vectors = [v for i in range(0, len(texts), EMBED_BATCH) for v in embed(texts[i : i + EMBED_BATCH])]
-        kb.add(chunks, vectors)
+        kb.add(chunks, cache.embed(texts, embed) if cache else embed_in_batches(texts, embed))
     return len(chunks)
+
+
+def embed_in_batches(texts: list[str], embed: Callable[[list[str]], list[list[float]]]) -> np.ndarray:
+    """One request per EMBED_BATCH texts; each batch becomes float32 at once, which keeps memory low."""
+    batches = [
+        np.asarray(embed(texts[i : i + EMBED_BATCH]), dtype=np.float32) for i in range(0, len(texts), EMBED_BATCH)
+    ]
+    return np.vstack(batches) if batches else np.zeros((0, 0), dtype=np.float32)
 
 
 def build_knowledge_base(
     embed: Callable[[list[str]], list[list[float]]],
     folders: tuple[Path, ...] | None = None,
     pseudonymizer: Pseudonymizer | None = None,
+    cache: EmbeddingCache | None = None,
 ) -> KnowledgeBase:
     """Load, (optionally) pseudonymize, chunk and embed every document in the folders."""
     paths = [entry for folder in folders or default_folders() if folder.exists() for entry in knowledge_files(folder)]
     kb = KnowledgeBase()
-    add_files(kb, paths, embed, pseudonymizer)
+    add_files(kb, paths, embed, pseudonymizer, cache)
     return kb

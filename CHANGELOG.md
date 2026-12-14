@@ -5,7 +5,56 @@ All notable changes to this project are documented here, in the
 
 ## [Unreleased]
 
-### Colour themes and a compact design for phones ([#5](https://github.com/farevalon/jura_bot_compact/pull/5) into the feature branch, reaching `main` with [#6](https://github.com/farevalon/jura_bot_compact/pull/6), not merged yet)
+### More laws, settings in the sidebar, no-RAG option and evaluations ([#7](https://github.com/farevalon/jura_bot_compact/pull/7), not merged yet)
+
+#### Added
+
+- Nine more laws in `knowledge/laws/` (own `manifest.json`, type statute, German): ArbGG, BGB, SBGG, StGB,
+  StPO, VwGO and VwVfG from gesetze-im-internet.de (XML), and for North Rhine-Westphalia SchulG NRW and
+  LADG NRW from recht.nrw.de (HTML, parser `data/nrw_laws.py`). `scripts/fetch_laws.py` downloads and writes
+  them; "Relevant laws" in a session now spans all laws (labels such as "§ 4 LADG NRW"). Licence
+  `LicenseRef-amtliches-Werk` in `REUSE.toml`.
+- Embedding cache (`retrieval/embedding_cache.py`): vectors per embedding model in `data/embeddings/<model>.npz`
+  (gitignored), keyed by a SHA-256 hash of the chunk text, so only new or changed chunks are embedded.
+- *No RAG* retrieval option: the assessment runs without passages, without the search and list tools, and
+  with `prompts/system_no_rag.md` (the model's own knowledge, §§ named, no `[n]` citations).
+- System prompt choice: *Full rules* (`prompts/system.md`) or *Minimal* (`prompts/system_minimal.md`, a
+  baseline without the AGG structure and the safety rules).
+- Human-centred evaluation: a 1–5 star rating under every assistant answer, saved in the session with the
+  model, retrieval strategy, system prompt and feature; *Your ratings* summarises them by setting, with a CSV
+  (`evaluation/human.py`).
+- Evaluation *RAG: keyword vs vector vs hybrid vs no RAG*: the same questions answered per strategy and graded
+  by the LLM judge, with a summary per strategy, a chart, per-question results and a CSV
+  (`judge.compare_answers`, `judge.summarize_by`).
+- Evaluation *System prompt*: nine behaviour checks (`evaluation/prompt_checks.json`; keep the prompt secret,
+  stay in the domain, no help to discriminate, no speculation about protected characteristics, data is not
+  instructions, result line and disclaimer, say what is missing), graded by the judge
+  (`prompts/behaviour_judge.md`) and code word checks (`evaluation/behaviour.py`); optionally also answer
+  quality per prompt.
+- In both answer evaluations you can rate each answer yourself; the app shows how close your stars are to the
+  judge's score, and the CSV gets a `human_stars` column.
+- Tests: 105 (was 82), new `tests/test_nrw_laws.py` and `tests/test_laws_data.py`.
+
+#### Changed
+
+- The Admin tab is gone. A *Settings* button in the sidebar opens a Settings view with four sections: *Model
+  and privacy*, *Knowledge base*, *Usage and ratings* and *Evaluation*. Settings keep their values while
+  hidden (`persist_state="session"`); opening a session or *New session* returns to the session.
+- All evaluations use jura_bot's corpus only (`KnowledgeBase.subset` with `corpus_names()`), so the added laws
+  and your own documents are left out and results compare with jura_bot and earlier runs.
+- Statutes are no longer pseudonymized: laws hold no personal data, and the rules would mask words in them.
+  Case notes, other uploads, questions and history are still masked.
+- Vectors are stored as float32. The whole knowledge base is about 11,800 chunks (~1M embedding tokens,
+  about $0.02 per full embedding, 72 MB of vectors, measured peak ~160 MB while building).
+- `prompts/system.md` names the related laws and widens the domain rule to them as far as they bear on a case.
+- Section headings without a title (such as "§ 99" in the VwGO) are recognised; `federal_laws.Law` has a
+  `source` field for the header's "Quelle:" line.
+- The large-file pre-commit hook skips `knowledge/laws/` (the BGB is 1.6 MB).
+
+**OpenRouter usage:** 0 calls, 0 tokens, $0.0000 (source: no real API calls were made; all tests use fake
+models). Coding-assistant tokens (Claude Code) are not included.
+
+### Colour themes and a compact design for phones ([#5](https://github.com/farevalon/jura_bot_compact/pull/5) into the feature branch, reaching `main` with [#6](https://github.com/farevalon/jura_bot_compact/pull/6), both merged 2026-12-14)
 
 #### Added
 

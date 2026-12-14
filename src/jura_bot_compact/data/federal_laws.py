@@ -44,6 +44,7 @@ class Law:
     abbreviation: str
     status: str
     sections: list[tuple[str, str, str]] = field(default_factory=list)  # (number, title, text)
+    source: str = ""  # where the text comes from; empty for gesetze-im-internet.de
 
     @property
     def file_name(self) -> str:
@@ -138,7 +139,7 @@ def download_law(slug: str, get=requests.get) -> Law:
 def to_text(law: Law, today: date | None = None) -> str:
     """The law in the knowledge-base format: a header page, then one page per section."""
     header = (
-        f"{law.title} ({law.abbreviation})\n\nQuelle: {BASE_URL}/{law.slug}/xml.zip\n"
+        f"{law.title} ({law.abbreviation})\n\nQuelle: {law.source or f'{BASE_URL}/{law.slug}/xml.zip'}\n"
         f"Stand: {law.status or 'unbekannt'}\nHeruntergeladen: {(today or date.today()).isoformat()}"
     )
     pages = [header] + [f"{number} {heading}".strip() + f"\n\n{text}" for number, heading, text in law.sections]

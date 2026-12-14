@@ -1,8 +1,11 @@
+import numpy as np
 from langchain_core.messages import AIMessage
 
 from jura_bot_compact.evaluation import load_questions
 from jura_bot_compact.evaluation.retrieval import evaluate, first_rank
+from jura_bot_compact.privacy.pseudonymizer import Pseudonymizer
 from jura_bot_compact.retrieval import knowledge_base as kbm
+from jura_bot_compact.retrieval.embedding_cache import EmbeddingCache
 from jura_bot_compact.retrieval.search import rrf, search, translate_query
 from tests.conftest import FakeToolModel
 
@@ -121,3 +124,52 @@ def test_evaluation_compares_strategies(kb, embeddings):
     assert [r["strategy"] for r in rows] == ["dense", "keyword", "hybrid"]
     assert all(0 <= r["mrr"] <= 1 and r["hit@1"] <= r["hit@5"] <= r["hit@10"] for r in rows)
     assert rows[2]["hit@10"] > 0  # keyword overlap alone finds some gold pages
+
+
+def test_embedding_cache_embeds_only_new_texts(tmp_path, embeddings):
+    cache = EmbeddingCache(tmp_path, "openai/text-embedding-3-small")
+    first = cache.embed(["a b", "c d", "a b"], embeddings.embed_documents)
+    assert first.shape == (3, 256) and first.dtype == np.float32 and (first[0] == first[2]).all()
+    assert embeddings.calls == 1 and cache.path.name == "openai_text-embedding-3-small.npz"
+    again = EmbeddingCache(tmp_path, "openai/text-embedding-3-small")  # read back from disk
+    second = again.embed(["c d", "e f"], embeddings.embed_documents)
+    assert embeddings.calls == 2 and len(again.index) == 3  # only "e f" was embedded
+    assert np.allclose(second[0], first[1])
+
+
+def test_damaged_cache_file_is_ignored(tmp_path, embeddings):
+    (tmp_path / "m.npz").write_bytes(b"not a zip")
+    assert EmbeddingCache(tmp_path, "m").embed(["x"], embeddings.embed_documents).shape == (1, 256)
+
+
+def test_build_with_cache_reuses_vectors(tmp_path, embeddings):
+    folder = tmp_path / "docs"
+    folder.mkdir()
+    (folder / "a.txt").write_text("Erster Text über Benachteiligung.", encoding="utf-8")
+    kbm.build_knowledge_base(embeddings.embed_documents, (folder,), cache=EmbeddingCache(tmp_path, "m"))
+    kb = kbm.build_knowledge_base(embeddings.embed_documents, (folder,), cache=EmbeddingCache(tmp_path, "m"))
+    assert embeddings.calls == 1 and len(kb.chunks) == 1
+
+
+def test_statutes_are_not_pseudonymized(tmp_path):
+    folder = tmp_path / "docs"
+    folder.mkdir()
+    for name in ("law.txt", "note.txt"):
+        (folder / name).write_text("Frau Hanna Wiegand wohnt in der Musterstraße 5.", encoding="utf-8")
+    paths = [(folder / "law.txt", "statute", "de"), (folder / "note.txt", "case", "de")]
+    law, note = kbm.load_chunks(paths, Pseudonymizer())
+    assert "Hanna Wiegand" in law.page_content and "Hanna Wiegand" not in note.page_content
+
+
+def test_subset_keeps_only_the_named_documents(kb):
+    part = kb.subset({"agg.txt", "c001.txt"})
+    assert {c.metadata["source"] for c in part.chunks} == {"agg.txt", "c001.txt"}
+    assert part.vectors.shape == (len(part.chunks), kb.vectors.shape[1]) and part.bm25 is not None
+    assert len(kb.chunks) > len(part.chunks)  # the original is unchanged
+    assert kb.subset(set()).chunks == []
+
+
+def test_untitled_section_headings_are_carried():
+    page = "§ 99\n\n" + "(1) Behörden sind zur Vorlage verpflichtet. " * 30
+    chunks = kbm.chunk_document("vwgo.txt", [page], "statute", "de")
+    assert len(chunks) > 1 and all(c.page_content.startswith(("§ 99", "[§ 99]")) for c in chunks)

@@ -15,6 +15,17 @@ def test_prompt_placeholders_match_code():
     assert placeholders(system) == {"today", "canary"} and human == ""
     system, human = load_prompt("query_translation")
     assert placeholders(system) == {"n"} and placeholders(human) == {"question"}
+    for variant in ("system_minimal", "system_no_rag"):  # every system prompt gets the date and the canary
+        system, human = load_prompt(variant)
+        assert placeholders(system) == {"today", "canary"} and human == "", variant
+    system, human = load_prompt("behaviour_judge")
+    assert placeholders(system) == set() and placeholders(human) == {"request", "expected", "answer"}
+
+
+def test_settings_choose_the_prompt_for_the_strategy():
+    assert Settings().prompt == "system" and Settings().rag
+    assert Settings(system_prompt="system_minimal").prompt == "system_minimal"
+    assert Settings(strategy="none", system_prompt="system_minimal").prompt == "system_no_rag"
 
 
 def test_chat_model_factory(monkeypatch):

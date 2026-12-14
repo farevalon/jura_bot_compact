@@ -119,7 +119,8 @@ def build_tools(ctx: ToolContext) -> list[BaseTool]:
         language: Literal["any", "de", "en"] = "any",
     ) -> str:
         """Search the anti-discrimination knowledge base and return numbered passages with source and page.
-        doc_type "statute" is the AGG (German), "case" the court cases (German or English).
+        doc_type "statute" is the German laws (AGG, ArbGG, BGB, SBGG, StGB, StPO, VwGO, VwVfG, LADG NRW,
+        SchulG NRW and laws the user added), "case" the case notes (mostly English).
         Cite passages by their number, e.g. [2]. Leave the filters at "any" unless the question clearly
         targets the statute or the cases."""
         query = query.strip()[:MAX_QUERY_CHARS]

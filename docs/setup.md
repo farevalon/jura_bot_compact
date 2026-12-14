@@ -14,6 +14,10 @@ cp .env.example .env             # then set OPENROUTER_API_KEY
 uv run streamlit run main.py     # http://localhost:8501
 ```
 
+The first start embeds the whole knowledge base (about 11,800 chunks, about 1 million tokens): 2–3 minutes and
+about $0.02 with `text-embedding-3-small`. The vectors are kept in `data/embeddings/`, so later starts only
+embed chunks that are new or changed.
+
 The VS Code workspace needs nothing special: select `.venv` as the interpreter.
 
 ## Configuration
@@ -23,18 +27,27 @@ The VS Code workspace needs nothing special: select `.venv` as the interpreter.
 | `OPENROUTER_API_KEY` | `.env` or the host's environment (never committed, never exported) |
 | Models, chunk size, limits (case text, matches shown, context passages), rate limit | `src/jura_bot_compact/core/config.py` |
 | Judge model for the answer evaluation | `JUDGE_MODEL`, `FALLBACK_JUDGE_MODEL` in `config.py` |
-| Prompts | `prompts/system.md`, `prompts/query_translation.md`, `prompts/judge.md` |
-| Knowledge base | TXT and PDF files in `knowledge/` (`agg.txt` + `c001.txt`–`c100.txt`), document types and languages in `knowledge/manifest.json`; added cases and laws in `knowledge/uploads/` (gitignored) |
+| Retrieval strategies and system prompts offered in Settings | `STRATEGIES` (hybrid, vector, keyword, no RAG), `SYSTEM_PROMPTS`, `NO_RAG_PROMPT` in `config.py` |
+| Prompts | `prompts/system.md` (full rules), `prompts/system_minimal.md`, `prompts/system_no_rag.md`, `prompts/query_translation.md`, `prompts/judge.md`, `prompts/behaviour_judge.md` |
+| Knowledge base | TXT and PDF files in `knowledge/` (`agg.txt` + `c001.txt`–`c100.txt`, jura_bot's corpus), document types and languages in `knowledge/manifest.json`; nine related laws in `knowledge/laws/` (`LAWS_DIR`, own `manifest.json`); added cases and laws in `knowledge/uploads/` (gitignored) |
+| Embedding cache | `data/embeddings/<model>.npz` (`EMBEDDING_CACHE_DIR`, gitignored), one file per embedding model |
 | Saved sessions | JSON files in `sessions/` (gitignored, original text) |
-| Evaluation questions | `evaluation/questions_en.json`, `evaluation/questions_de.json` (not part of the knowledge base) |
+| Evaluation questions | `evaluation/questions_en.json`, `evaluation/questions_de.json` (not part of the knowledge base); system prompt behaviour checks in `evaluation/prompt_checks.json` |
 | Streamlit options | `.streamlit/config.toml` (no usage statistics, 5 MB uploads) |
 
-Adding a file to `knowledge/` rebuilds the knowledge base on the next interaction: the cache key includes
-every file's modification time. A full build embeds about 640 chunks in batches of 128 (a few requests, well
-under a cent). Documents added in the app (*Add cases*, *Add a law*, uploads in the Admin tab) are saved to
-`knowledge/uploads/` and embedded incrementally: only the new file is embedded, without a rebuild.
+Adding a file to `knowledge/` or `knowledge/laws/` rebuilds the knowledge base on the next interaction: the
+cache key includes every file's modification time. A rebuild takes vectors of unchanged chunks from the
+embedding cache and embeds only new ones, in batches of 128. Documents added in the app (*Add cases*, *Add a
+law*, uploads in *Settings → Knowledge base*) are saved to `knowledge/uploads/` and embedded incrementally:
+only the new file is embedded, without a rebuild.
 
-*Add a law* is the app's only network access besides OpenRouter: it fetches the table of contents and the
+**Updating the shipped laws.** `uv run python scripts/fetch_laws.py` downloads the nine laws again and rewrites
+`knowledge/laws/` with its `manifest.json`. The federal laws come from gesetze-im-internet.de (XML), the NRW
+laws from recht.nrw.de (HTML). The script lists the URLs; the recht.nrw.de URLs contain the date of the
+consolidated version, so check and update them in the script when an NRW law is amended.
+
+*Add a law* is the app's only network access besides OpenRouter (the fetch script is run by hand, not by
+the app): it fetches the table of contents and the
 chosen law's XML from gesetze-im-internet.de (30 s timeout, zip ≤ 20 MB, ≤ 2.5 million characters).
 
 ## Deploy on Render
@@ -49,9 +62,12 @@ The repository contains a [Render blueprint](https://render.com/docs/blueprint-s
 
 !!! note "Things to know on Render"
     - The free plan sleeps after inactivity; the first request then takes about a minute.
-    - Its disk is ephemeral: saved sessions in `sessions/`, added documents in `knowledge/uploads/` and logs
-      are lost on redeploy or restart. Export sessions you want to keep; commit permanent documents to
-      `knowledge/` instead.
+    - Its disk is ephemeral: saved sessions in `sessions/` (with their ratings), added documents in
+      `knowledge/uploads/`, the embedding cache in `data/embeddings/` and logs are lost on redeploy or restart.
+      Export sessions you want to keep; commit permanent documents to `knowledge/` instead.
+    - So the first visit after each restart embeds the whole knowledge base again: about 11,800 chunks, 2–3
+      minutes and about $0.02. The knowledge base needs about 160 MB of memory at its peak while building
+      (72 MB of float32 vectors), within the free plan's 512 MB.
     - Adding a law needs outbound access to gesetze-im-internet.de.
     - The app has no login. Anyone with the URL can use your API key's credit, limited by the rate limit
       (30 questions per hour, `RATE_LIMIT` in `config.py`). Set a credit limit on the key at openrouter.ai.

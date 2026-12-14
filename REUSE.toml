@@ -23,3 +23,18 @@ path = "knowledge/agg.txt"
 precedence = "override"
 SPDX-FileCopyrightText = "Bundesrepublik Deutschland (official work, § 5 (1) UrhG)"
 SPDX-License-Identifier = "LicenseRef-amtliches-Werk"
+
+# Further laws written by scripts/fetch_laws.py: federal laws from gesetze-im-internet.de and laws of North
+# Rhine-Westphalia from recht.nrw.de, official works without copyright under § 5 (1) UrhG.
+[[annotations]]
+path = "knowledge/laws/**"
+precedence = "override"
+SPDX-FileCopyrightText = "Bundesrepublik Deutschland and Land Nordrhein-Westfalen (official works, § 5 (1) UrhG)"
+SPDX-License-Identifier = "LicenseRef-amtliches-Werk"
+
+# The behaviour checks of the system prompt evaluation were written for this project.
+[[annotations]]
+path = "evaluation/prompt_checks.json"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 The jura_bot_compact contributors"
+SPDX-License-Identifier = "MIT"

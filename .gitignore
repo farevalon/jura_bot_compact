@@ -12,6 +12,7 @@ wheels/
 # Secrets and local data
 .env
 logs/
+/data/
 knowledge/uploads/
 sessions/
 site/

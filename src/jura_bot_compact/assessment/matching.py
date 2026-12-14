@@ -26,7 +26,7 @@ from jura_bot_compact.retrieval.knowledge_base import KnowledgeBase, tokenize
 from jura_bot_compact.retrieval.search import translate_query
 
 SearchMode = Literal["semantic", "keyword"]
-SECTION_LINE_RE = re.compile(r"^\[?((?:§|Art\.?) \d+[a-z]? [^\]\n]{0,100})\]?$", re.MULTILINE)
+SECTION_LINE_RE = re.compile(r"^\[?((?:§|Art\.?) \d+[a-z]?(?: [^\]\n]{1,100})?)\]?$", re.MULTILINE)
 ABBREVIATION_RE = re.compile(r"\(([^()\n]{1,30})\)\s*$")
 CITATION_CHARS = 220
 

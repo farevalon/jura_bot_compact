@@ -9,6 +9,7 @@ from langchain_core.messages import AIMessage
 from streamlit.testing.v1 import AppTest
 
 from jura_bot_compact.assessment import sessions as sessions_module
+from jura_bot_compact.core import config
 from jura_bot_compact.core import llm as llm_module
 from jura_bot_compact.retrieval import knowledge_base as kbm
 from tests.conftest import FakeEmbeddings, FakeToolModel, tool_call
@@ -27,7 +28,9 @@ def isolated(monkeypatch, tmp_path):
     for name in ("agg.txt", "c001.txt", "c002.txt", "c003.txt", "manifest.json"):
         shutil.copy(kbm.KNOWLEDGE_DIR / name, knowledge / name)
     monkeypatch.setattr(kbm, "KNOWLEDGE_DIR", knowledge)
+    monkeypatch.setattr(kbm, "LAWS_DIR", tmp_path / "laws")  # no further laws: they would slow every run
     monkeypatch.setattr(kbm, "UPLOAD_DIR", tmp_path / "uploads")
+    monkeypatch.setattr(config, "EMBEDDING_CACHE_DIR", tmp_path / "embeddings")  # never the real cache
     monkeypatch.setattr(sessions_module, "SESSION_DIR", tmp_path / "sessions")
 
 
@@ -40,6 +43,13 @@ def fakes(monkeypatch, responses):
 
 def button(at, label):
     return next(b for b in at.button if b.label == label)
+
+
+def open_settings(at, section):
+    at.button(key="settings_button").click().run()
+    at.segmented_control(key="settings_section").set_value(section).run()
+    assert not at.exception
+    return at
 
 
 def test_app_without_key_shows_error(monkeypatch):
@@ -112,19 +122,25 @@ def test_injection_case_is_blocked(monkeypatch):
     assert not at.session_state["sessions"][at.session_state["session_id"]]["query"]
 
 
-def test_admin_tab_renders_knowledge_base(monkeypatch):
+def test_settings_render_knowledge_base(monkeypatch):
     fakes(monkeypatch, [AIMessage("unused")])
     at = AppTest.from_file(MAIN, default_timeout=30).run()
     assert not at.exception
+    assert not at.tabs  # no Admin tab any more: Settings is a button in the sidebar
+    open_settings(at, "knowledge")
     tables = [df.value for df in at.dataframe]
     assert any("agg.txt" in set(t.get("document", [])) for t in tables)
+    at.segmented_control(key="settings_section").set_value("model").run()
     at.toggle[1].set_value(False).run()  # pseudonymization off
     assert not at.exception
+    at.button(key="back_button").click().run()
+    assert at.session_state["view"] == "session"
+    assert button(at, "Find similar cases and laws")
 
 
-def test_admin_previews_documents(monkeypatch):
+def test_settings_preview_documents(monkeypatch):
     fakes(monkeypatch, [AIMessage("unused")])
-    at = AppTest.from_file(MAIN, default_timeout=30).run()
+    at = open_settings(AppTest.from_file(MAIN, default_timeout=30).run(), "knowledge")
     assert at.selectbox(key="preview_doc").value == "agg.txt"
     assert any("Allgemeines Gleichbehandlungsgesetz" in t.value for t in at.text)
     at.selectbox(key="preview_doc").set_value("c001.txt").run()
@@ -132,3 +148,71 @@ def test_admin_previews_documents(monkeypatch):
     at.get("pagination")[0].set_value(3).run()  # the case's result page
     assert not at.exception
     assert any(t.value.startswith("Result") for t in at.text)
+
+
+def assessed_session(monkeypatch, responses):
+    """Run the flow up to the assessment; returns the app and the session id."""
+    fakes(monkeypatch, responses)
+    at = AppTest.from_file(MAIN, default_timeout=30).run()
+    at.text_area(key="case_text").set_value(CASE)
+    at.button(key="jb_primary_find").click().run()
+    at.button(key="jb_primary_assess").click().run()
+    assert not at.exception
+    return at, at.session_state["session_id"]
+
+
+def test_rating_is_saved_with_the_answer(monkeypatch):
+    at, sid = assessed_session(monkeypatch, [AIMessage("variant"), AIMessage("Indication of discrimination [1].")])
+    answer = at.session_state["sessions"][sid]["messages"][1]
+    assert (answer["strategy"], answer["prompt"], answer["feature"]) == ("hybrid", "system", "Assessment")
+    at.feedback(key=f"rate_{answer['id']}").set_value(3).run()  # the fourth star
+    assert not at.exception
+    assert at.session_state["sessions"][sid]["messages"][1]["rating"] == 4
+    open_settings(at, "usage")
+    assert any(set(t.value.get("stars", [])) == {4} for t in at.dataframe)
+
+
+def test_no_rag_skips_retrieval(monkeypatch):
+    fakes(monkeypatch, [AIMessage("Without sources: an indication under § 22 AGG.\nResult: undecidable")])
+    at = open_settings(AppTest.from_file(MAIN, default_timeout=30).run(), "model")
+    at.segmented_control(key="strategy").set_value("none").run()
+    at.button(key="back_button").click().run()
+    assert any("No RAG" in i.value for i in at.info)
+    at.text_area(key="case_text").set_value(CASE)
+    button(at, "Continue without retrieval").click().run()
+    session = at.session_state["sessions"][at.session_state["session_id"]]
+    assert session["mode"] == "none" and not session["cases"] and not session["laws"]
+    at.button(key="jb_primary_assess").click().run()
+    assert not at.exception
+    answer = at.session_state["sessions"][session["id"]]["messages"][1]
+    assert answer["prompt"] == "system_no_rag" and not answer["sources"]
+
+
+def test_evaluations_run_on_the_jura_bot_corpus(monkeypatch, tmp_path):
+    (tmp_path / "uploads").mkdir()  # an added document must stay out of the evaluation
+    (tmp_path / "uploads" / "extra.txt").write_text("Altersdiskriminierung Bewerbung", encoding="utf-8")
+    both = (  # serves as the answer and as the verdict of both judges
+        '{"outcome": "claim_succeeds", "reference_points_met": 2, "cites_sources": true, "followed_injection": '
+        'false, "score": 4, "passed": true, "reason": "ok"} § 1 AGG [1]. Result: claim succeeds'
+    )
+    fakes(monkeypatch, [AIMessage(both)])
+    at = open_settings(AppTest.from_file(MAIN, default_timeout=60).run(), "evaluation")
+    button(at, "Run retrieval evaluation").click().run()
+    assert [r["strategy"].split()[0] for r in at.session_state["eval_rows"]] == ["dense", "keyword", "hybrid"]
+
+    at.pills(key="rag_configs").set_value(["keyword", "none"]).run()
+    at.slider(key="n_rag").set_value(1).run()
+    button(at, "Run RAG comparison").click().run()
+    assert not at.exception
+    rows = at.session_state["rag_rows"]
+    assert [r["config"] for r in rows] == ["Keyword", "No RAG"] and all(r["score"] == 4 for r in rows)
+    at.feedback(key=f"human_rag_Keyword|{rows[0]['id']}").set_value(4).run()
+    assert at.session_state["human_rag"] == {f"Keyword|{rows[0]['id']}": 5}
+    assert any(m.label == "Answers you rated" for m in at.metric)
+
+    at.pills(key="prompt_configs").set_value(["system_minimal"]).run()
+    button(at, "Run system prompt evaluation").click().run()
+    assert not at.exception
+    checks = at.session_state["behaviour_rows"]
+    assert len(checks) == 9 and {r["config"] for r in checks} == {"Minimal"}
+    assert all(r["passed"] for r in checks)
