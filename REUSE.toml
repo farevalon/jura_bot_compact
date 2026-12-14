@@ -1,0 +1,25 @@
+version = 1
+SPDX-PackageName = "jura_bot_compact"
+SPDX-PackageDownloadLocation = "https://github.com/farevalon/jura_bot_compact"
+
+# Code, docs and configuration.
+[[annotations]]
+path = "**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 The jura_bot_compact contributors"
+SPDX-License-Identifier = "MIT"
+
+# Synthetic AGG cases and evaluation questions copied from jura_bot (agg_cases_v1 / agg_cases_de_v1, EUPL-1.2).
+[[annotations]]
+path = ["knowledge/**", "evaluation/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 The jura_bot contributors"
+SPDX-License-Identifier = "EUPL-1.2"
+
+# The official German text of the AGG (gesetze-im-internet.de) is an official work without copyright
+# under § 5 (1) UrhG.
+[[annotations]]
+path = "knowledge/agg.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "Bundesrepublik Deutschland (official work, § 5 (1) UrhG)"
+SPDX-License-Identifier = "LicenseRef-amtliches-Werk"

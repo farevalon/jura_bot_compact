@@ -1,0 +1,28 @@
+Case note ADB-2026-014 of the anti-discrimination advice centre Exempelfeld
+Physical test for a plant fire brigade applied equally to all applicants
+
+Person seeking advice: Maya van der Velden, Erhardt-Stolze-Straße 8, 29448 Exempelfeld
+Other party: Martin GmbH & Co. KG
+Fictitious training case; all people, companies and places are invented.
+
+Facts
+
+Martin GmbH & Co. KG runs a chemical plant in Exempelfeld with its own plant fire brigade. All applicants for firefighter posts must pass the same physical test: climbing a ladder with breathing apparatus, carrying a 75 kg dummy over 30 metres and a timed endurance run.
+
+Ms Maya van der Velden took the test on 2 May 2026 and failed the dummy-carrying part. She was rejected on 14 May 2026. More women than men fail this part of the test.
+
+Martin GmbH & Co. KG shows that the test reproduces typical tasks in an emergency, was developed with the occupational physician and is applied identically to all applicants. Ms van der Velden claimed compensation in writing on 11 June 2026.
+<!-- page -->
+Legal assessment
+
+1. Ms van der Velden is protected as an applicant; selection criteria for access to employment are covered. (§ 6 (1) sentence 2 AGG; § 2 (1) no. 1 AGG)
+
+2. The test applies to everyone but in practice disadvantages women in particular. This can be indirect discrimination because of sex unless it is objectively justified. (§ 3 (2) AGG)
+
+3. The aim of ensuring that firefighters can rescue people and carry equipment in an emergency is lawful. The test reproduces real tasks of the job and applies one standard to all, so it is appropriate and necessary; a less demanding test would not secure the same level of safety. (§ 3 (2) AGG; § 8 (1) AGG)
+
+4. Even if the higher failure rate of women is an indicium, Martin GmbH & Co. KG has shown that the test is justified by the requirements of the job. (§ 22 AGG)
+<!-- page -->
+Result
+
+The claim is not well founded. Martin GmbH & Co. KG does not owe compensation; Ms van der Velden may reapply and retake the test.

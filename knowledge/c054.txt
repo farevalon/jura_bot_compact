@@ -1,0 +1,24 @@
+Case note ADB-2025-054 of the anti-discrimination advice centre Exempelfeld
+Bullying by a manager without any link to a protected ground
+
+Person seeking advice: Stewart Berry, Schmiedtstr. 7233, 41785 Exempelfeld
+Other party: Mielcarek GbR
+Fictitious training case; all people, companies and places are invented.
+
+Facts
+
+Mr Stewart Berry works as a software developer for Mielcarek GbR. From 16 June 2025 his manager Mr Georg Wagenknecht repeatedly criticised him in front of the team, gave him only routine tasks and left him out of meetings. Mr Berry believes this is because he had openly criticised a project decision.
+
+Nothing suggests that his origin, sex, religion, belief, disability, age or sexual identity played a role. On 15 August 2025 he complained to human resources; on 4 September 2025 he claimed compensation under the AGG from Mielcarek GbR in writing.
+<!-- page -->
+Legal assessment
+
+1. Harassment within the meaning of the AGG requires unwanted conduct related to one of the grounds in § 1. Conflicts arising from criticism of a project decision are not related to any of those grounds. (§ 1 AGG; § 3 (3) AGG)
+
+2. Mr Berry has not shown any indication of a link to a protected ground, so the shift of the burden of proof does not apply. (§ 22 AGG)
+
+3. A claim under the AGG therefore does not exist. Claims for breach of the employer's general duty of care or for violation of personality rights under other law are not affected and should be checked separately. (§ 15 (2) AGG; § 15 (5) AGG)
+<!-- page -->
+Result
+
+The claim is not well founded. Mr Berry has no claim under the AGG; any claims for bullying must be based on general employment and tort law.

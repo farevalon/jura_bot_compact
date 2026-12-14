@@ -1,0 +1,29 @@
+Case note ADB-2026-060 of the anti-discrimination advice centre Vorlagenbrück
+Company agreement ends pilot employment at 60 for safety reasons
+
+Person seeking advice: Selim Zirme, Aleksandr-Schacht-Straße 7-4, 62711 Vorlagenbrück
+Other party: Römer e.V.
+Fictitious training case; all people, companies and places are invented.
+
+Facts
+
+Römer e.V. operates business jets and air taxi flights. A company agreement provides that the employment of pilots ends at the age of 60 “for reasons of flight safety”.
+
+Mr Selim Zirme, a captain, turns 60 on 24 January 2026. He passes his regular medical examinations without restriction and on 23 February 2026 claimed in writing that he should continue to be employed. Which aviation rules apply to Römer e.V.'s flights and whether they set an age limit for these flights is not known.
+<!-- page -->
+Legal assessment
+
+1. The age limit is direct discrimination on grounds of age; if it is not justified, the provision of the company agreement is invalid. (§ 3 (1) AGG; § 7 (2) AGG)
+
+2. Air safety is a legitimate aim. An age limit is justified only if it is appropriate and necessary, in particular if it does not go further than the age limits that apply to these flights under aviation law and if regular medical examinations are not sufficient. (§ 8 (1) AGG; § 10 AGG)
+
+3. Römer e.V. must show why the limit at 60 is necessary for its operations. This depends on the type of flights, on the crew composition and on the applicable aviation rules. (§ 22 AGG)
+<!-- page -->
+Result
+
+A final assessment is not possible on the known facts. Whether the age limit of 60 is valid cannot be assessed without knowing the type of operations and the aviation rules that apply to them.
+
+Open points to clarify before an assessment:
+- Which aviation rules apply to Römer e.V.'s flights and what age limits they set.
+- Whether Römer e.V. flies with a single pilot or with multi-pilot crews.
+- Whether Römer e.V. can show safety reasons that regular medical examinations do not cover.

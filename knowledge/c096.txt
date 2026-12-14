@@ -1,0 +1,26 @@
+Case note ADB-2026-096 of the anti-discrimination advice centre Probstadt
+Private health insurer refuses an applicant after past depression treatment
+
+Person seeking advice: Bianka Kierat, Hans-Michael-Schäfer-Straße 77/54, 16999 Probstadt
+Other party: Ring OHG mbH
+Fictitious training case; all people, companies and places are invented.
+
+Facts
+
+Ms Bianka Kierat applied to Ring OHG mbH for comprehensive private health insurance. In the application she stated that she had received outpatient treatment for depression three years earlier.
+
+On 5 June 2026 Ring OHG mbH refused the application. On 26 June 2026, at her request, it provided its underwriting guidelines: they are based on its own claims statistics and industry-wide data, examined by its responsible actuary, which show markedly higher treatment costs in the years after such a diagnosis. It also told her of the basic tariff, which it must offer by law.
+
+On 20 July 2026 Ms Kierat demanded admission to the regular tariff and compensation.
+<!-- page -->
+Legal assessment
+
+1. The prohibition applies to private insurance. Whether past depression is a disability can remain open; if it is, the refusal is a difference of treatment on that ground. (§ 19 (1) no. 2 AGG; § 3 (1) AGG)
+
+2. For private insurance, a difference on grounds of disability is permitted if it is based on recognised principles of risk-adequate calculation, in particular an actuarial risk assessment using statistical data. Ring OHG mbH has shown this with its documented guidelines. (§ 20 (2) sentence 2 AGG)
+
+3. The documentation rebuts the indication of discrimination; Ms Kierat has not cast doubt on the data. (§ 22 AGG)
+<!-- page -->
+Result
+
+The claim is not well founded. Ring OHG mbH may refuse Ms Kierat the regular tariff; she can apply for the basic tariff, and she has no claim to compensation.

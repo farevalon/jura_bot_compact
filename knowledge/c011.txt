@@ -1,0 +1,35 @@
+Case note ADB-2026-011 of the anti-discrimination advice centre Musterstadt
+Maximum age of 35 for trainee pilots, airline relies on training costs
+
+Person seeking advice: Leander Cichorius, Katalin-Meyer-Gasse 73/65, 85691 Musterstadt
+Other party: Gute GmbH
+Fictitious training case; all people, companies and places are invented.
+
+Facts
+
+On 11 January 2026, Gute GmbH, an airline based in Musterstadt, advertised places in its trainee-pilot programme. The advert stated that applicants “must not have reached the age of 35 at the start of training”.
+
+Mr Leander Cichorius, aged 38, holds a private pilot licence and applied. By letter of 29 January 2026 his application was rejected solely because of the age limit.
+
+By letter of 20 February 2026, received by Gute GmbH the same day, Mr Cichorius claimed compensation. Gute GmbH replies that the training is long and expensive and that it needs a reasonable period of service as a pilot to recover the cost. It has not stated how long the training lasts, at what age its pilots retire, or how it calculated the period it needs.
+<!-- page -->
+Legal assessment
+
+1. As an applicant, Mr Cichorius counts as an employee. Access to employment and to vocational training is within the scope of the Act. (§ 6 (1) sentence 2 AGG; § 2 (1) no. 1 AGG; § 2 (1) no. 3 AGG)
+
+2. The age limit treats applicants over 35 less favourably because of their age; this is direct discrimination, and the advert itself states the criterion. (§ 3 (1) AGG; § 7 (1) AGG; § 11 AGG)
+
+3. A maximum age for recruitment can be justified by the specific training requirements of the post or by the need for a reasonable period of employment before retirement. Whether the limit of 35 is appropriate and necessary depends on the length and cost of the training and on the retirement age that applies to Gute GmbH's pilots. (§ 10 no. 3 AGG; § 10 sentence 2 AGG)
+
+4. The advert is an indicium of age discrimination, so Gute GmbH bears the burden of proving that the age limit is justified. It has so far only asserted its reasons without evidence. (§ 22 AGG)
+
+5. The claim was made in writing within two months of receipt of the rejection. Whether it is well founded depends on the justification under § 10. (§ 15 (2) AGG; § 15 (4) AGG)
+<!-- page -->
+Result
+
+A final assessment is not possible on the known facts. Mr Cichorius should ask Gute GmbH to set out the duration and cost of the training, its pilots' retirement age and the period of service it needs; until then the justification cannot be assessed.
+
+Open points to clarify before an assessment:
+- duration and cost of the pilot training
+- retirement age applicable to the airline's pilots
+- evidence for the period of service needed to recover the training costs

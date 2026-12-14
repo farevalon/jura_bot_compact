@@ -1,0 +1,33 @@
+Case note ADB-2025-091 of the anti-discrimination advice centre Musterstadt
+Dating platform excludes users over 60
+
+Person seeking advice: Danuše Čechová, Oscar-Rust-Straße 4-4, 77569 Musterstadt
+Other party: Adolph e.G.
+Fictitious training case; all people, companies and places are invented.
+
+Facts
+
+Adolph e.G. operates a paid online dating platform. Its terms allow only users aged 18 to 60; on 2 December 2025 the registration form rejected Ms Danuše Čechová, who is 62.
+
+Adolph e.G. states that the platform is designed for a younger target group and that it runs a separate platform for people over 50. Whether that platform offers comparable functions and prices is not known.
+
+On 1 January 2026 Ms Čechová demanded admission and compensation in writing.
+<!-- page -->
+Legal assessment
+
+1. Online registration on standard terms points to a mass transaction. The age limit is a direct difference of treatment on grounds of age. (§ 19 (1) no. 1 AGG; § 3 (1) AGG)
+
+2. An objective reason may lie in a business concept geared to a particular age group, as long as people outside it have comparable alternatives. Whether a strict upper limit is acceptable in a dating service, where users choose partners by age anyway, is not settled. (§ 20 (1) AGG)
+
+3. Adolph e.G. must prove the objective reason. Without knowing the alternative platform's offer, the justification cannot be assessed. (§ 22 AGG)
+
+4. The claim was made within two months. (§ 21 (5) AGG)
+<!-- page -->
+Result
+
+A final assessment is not possible on the known facts. Whether the age limit is justified depends on the business concept of Adolph e.G. and on the alternative it offers to older users.
+
+Open points to clarify before an assessment:
+- Whether the separate platform for people over 50 offers comparable functions, size and prices.
+- What reasons Adolph e.G. gives for the upper limit beyond the target group.
+- Whether users could instead filter matches by age themselves.

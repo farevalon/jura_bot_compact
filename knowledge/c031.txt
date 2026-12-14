@@ -1,0 +1,28 @@
+Case note ADB-2026-031 of the anti-discrimination advice centre Musterstadt
+Church-run hospital requires church membership for an IT administrator
+
+Person seeking advice: Sjoerd de Wit, Lissy-Bonbach-Allee 81, 43258 Musterstadt
+Other party: Protestant Hospital Association Musterstadt
+Fictitious training case; all people, companies and places are invented.
+
+Facts
+
+Protestant Hospital Association Musterstadt runs a hospital that belongs to the Protestant church. On 31 May 2026 it advertised a post as a network administrator and required membership of a Christian church.
+
+Mr Sjoerd de Wit, who has no religious affiliation, met all technical requirements and applied. On 16 June 2026 he was rejected solely because he is not a church member.
+
+The post involves maintaining servers and networks; it has no pastoral, teaching or representative tasks. Mr de Wit claimed compensation in writing on 15 July 2026.
+<!-- page -->
+Legal assessment
+
+1. The rejection because of non-membership is direct discrimination because of religion or belief. (§ 6 (1) sentence 2 AGG; § 3 (1) AGG; § 7 (1) AGG)
+
+2. Religious communities and their institutions may require a particular religion if, having regard to their self-understanding, it is a justified occupational requirement. Read in line with EU law, the requirement must be genuine, legitimate and justified in view of the nature of the activity and must be subject to review by the courts. (§ 9 (1) AGG)
+
+3. For an IT administrator without proclamation or representative tasks, church membership is not necessary for the hospital's religious ethos; the requirement is therefore not justified. (§ 9 (1) AGG)
+
+4. The advert and the reason for rejection are indicia that were not rebutted; the claim was made in writing within two months. (§ 22 AGG; § 15 (2) AGG; § 15 (4) AGG)
+<!-- page -->
+Result
+
+The claim is well founded. Mr de Wit can claim appropriate compensation from Protestant Hospital Association Musterstadt; there is no right to be hired (§ 15 (6) AGG).

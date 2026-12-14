@@ -19,3 +19,7 @@ site/
 htmlcov/
 .pytest_cache/
 .ruff_cache/
+
+# Local copy of jura_bot data (the files used are in knowledge/ and evaluation/)
+.temp/
+.temp copy/

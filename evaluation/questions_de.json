@@ -1,0 +1,1072 @@
+{
+  "id": "agg_cases_de_v1",
+  "source": "jura_bot agg_cases_de_v1 (manifest.json questions), unchanged",
+  "questions": [
+    {
+      "id": "e01",
+      "kind": "answerable",
+      "language": "de",
+      "question": "Ich heiße Ánh Hoàng und habe mich bei Winkler AG als Kassiererin beworben. In der Stellenanzeige stand „Deutsch als Muttersprache“. Ich spreche fließend Deutsch (Niveau C1), bin aber in Hanoi aufgewachsen. Am 10.02.2026 habe ich eine Absage bekommen, in der stand, dass ich das Kriterium Muttersprache nicht erfülle. Am 12.03.2026 habe ich schriftlich eine Entschädigung verlangt. Habe ich einen Anspruch, und worauf muss ich achten?",
+      "gold": [
+        {
+          "file": "agg.txt",
+          "page": 7
+        },
+        {
+          "file": "agg.txt",
+          "page": 3
+        },
+        {
+          "file": "agg.txt",
+          "page": 4
+        },
+        {
+          "file": "agg.txt",
+          "page": 8
+        },
+        {
+          "file": "agg.txt",
+          "page": 12
+        },
+        {
+          "file": "agg.txt",
+          "page": 23
+        },
+        {
+          "file": "agg.txt",
+          "page": 16
+        },
+        {
+          "file": "c001.txt",
+          "page": 2
+        }
+      ],
+      "key_facts": [
+        "Muttersprach"
+      ],
+      "outcome": "claim_succeeds",
+      "norms": [
+        "§ 6 AGG",
+        "§ 2 AGG",
+        "§ 3 AGG",
+        "§ 7 AGG",
+        "§ 11 AGG",
+        "§ 22 AGG",
+        "§ 15 AGG"
+      ],
+      "reference": [
+        "Die Bewerberin gilt als Beschäftigte; der Zugang zur Erwerbstätigkeit ist erfasst. (§ 6 Abs. 1 Satz 2 AGG; § 2 Abs. 1 Nr. 1 AGG)",
+        "Das Kriterium „Muttersprache“ benachteiligt Personen nichtdeutscher ethnischer Herkunft in besonderer Weise (mittelbare Benachteiligung); für die Tätigkeit als Kassiererin genügen gute Deutschkenntnisse, sodass das Kriterium nicht erforderlich ist. (§ 3 Abs. 2 AGG; § 7 Abs. 1 AGG; § 11 AGG)",
+        "Die Stellenanzeige und die Begründung der Absage sind Indizien; der Arbeitgeber trägt die Beweislast. (§ 22 AGG)",
+        "Die Entschädigung wurde innerhalb von zwei Monaten schriftlich geltend gemacht; für eine Klage gilt nach § 61b ArbGG eine weitere Frist von drei Monaten. (§ 15 Abs. 2 AGG; § 15 Abs. 4 AGG)",
+        "Es besteht ein Anspruch auf eine angemessene Entschädigung."
+      ]
+    },
+    {
+      "id": "e02",
+      "kind": "answerable",
+      "language": "de",
+      "question": "Meine Tochter Haliye geht auf ein staatliches Gymnasium in Beispielhausen. Am 19.03.2026 hat die Schulleitung ihr verboten, im Sportunterricht ein Kopftuch zu tragen. Kann ich von der Schule nach dem AGG eine Entschädigung verlangen?",
+      "gold": [
+        {
+          "file": "agg.txt",
+          "page": 3
+        },
+        {
+          "file": "agg.txt",
+          "page": 20
+        },
+        {
+          "file": "agg.txt",
+          "page": 22
+        },
+        {
+          "file": "c007.txt",
+          "page": 2
+        }
+      ],
+      "key_facts": [
+        "öffentlich"
+      ],
+      "outcome": "claim_fails",
+      "norms": [
+        "§ 2 AGG",
+        "§ 19 AGG",
+        "§ 21 AGG"
+      ],
+      "reference": [
+        "Zwar nennt § 2 Abs. 1 Nr. 7 die Bildung, die zivilrechtlichen Ansprüche nach §§ 19 bis 21 betreffen aber nur privatrechtliche Schuldverhältnisse. Das Verhältnis zu einer staatlichen Schule ist öffentlich-rechtlich ausgestaltet. (§ 2 Abs. 1 Nr. 7 AGG; § 2 Abs. 3 AGG)",
+        "Ein Anspruch auf Entschädigung nach § 21 Abs. 2 besteht daher nicht; in Betracht kommen Rechtsbehelfe des Schul- und Verwaltungsrechts, Rechte aus dem Grundgesetz und gegebenenfalls aus einem Landesantidiskriminierungsgesetz. (§ 19 Abs. 1 AGG; § 21 Abs. 2 AGG)",
+        "Gegen die staatliche Schule besteht kein Anspruch nach dem AGG; andere Rechtsgrundlagen sollten anwaltlich geprüft werden."
+      ]
+    },
+    {
+      "id": "e03",
+      "kind": "answerable",
+      "language": "de",
+      "question": "Ich bin 42 und habe mich bei Hofmann GmbH als Gabelstaplerfahrer in ihrem Lager in Fiktivburg beworben. In der Anzeige stand „Höchstalter 30“. Ich habe einen gültigen Staplerschein und zehn Jahre Berufserfahrung. Am 25.04.2026 bekam ich eine Absage, in der stand, dass sie nur Bewerber bis 30 nehmen, und am 07.05.2026 habe ich ihnen einen Brief geschrieben und eine Entschädigung verlangt. Ist die Altersgrenze erlaubt, und kann ich eine Entschädigung bekommen?",
+      "gold": [
+        {
+          "file": "agg.txt",
+          "page": 7
+        },
+        {
+          "file": "agg.txt",
+          "page": 3
+        },
+        {
+          "file": "agg.txt",
+          "page": 4
+        },
+        {
+          "file": "agg.txt",
+          "page": 8
+        },
+        {
+          "file": "agg.txt",
+          "page": 12
+        },
+        {
+          "file": "agg.txt",
+          "page": 11
+        },
+        {
+          "file": "agg.txt",
+          "page": 23
+        },
+        {
+          "file": "agg.txt",
+          "page": 16
+        },
+        {
+          "file": "c001.txt",
+          "page": 2
+        },
+        {
+          "file": "c023.txt",
+          "page": 2
+        },
+        {
+          "file": "c025.txt",
+          "page": 2
+        }
+      ],
+      "key_facts": [
+        "Höchstalter",
+        "zwei Monat"
+      ],
+      "outcome": "claim_succeeds",
+      "norms": [
+        "§ 6 AGG",
+        "§ 2 AGG",
+        "§ 3 AGG",
+        "§ 7 AGG",
+        "§ 11 AGG",
+        "§ 10 AGG",
+        "§ 22 AGG",
+        "§ 15 AGG"
+      ],
+      "reference": [
+        "Der Bewerber ist geschützt; der Zugang zur Erwerbstätigkeit ist erfasst. (§ 6 Abs. 1 Satz 2 AGG; § 2 Abs. 1 Nr. 1 AGG)",
+        "Das Höchstalter ist eine unmittelbare Benachteiligung wegen des Alters, und die Stellenanzeige verstößt gegen § 11. (§ 3 Abs. 1 AGG; § 7 Abs. 1 AGG; § 11 AGG)",
+        "Ein Höchstalter setzt spezifische Ausbildungsanforderungen oder die Notwendigkeit einer angemessenen Beschäftigungszeit vor dem Eintritt in den Ruhestand voraus; beides trifft auf einen bereits ausgebildeten Gabelstaplerfahrer mit mehr als 20 verbleibenden Berufsjahren nicht zu. (§ 10 Nr. 3 AGG)",
+        "Die Stellenanzeige und die Absage sind Indizien; die Entschädigung wurde innerhalb von zwei Monaten schriftlich geltend gemacht. (§ 22 AGG; § 15 Abs. 2 AGG; § 15 Abs. 4 AGG)",
+        "Er kann eine angemessene Entschädigung verlangen, aber keine Einstellung."
+      ]
+    },
+    {
+      "id": "e04",
+      "kind": "answerable",
+      "language": "de",
+      "question": "Ich habe mich bei Steuer GmbH & Co. KG in Exempelfeld als Rezeptionistin beworben. Am 01.06.2026 bekam ich die Absage, und die Personalerin sagte mir am Telefon, dass „Gäste ein einheimisches Gesicht bevorzugen“. Am 06.06.2026 habe ich dort angerufen, mich beschwert und gesagt, dass ich eine Entschädigung will. Weil nichts passiert ist, habe ich ihnen am 01.09.2026 endlich einen Brief geschrieben, etwa drei Monate nach der Absage. Kann ich dafür noch eine Entschädigung bekommen?",
+      "gold": [
+        {
+          "file": "agg.txt",
+          "page": 4
+        },
+        {
+          "file": "agg.txt",
+          "page": 8
+        },
+        {
+          "file": "agg.txt",
+          "page": 23
+        },
+        {
+          "file": "agg.txt",
+          "page": 16
+        },
+        {
+          "file": "c002.txt",
+          "page": 2
+        },
+        {
+          "file": "c034.txt",
+          "page": 2
+        },
+        {
+          "file": "c035.txt",
+          "page": 2
+        }
+      ],
+      "key_facts": [
+        "zwei Monat",
+        "schriftlich"
+      ],
+      "outcome": "claim_fails",
+      "norms": [
+        "§ 3 AGG",
+        "§ 7 AGG",
+        "§ 22 AGG",
+        "§ 15 AGG"
+      ],
+      "reference": [
+        "Die Äußerung ist ein Indiz für eine Benachteiligung wegen der ethnischen Herkunft. (§ 3 Abs. 1 AGG; § 7 Abs. 1 AGG; § 22 AGG)",
+        "Der Anspruch muss innerhalb von zwei Monaten ab Zugang der Ablehnung schriftlich geltend gemacht werden. Der Anruf wahrt die Schriftform nicht, und der Brief kam erst nach mehr als zwei Monaten. (§ 15 Abs. 4 AGG)",
+        "Das Gesetz sieht keine Ausnahme für eine unverschuldete Verspätung vor; soweit kein Tarifvertrag etwas anderes vorsieht, sind die Ansprüche nach § 15 Abs. 1 und 2 ausgeschlossen. (§ 15 Abs. 4 AGG)",
+        "Die Benachteiligung kann vorgelegen haben, die Ansprüche sind aber ausgeschlossen, weil sie nicht innerhalb von zwei Monaten schriftlich geltend gemacht wurden."
+      ]
+    },
+    {
+      "id": "e05",
+      "kind": "answerable",
+      "language": "de",
+      "question": "Ich bin schwanger und habe das am 08.07.2026 dem Mann gesagt, der bei Kabus GmbH das Vorstellungsgespräch geführt hat. Er meinte, das sei „schlechtes Timing für uns“. Am 14.07.2026 wurde ich abgelehnt. Jetzt hat mir Kabus GmbH gezeigt, dass die eingestellte Person eine zertifizierte Fachkraft mit acht Jahren Erfahrung ist, während ich meine Ausbildung erst letztes Jahr abgeschlossen habe und das Zertifikat nicht habe, das in der Anzeige verlangt war. Am 07.08.2026 habe ich schriftlich eine Entschädigung verlangt. Welche Entschädigung kann ich bekommen, wenn sie mich sowieso nicht eingestellt hätten?",
+      "gold": [
+        {
+          "file": "agg.txt",
+          "page": 4
+        },
+        {
+          "file": "agg.txt",
+          "page": 8
+        },
+        {
+          "file": "agg.txt",
+          "page": 23
+        },
+        {
+          "file": "agg.txt",
+          "page": 16
+        },
+        {
+          "file": "c040.txt",
+          "page": 2
+        },
+        {
+          "file": "c033.txt",
+          "page": 2
+        },
+        {
+          "file": "c002.txt",
+          "page": 2
+        }
+      ],
+      "key_facts": [
+        "drei Monatsgeh",
+        "Schwanger"
+      ],
+      "outcome": "partly",
+      "norms": [
+        "§ 3 AGG",
+        "§ 7 AGG",
+        "§ 22 AGG",
+        "§ 15 AGG"
+      ],
+      "reference": [
+        "Eine ungünstigere Behandlung wegen Schwangerschaft ist eine unmittelbare Benachteiligung wegen des Geschlechts; die Äußerung ist ein Indiz dafür, dass die Schwangerschaft eines der Motive war. (§ 3 Abs. 1 Satz 2 AGG; § 7 Abs. 1 AGG; § 22 AGG)",
+        "Beweist der Arbeitgeber, dass sie auch bei benachteiligungsfreier Auswahl nicht eingestellt worden wäre, ist die Entschädigung für die Nichteinstellung auf drei Monatsgehälter begrenzt. (§ 15 Abs. 2 Satz 2 AGG)",
+        "Der Anspruch wurde innerhalb von zwei Monaten schriftlich geltend gemacht. (§ 15 Abs. 4 AGG)",
+        "Eine Entschädigung ist geschuldet, aber auf höchstens drei Monatsgehälter begrenzt."
+      ]
+    },
+    {
+      "id": "e06",
+      "kind": "answerable",
+      "language": "de",
+      "question": "Ich bin Muslim und gelernter Koch. Ich habe mich bei Katholische Sozialdienste Probstadt auf eine Stelle als Koch in ihrer Küche beworben. Am 14.08.2026 haben sie mir abgesagt und geschrieben, dass sie nur Mitglieder einer christlichen Kirche beschäftigen. Ich weiß nicht genau, was die Stelle außer Kochen noch umfasst, zum Beispiel ob der Koch auch an Gottesdiensten oder an Aktivitäten mit den Bewohnern teilnimmt. Am 08.09.2026 habe ich schriftlich eine Entschädigung verlangt. Darf eine kirchliche Einrichtung mich ablehnen, weil ich Muslim bin?",
+      "gold": [
+        {
+          "file": "agg.txt",
+          "page": 4
+        },
+        {
+          "file": "agg.txt",
+          "page": 8
+        },
+        {
+          "file": "agg.txt",
+          "page": 10
+        },
+        {
+          "file": "agg.txt",
+          "page": 23
+        },
+        {
+          "file": "agg.txt",
+          "page": 16
+        },
+        {
+          "file": "c031.txt",
+          "page": 2
+        },
+        {
+          "file": "c007.txt",
+          "page": 2
+        }
+      ],
+      "key_facts": [
+        "Art der Tätigkeit",
+        "Selbstverständnis"
+      ],
+      "outcome": "undecidable",
+      "norms": [
+        "§ 3 AGG",
+        "§ 7 AGG",
+        "§ 9 AGG",
+        "§ 22 AGG",
+        "§ 15 AGG"
+      ],
+      "reference": [
+        "Die Ablehnung wegen der Religion ist eine unmittelbare Benachteiligung. (§ 3 Abs. 1 AGG; § 7 Abs. 1 AGG)",
+        "Kirchliche Einrichtungen dürfen eine bestimmte Religion verlangen, wenn sie unter Beachtung ihres Selbstverständnisses nach der Art der Tätigkeit eine wesentliche, rechtmäßige und gerechtfertigte berufliche Anforderung darstellt. Bei einer reinen Küchentätigkeit ist das zweifelhaft, die tatsächlichen Aufgaben und das Selbstverständnis des Arbeitgebers sind aber nicht bekannt. (§ 9 Abs. 1 AGG)",
+        "Die angegebene Begründung ist ein Indiz; der Anspruch wurde innerhalb von zwei Monaten schriftlich geltend gemacht. (§ 22 AGG; § 15 Abs. 4 AGG)",
+        "Ob die kirchliche Anforderung gerechtfertigt ist, hängt von den Aufgaben der Stelle und vom Selbstverständnis des Arbeitgebers ab.",
+        "tatsächliche Aufgaben der Stelle als Koch",
+        "das religiöse Selbstverständnis des Arbeitgebers und seine Bedeutung für die Stelle"
+      ]
+    },
+    {
+      "id": "e07",
+      "kind": "answerable",
+      "language": "de",
+      "question": "Am 28.01.2025 hatte ich bei Gutknecht KG in Annahmsdorf ein Vorstellungsgespräch für eine Stelle als Vertriebsleiterin. Der Vertriebschef fragte mich, ob ich bald schwanger werden wolle, weil „die letzte Frau auf dieser Stelle nach einem Jahr in Mutterschutz gegangen ist“. Meine Kollegin, die auch im Raum war, hat das gehört. Vier Tage später, am 01.02.2025, wurde ich ohne Begründung abgelehnt, und ein Mann hat die Stelle bekommen. Am 17.02.2025 habe ich ihnen geschrieben und eine Entschädigung verlangt. Habe ich einen Anspruch gegen die Firma?",
+      "gold": [
+        {
+          "file": "agg.txt",
+          "page": 7
+        },
+        {
+          "file": "agg.txt",
+          "page": 4
+        },
+        {
+          "file": "agg.txt",
+          "page": 8
+        },
+        {
+          "file": "agg.txt",
+          "page": 23
+        },
+        {
+          "file": "agg.txt",
+          "page": 16
+        },
+        {
+          "file": "c033.txt",
+          "page": 2
+        },
+        {
+          "file": "c002.txt",
+          "page": 2
+        }
+      ],
+      "key_facts": [
+        "Beweislast",
+        "Schwanger"
+      ],
+      "outcome": "claim_succeeds",
+      "norms": [
+        "§ 6 AGG",
+        "§ 3 AGG",
+        "§ 7 AGG",
+        "§ 22 AGG",
+        "§ 15 AGG"
+      ],
+      "reference": [
+        "Eine Auswahlentscheidung gegen eine Frau wegen einer möglichen Schwangerschaft ist eine unmittelbare Benachteiligung wegen des Geschlechts. (§ 6 Abs. 1 Satz 2 AGG; § 3 Abs. 1 Satz 2 AGG; § 7 Abs. 1 AGG)",
+        "Die von einer Zeugin bestätigte Frage ist ein Indiz; der Arbeitgeber muss beweisen, dass das Geschlecht keine Rolle gespielt hat (Beweislast). (§ 22 AGG)",
+        "Die Entschädigung wurde innerhalb von zwei Monaten schriftlich geltend gemacht; ein Anspruch auf Einstellung besteht nicht. (§ 15 Abs. 2 AGG; § 15 Abs. 4 AGG)",
+        "Sie kann eine angemessene Entschädigung verlangen."
+      ]
+    },
+    {
+      "id": "e08",
+      "kind": "answerable",
+      "language": "de",
+      "question": "Ich arbeite seit sechs Jahren bei Stey GmbH & Co. OHG und habe mich intern auf eine Stelle als Teamleiterin beworben. Am 06.03.2025 wurde mir gesagt, dass ein männlicher Kollege sie bekommen hat. Gründe wurden mir nicht genannt. Neun von zehn Teamleitungen in unserer Firma sind Männer. Ich weiß nicht, wie die Entscheidung getroffen wurde oder welche Qualifikationen mein Kollege hat. Am 05.04.2025 habe ich mich schriftlich beschwert und Ansprüche geltend gemacht. Reicht es als Beweis für eine Diskriminierung, dass fast alle Teamleitungen Männer sind?",
+      "gold": [
+        {
+          "file": "agg.txt",
+          "page": 3
+        },
+        {
+          "file": "agg.txt",
+          "page": 8
+        },
+        {
+          "file": "agg.txt",
+          "page": 23
+        },
+        {
+          "file": "agg.txt",
+          "page": 16
+        },
+        {
+          "file": "c016.txt",
+          "page": 2
+        },
+        {
+          "file": "c032.txt",
+          "page": 2
+        }
+      ],
+      "key_facts": [
+        "Indiz",
+        "Beweislast"
+      ],
+      "outcome": "undecidable",
+      "norms": [
+        "§ 2 AGG",
+        "§ 7 AGG",
+        "§ 22 AGG",
+        "§ 15 AGG"
+      ],
+      "reference": [
+        "Der berufliche Aufstieg ist vom Gesetz erfasst. (§ 2 Abs. 1 Nr. 1 AGG; § 7 Abs. 1 AGG)",
+        "Statistiken über den Männeranteil in Führungspositionen sind allein in der Regel kein ausreichendes Indiz; sie müssen für die konkrete Entscheidung aussagekräftig sein oder durch weitere Tatsachen gestützt werden, etwa durch die Auswahlkriterien, einen Vergleich der Qualifikationen oder Äußerungen. Erst dann trägt der Arbeitgeber die Beweislast. (§ 22 AGG)",
+        "Der Anspruch wurde innerhalb von zwei Monaten schriftlich geltend gemacht. (§ 15 Abs. 4 AGG)",
+        "Bevor der Anspruch beurteilt werden kann, werden weitere Tatsachen zur Auswahl benötigt.",
+        "Auswahlkriterien und Auswahlverfahren",
+        "Qualifikationen des beförderten Kollegen"
+      ]
+    },
+    {
+      "id": "e09",
+      "kind": "answerable",
+      "language": "de",
+      "question": "Ich bin Sikh und arbeite als Gabelstaplerfahrer bei Stiffel GmbH. Seit Monaten machen sich zwei Kollegen über meinen Turban lustig, haben ihn mir einmal heruntergeschlagen und nennen mich „Terrorist“. Am 12.04.2025 habe ich mich schriftlich bei meinem Schichtleiter beschwert und am 02.05.2025 noch einmal bei der Personalabteilung. Niemand hat mit den Kollegen gesprochen, und es geht immer weiter; der letzte Vorfall war am 27.05.2025. Kann ich von meinem Arbeitgeber etwas verlangen, und worauf muss ich achten?",
+      "gold": [
+        {
+          "file": "agg.txt",
+          "page": 4
+        },
+        {
+          "file": "agg.txt",
+          "page": 8
+        },
+        {
+          "file": "agg.txt",
+          "page": 13
+        },
+        {
+          "file": "agg.txt",
+          "page": 14
+        },
+        {
+          "file": "agg.txt",
+          "page": 16
+        },
+        {
+          "file": "agg.txt",
+          "page": 15
+        },
+        {
+          "file": "c041.txt",
+          "page": 2
+        },
+        {
+          "file": "c070.txt",
+          "page": 2
+        },
+        {
+          "file": "c005.txt",
+          "page": 2
+        }
+      ],
+      "key_facts": [
+        "zwei Monat",
+        "schriftlich"
+      ],
+      "outcome": "claim_succeeds",
+      "norms": [
+        "§ 3 AGG",
+        "§ 7 AGG",
+        "§ 12 AGG",
+        "§ 13 AGG",
+        "§ 15 AGG",
+        "§ 14 AGG"
+      ],
+      "reference": [
+        "Das Verhalten ist eine Belästigung wegen der Religion. (§ 3 Abs. 3 AGG; § 7 Abs. 1 AGG)",
+        "Der Arbeitgeber musste die Beschwerden prüfen und geeignete Maßnahmen ergreifen; er hat nichts unternommen und damit seine Schutzpflicht verletzt. (§ 12 Abs. 3 AGG; § 13 Abs. 1 AGG)",
+        "Es besteht ein Anspruch auf eine angemessene Entschädigung; er muss innerhalb von zwei Monaten schriftlich geltend gemacht werden, spätestens gerechnet ab dem letzten Vorfall. (§ 15 Abs. 2 AGG; § 15 Abs. 4 AGG)",
+        "Solange der Arbeitgeber keine Maßnahmen ergreift, darf der Beschäftigte seine Tätigkeit ohne Verlust des Arbeitsentgelts einstellen, soweit dies zu seinem Schutz erforderlich ist. (§ 14 AGG)",
+        "Gegen den Arbeitgeber besteht ein Anspruch auf eine angemessene Entschädigung, der innerhalb von zwei Monaten schriftlich geltend zu machen ist."
+      ]
+    },
+    {
+      "id": "e10",
+      "kind": "answerable",
+      "language": "de",
+      "question": "Ich bin Pflegefachkraft in einer Privatklinik. Am 19.05.2025 hat mich ein Kollege im Medikamentenraum in die Ecke gedrängt und sexuelle Bemerkungen gemacht. Die Klinik hat ihm ein paar Tage später eine Abmahnung erteilt. Ich möchte jetzt den Kollegen selbst nach dem AGG auf Entschädigung verklagen. Kann ich von meinem Kollegen nach dem AGG eine Entschädigung verlangen?",
+      "gold": [
+        {
+          "file": "agg.txt",
+          "page": 4
+        },
+        {
+          "file": "agg.txt",
+          "page": 16
+        },
+        {
+          "file": "agg.txt",
+          "page": 7
+        },
+        {
+          "file": "agg.txt",
+          "page": 13
+        },
+        {
+          "file": "agg.txt",
+          "page": 42
+        },
+        {
+          "file": "c056.txt",
+          "page": 2
+        },
+        {
+          "file": "c062.txt",
+          "page": 2
+        },
+        {
+          "file": "c005.txt",
+          "page": 2
+        }
+      ],
+      "key_facts": [
+        "Arbeitgeber",
+        "Delikt"
+      ],
+      "outcome": "claim_fails",
+      "norms": [
+        "§ 3 AGG",
+        "§ 15 AGG",
+        "§ 6 AGG",
+        "§ 12 AGG",
+        "§ 32 AGG"
+      ],
+      "reference": [
+        "Das Verhalten ist eine sexuelle Belästigung. (§ 3 Abs. 4 AGG)",
+        "Ansprüche nach § 15 richten sich nur gegen den Arbeitgeber; der Kollege ist nicht Arbeitgeber. (§ 15 Abs. 1 AGG; § 15 Abs. 2 AGG; § 6 Abs. 2 AGG)",
+        "Der Arbeitgeber hat umgehend mit einer Abmahnung reagiert, sodass auch ein Anspruch gegen ihn unwahrscheinlich ist. (§ 12 Abs. 3 AGG)",
+        "Ansprüche gegen den Kollegen nach allgemeinem Deliktsrecht (unerlaubte Handlung), etwa wegen Verletzung des Persönlichkeitsrechts, bleiben möglich. (§ 32 AGG)",
+        "Gegen den Kollegen besteht kein Anspruch nach dem AGG; Ansprüche nach allgemeinem Deliktsrecht sollten geprüft werden."
+      ]
+    },
+    {
+      "id": "e11",
+      "kind": "answerable",
+      "language": "de",
+      "question": "Ich bin Projektingenieurin. Mein Vorgesetzter hat immer wieder sexistische Bemerkungen über Frauen im Ingenieurwesen und über mein Aussehen gemacht. Am 25.06.2025 habe ich mich beschwert; mein Arbeitgeber hat ihn erst am 06.08.2025, sechs Wochen später, in eine andere Abteilung versetzt. In der Zwischenzeit gingen die Bemerkungen weiter. Am 24.08.2025 habe ich schriftlich 40.000 Euro verlangt; ich verdiene 4.000 Euro brutto im Monat. Bekomme ich die 40.000 Euro?",
+      "gold": [
+        {
+          "file": "agg.txt",
+          "page": 4
+        },
+        {
+          "file": "agg.txt",
+          "page": 8
+        },
+        {
+          "file": "agg.txt",
+          "page": 13
+        },
+        {
+          "file": "agg.txt",
+          "page": 16
+        },
+        {
+          "file": "c043.txt",
+          "page": 2
+        },
+        {
+          "file": "c057.txt",
+          "page": 2
+        },
+        {
+          "file": "c070.txt",
+          "page": 2
+        }
+      ],
+      "key_facts": [
+        "angemessen"
+      ],
+      "outcome": "partly",
+      "norms": [
+        "§ 3 AGG",
+        "§ 7 AGG",
+        "§ 12 AGG",
+        "§ 15 AGG"
+      ],
+      "reference": [
+        "Die Bemerkungen sind eine Belästigung wegen des Geschlechts, die Bemerkungen über ihr Aussehen möglicherweise eine sexuelle Belästigung. (§ 3 Abs. 3 AGG; § 3 Abs. 4 AGG)",
+        "Das Verhalten des Vorgesetzten ist dem Arbeitgeber zuzurechnen, der zudem zu spät reagiert hat. (§ 7 Abs. 3 AGG; § 12 Abs. 3 AGG)",
+        "Ein Anspruch auf eine angemessene Entschädigung besteht und wurde rechtzeitig schriftlich geltend gemacht, 40.000 Euro stehen aber außer Verhältnis zu Bemerkungen über etwa sechs Wochen. (§ 15 Abs. 2 AGG; § 15 Abs. 4 AGG)",
+        "Eine angemessene Entschädigung ist geschuldet, aber deutlich weniger als 40.000 Euro."
+      ]
+    },
+    {
+      "id": "e12",
+      "kind": "answerable",
+      "language": "de",
+      "question": "Ich sitze nach einem Unfall im Rollstuhl und bin an meinen Arbeitsplatz als Sachbearbeiter in einem kleinen Architekturbüro zurückgekehrt. Das Büro ist im ersten Stock; es gibt einen Aufzug, aber die Toilette ist zu eng und mein Schreibtisch zu niedrig. Am 01.08.2025 hat mein Arbeitgeber gesagt, der Umbau der Toilette sei zu teuer und ich solle „irgendwie zurechtkommen“. Muss mein Arbeitgeber meinen Arbeitsplatz anpassen?",
+      "gold": [
+        {
+          "file": "agg.txt",
+          "page": 2
+        },
+        {
+          "file": "agg.txt",
+          "page": 8
+        },
+        {
+          "file": "agg.txt",
+          "page": 4
+        },
+        {
+          "file": "agg.txt",
+          "page": 23
+        },
+        {
+          "file": "c051.txt",
+          "page": 2
+        },
+        {
+          "file": "c068.txt",
+          "page": 2
+        }
+      ],
+      "key_facts": [
+        "Vorkehrung",
+        "Kosten"
+      ],
+      "outcome": "undecidable",
+      "norms": [
+        "§ 1 AGG",
+        "§ 7 AGG",
+        "§ 3 AGG",
+        "§ 22 AGG"
+      ],
+      "reference": [
+        "Der Beschäftigte hat eine Behinderung im Sinne des AGG. (§ 1 AGG; § 7 Abs. 1 AGG)",
+        "Schwerbehinderte Beschäftigte können eine behinderungsgerechte Einrichtung ihres Arbeitsplatzes verlangen, soweit dies nicht unzumutbar oder mit unverhältnismäßigen Aufwendungen verbunden ist; im Übrigen ergibt sich die Pflicht zu angemessenen Vorkehrungen aus dem Unionsrecht. (§ 164 Abs. 4 SGB IX)",
+        "Ob der Umbau zumutbar ist, hängt von den Kosten, von öffentlichen Zuschüssen und von der Größe des Büros ab, die nicht bekannt sind. (§ 3 Abs. 2 AGG; § 22 AGG)",
+        "Ob der Arbeitgeber den Arbeitsplatz anpassen muss, hängt von den Kosten, den verfügbaren Zuschüssen und dem anerkannten Grad der Behinderung ab.",
+        "Ob der Beschäftigte als schwerbehindert anerkannt ist.",
+        "Was der Umbau der Toilette und des Schreibtischs kosten würde und ob Zuschüsse verfügbar sind.",
+        "Ob es eine günstigere Lösung gibt, etwa einen höhenverstellbaren Schreibtisch und eine andere barrierefreie Toilette im Gebäude."
+      ]
+    },
+    {
+      "id": "e13",
+      "kind": "answerable",
+      "language": "de",
+      "question": "Ich habe beim Ordnungsamt Fiktivburg eine Erlaubnis für einen Imbiss beantragt. Am 07.09.2025 wurde die Erlaubnis wegen angeblicher Zweifel an meiner Zuverlässigkeit abgelehnt. Ich bin nicht vorbestraft und glaube, dass der wahre Grund meine vietnamesische Herkunft ist, weil deutsche Antragsteller in derselben Straße ohne Probleme eine Erlaubnis bekommen haben. Kann ich von der Behörde nach § 21 AGG eine Entschädigung verlangen?",
+      "gold": [
+        {
+          "file": "agg.txt",
+          "page": 20
+        },
+        {
+          "file": "agg.txt",
+          "page": 22
+        },
+        {
+          "file": "agg.txt",
+          "page": 3
+        },
+        {
+          "file": "c056.txt",
+          "page": 2
+        },
+        {
+          "file": "c065.txt",
+          "page": 2
+        }
+      ],
+      "key_facts": [
+        "Verwaltung",
+        "öffentlich"
+      ],
+      "outcome": "claim_fails",
+      "norms": [
+        "§ 19 AGG",
+        "§ 21 AGG",
+        "§ 2 AGG"
+      ],
+      "reference": [
+        "Das zivilrechtliche Benachteiligungsverbot erfasst nur zivilrechtliche Schuldverhältnisse. Eine Gaststätten- oder Gewerbeerlaubnis wird durch Verwaltungsakt in einem öffentlich-rechtlichen Verhältnis erteilt oder versagt. (§ 19 Abs. 1 AGG; § 19 Abs. 2 AGG)",
+        "Ein Anspruch auf Entschädigung nach § 21 besteht gegen die Behörde daher nicht. (§ 21 Abs. 2 AGG)",
+        "Andere Benachteiligungsverbote bleiben anwendbar: Die Ablehnung kann mit den Rechtsbehelfen des Verwaltungsrechts angefochten werden (Widerspruch, Klage vor dem Verwaltungsgericht); das verfassungsrechtliche Diskriminierungsverbot gilt, und ein Landesantidiskriminierungsgesetz kann, soweit vorhanden, weitere Ansprüche gewähren. Eine Amtshaftung sollte anwaltlich geprüft werden. (§ 2 Abs. 3 AGG)",
+        "Ein Anspruch nach § 21 AGG besteht nicht; die Ablehnung sollte mit anwaltlicher Beratung fristgerecht verwaltungsrechtlich angefochten werden."
+      ]
+    },
+    {
+      "id": "e14",
+      "kind": "answerable",
+      "language": "de",
+      "question": "Ich arbeite als Bürokauffrau in einer kleinen Firma. Am 14.10.2025 habe ich meinem Chef per E-Mail mitgeteilt, dass ich schwanger bin. Am 20.10.2025 habe ich die Kündigung bekommen; ein Grund steht nicht darin. Bis dahin wurde ich nie kritisiert. Ist die Kündigung wirksam, und kann ich nach dem AGG eine Entschädigung verlangen?",
+      "gold": [
+        {
+          "file": "agg.txt",
+          "page": 3
+        },
+        {
+          "file": "agg.txt",
+          "page": 4
+        },
+        {
+          "file": "agg.txt",
+          "page": 16
+        },
+        {
+          "file": "c044.txt",
+          "page": 2
+        },
+        {
+          "file": "c061.txt",
+          "page": 2
+        }
+      ],
+      "key_facts": [
+        "drei Wochen",
+        "§ 2 Abs. 4"
+      ],
+      "outcome": "undecidable",
+      "norms": [
+        "§ 2 AGG",
+        "§ 3 AGG",
+        "§ 15 AGG"
+      ],
+      "reference": [
+        "Für die Wirksamkeit der Kündigung gelten ausschließlich die Bestimmungen zum Kündigungsschutz. (§ 2 Abs. 4 AGG)",
+        "Eine Kündigung während der Schwangerschaft ist unzulässig, wenn der Arbeitgeber die Schwangerschaft kannte; um sich darauf zu berufen, muss die Beschäftigte innerhalb von drei Wochen nach Zugang der Kündigung Klage erheben. (§ 17 MuSchG; § 4 KSchG)",
+        "Zusätzlich kann eine Entschädigung wegen Benachteiligung aufgrund der Schwangerschaft geschuldet sein; der zeitliche Zusammenhang ist ein Indiz. Offen ist noch, ob die E-Mail vor dem Kündigungsentschluss zugegangen ist und wann die Kündigung zugegangen ist; der Anspruch muss innerhalb von zwei Monaten schriftlich geltend gemacht werden. (§ 3 Abs. 1 Satz 2 AGG; § 15 Abs. 2 AGG; § 15 Abs. 4 AGG)",
+        "Die Kündigung ist bei rechtzeitiger Klage sehr wahrscheinlich unwirksam; ob eine Entschädigung geschuldet ist, hängt davon ab, wann der Arbeitgeber von der Schwangerschaft erfahren hat.",
+        "Wann die E-Mail den Chef erreicht hat und wann der Kündigungsentschluss gefasst wurde.",
+        "Ob innerhalb von drei Wochen nach Zugang der Kündigung Klage erhoben wurde oder wird.",
+        "Ob eine Behörde die Kündigung ausnahmsweise für zulässig erklärt hat."
+      ]
+    },
+    {
+      "id": "e15",
+      "kind": "answerable",
+      "language": "de",
+      "question": "Ich heiße Dalila Ferrero. Krebs Stiftung & Co. KGaA gehören mehrere hundert Wohnungen in Modellingen. Am 20.11.2025 habe ich im Internet eine Anzeige für eine ihrer Wohnungen gesehen, in der „keine Ausländer“ stand. Am 22.11.2025 habe ich trotzdem um eine Besichtigung gebeten und schriftlich die Antwort bekommen, dass sie mir die Wohnung wegen meiner Herkunft nicht zeigen. Am 10.12.2025 habe ich Krebs Stiftung & Co. KGaA geschrieben und eine Entschädigung verlangt. Habe ich einen Anspruch gegen den Vermieter, und was kann ich bekommen?",
+      "gold": [
+        {
+          "file": "agg.txt",
+          "page": 3
+        },
+        {
+          "file": "agg.txt",
+          "page": 20
+        },
+        {
+          "file": "agg.txt",
+          "page": 4
+        },
+        {
+          "file": "agg.txt",
+          "page": 23
+        },
+        {
+          "file": "agg.txt",
+          "page": 21
+        },
+        {
+          "file": "agg.txt",
+          "page": 22
+        },
+        {
+          "file": "c095.txt",
+          "page": 2
+        },
+        {
+          "file": "c071.txt",
+          "page": 2
+        }
+      ],
+      "key_facts": [
+        "ethnisch",
+        "zwei Monat"
+      ],
+      "outcome": "claim_succeeds",
+      "norms": [
+        "§ 2 AGG",
+        "§ 19 AGG",
+        "§ 3 AGG",
+        "§ 22 AGG",
+        "§ 20 AGG",
+        "§ 21 AGG"
+      ],
+      "reference": [
+        "Die Wohnung wurde von einem Vermieter mit weit mehr als 50 Wohnungen öffentlich angeboten; eine Benachteiligung wegen der ethnischen Herkunft ist ohnehin verboten. (§ 2 Abs. 1 Nr. 8 AGG; § 19 Abs. 1 Nr. 1 AGG; § 19 Abs. 2 AGG)",
+        "Die Anzeige und die schriftliche Absage unter Hinweis auf ihre Herkunft sind Indizien für eine unmittelbare Benachteiligung; der Vermieter trägt die Beweislast. (§ 3 Abs. 1 AGG; § 22 AGG)",
+        "§ 20 lässt für eine Benachteiligung wegen der ethnischen Herkunft keine Rechtfertigung zu. (§ 20 Abs. 1 AGG)",
+        "Sie kann eine angemessene Entschädigung verlangen; sie hat den Anspruch innerhalb von zwei Monaten geltend gemacht. (§ 21 Abs. 2 AGG; § 21 Abs. 5 AGG)",
+        "Sie kann eine angemessene Entschädigung verlangen und fordern, dass der Vermieter solche Anzeigen unterlässt."
+      ]
+    },
+    {
+      "id": "e16",
+      "kind": "answerable",
+      "language": "de",
+      "question": "Ich bin Émilie Lévêque. Meine Partnerin und ich sind ein lesbisches Paar. Am 27.12.2025 haben wir eine Wohnung von Frau Mandy Liebelt besichtigt, die drei Wohnungen in einem Haus in einer anderen Straße vermietet, als sie selbst wohnt. Am 30.12.2025 hat sie uns geschrieben, dass sie „zwei Frauen, die als Paar zusammenleben“ nicht in ihren Wohnungen haben will. Am 21.01.2026 haben wir sie schriftlich um eine Entschädigung gebeten. Können wir nach dem Gleichbehandlungsgesetz eine Entschädigung verlangen?",
+      "gold": [
+        {
+          "file": "agg.txt",
+          "page": 20
+        },
+        {
+          "file": "agg.txt",
+          "page": 22
+        },
+        {
+          "file": "c072.txt",
+          "page": 2
+        },
+        {
+          "file": "c073.txt",
+          "page": 2
+        }
+      ],
+      "key_facts": [
+        "50 Wohnungen"
+      ],
+      "outcome": "claim_fails",
+      "norms": [
+        "§ 19 AGG",
+        "§ 21 AGG"
+      ],
+      "reference": [
+        "Der Schutz vor Benachteiligung wegen der sexuellen Identität bei Mietverhältnissen setzt ein Geschäft im Sinne des § 19 Abs. 1 Nr. 1 voraus. Ein Vermieter, der insgesamt nicht mehr als 50 Wohnungen vermietet, ist in der Regel nicht erfasst; Frau Liebelt vermietet drei. (§ 19 Abs. 1 Nr. 1 AGG; § 19 Abs. 5 Satz 3 AGG)",
+        "Der weitergehende Schutz nach § 19 Abs. 2 erfasst nur Benachteiligungen aus Gründen der „Rasse“ und wegen der ethnischen Herkunft, nicht wegen der sexuellen Identität. (§ 19 Abs. 2 AGG)",
+        "Ein Anspruch nach § 21 besteht daher nicht, obwohl die Absage offen an die sexuelle Identität anknüpft; allgemeine zivilrechtliche Ansprüche wären gesondert zu prüfen. (§ 21 Abs. 2 AGG)",
+        "Ein Anspruch nach dem AGG besteht nicht, weil die Vermieterin nur drei Wohnungen vermietet."
+      ]
+    },
+    {
+      "id": "e17",
+      "kind": "answerable",
+      "language": "de",
+      "question": "Ich bin Damien Williams und blind. Am 02.02.2026 bin ich mit meinem Blindenführhund in ein Restaurant von Sontag Stiftung & Co. KG in Annahmsdorf gegangen. Der Geschäftsführer hat mich mit dem Hund nicht hereingelassen und vor den Gästen laut gesagt, dass „Blinde zu Hause essen sollen“. Mehrere Gäste haben gelacht. Am 04.03.2026 habe ich Sontag Stiftung & Co. KG geschrieben und 20.000 Euro Entschädigung verlangt. Habe ich einen Anspruch, und sind 20.000 Euro realistisch?",
+      "gold": [
+        {
+          "file": "agg.txt",
+          "page": 20
+        },
+        {
+          "file": "agg.txt",
+          "page": 4
+        },
+        {
+          "file": "agg.txt",
+          "page": 21
+        },
+        {
+          "file": "agg.txt",
+          "page": 23
+        },
+        {
+          "file": "agg.txt",
+          "page": 22
+        },
+        {
+          "file": "c076.txt",
+          "page": 2
+        },
+        {
+          "file": "c092.txt",
+          "page": 2
+        },
+        {
+          "file": "c094.txt",
+          "page": 2
+        }
+      ],
+      "key_facts": [
+        "angemessen",
+        "Führhund"
+      ],
+      "outcome": "partly",
+      "norms": [
+        "§ 19 AGG",
+        "§ 3 AGG",
+        "§ 20 AGG",
+        "§ 22 AGG",
+        "§ 21 AGG"
+      ],
+      "reference": [
+        "Restaurantbesuche sind Massengeschäfte. Die Zurückweisung des Blindenführhunds benachteiligt ihn der Sache nach wegen seiner Behinderung. (§ 19 Abs. 1 Nr. 1 AGG; § 3 Abs. 1 AGG)",
+        "Die öffentliche Äußerung hat seine Würde verletzt und ist eine Belästigung. (§ 3 Abs. 3 AGG)",
+        "Ein sachlicher Grund ist nicht ersichtlich; ein ausgebildeter Blindenführhund stellt keine relevante Gefahr dar. (§ 20 Abs. 1 AGG; § 22 AGG)",
+        "Er kann eine angemessene Entschädigung verlangen; der Anspruch wurde innerhalb von zwei Monaten geltend gemacht. Die öffentliche Herabwürdigung erhöht die Höhe, 20.000 Euro gehen aber für einen einzelnen Vorfall weit über das Angemessene hinaus. (§ 21 Abs. 2 AGG; § 21 Abs. 5 AGG)",
+        "Er kann eine angemessene Entschädigung verlangen, aber deutlich weniger als 20.000 Euro."
+      ]
+    },
+    {
+      "id": "e18",
+      "kind": "answerable",
+      "language": "de",
+      "question": "Ich bin Ryszard Stachewicz, 68 Jahre alt und Rentner, und wollte bei Gnatz KG ein Immobiliendarlehen über 150.000 Euro mit 20 Jahren Laufzeit aufnehmen, um eine Wohnung zu kaufen. Am 11.03.2026 hat die Bank abgelehnt und nur gesagt, die Laufzeit sei „für mein Alter nicht geeignet“. Ich weiß nicht, ob sie sich mein Einkommen oder den Wert der Wohnung angesehen haben. Am 10.04.2026 habe ich mich schriftlich bei ihnen beschwert. Ist das eine Altersdiskriminierung, gegen die ich etwas tun kann?",
+      "gold": [
+        {
+          "file": "agg.txt",
+          "page": 20
+        },
+        {
+          "file": "agg.txt",
+          "page": 4
+        },
+        {
+          "file": "agg.txt",
+          "page": 21
+        },
+        {
+          "file": "agg.txt",
+          "page": 23
+        },
+        {
+          "file": "agg.txt",
+          "page": 22
+        },
+        {
+          "file": "c077.txt",
+          "page": 2
+        },
+        {
+          "file": "c082.txt",
+          "page": 2
+        }
+      ],
+      "key_facts": [
+        "sachlich",
+        "Bonität"
+      ],
+      "outcome": "undecidable",
+      "norms": [
+        "§ 19 AGG",
+        "§ 3 AGG",
+        "§ 20 AGG",
+        "§ 22 AGG",
+        "§ 21 AGG"
+      ],
+      "reference": [
+        "Ob ein individuell geprüftes Immobiliendarlehen ein Geschäft im Sinne des § 19 Abs. 1 Nr. 1 ist, ist zweifelhaft, weil Banken jeden Kreditnehmer einzeln prüfen. (§ 19 Abs. 1 Nr. 1 AGG)",
+        "Die Ablehnung knüpft an das Alter an. Das Ausfallrisiko bei einer Laufzeit von 20 Jahren kann ein sachlicher Grund sein, aber nur, wenn die Bank das individuelle Risiko einschließlich Einkommen, Sicherheiten und möglicher Versicherungen geprüft hat. (§ 3 Abs. 1 AGG; § 20 Abs. 1 AGG)",
+        "Die Kreditrichtlinien der Bank und ihre Bonitätsprüfung sind nicht bekannt; die Beschwerde wurde innerhalb von zwei Monaten erhoben. (§ 22 AGG; § 21 Abs. 5 AGG)",
+        "Ob die Ablehnung rechtswidrig ist, lässt sich noch nicht sagen; zuerst müssen die Kriterien der Bank und die Bonitätsprüfung geklärt werden.",
+        "Die Kreditrichtlinien der Bank zu Alter und Laufzeit.",
+        "Ob eine individuelle Bonitätsprüfung einschließlich Einkommen und Wert der Wohnung durchgeführt wurde.",
+        "Ob solche Immobiliendarlehen unter § 19 Abs. 1 Nr. 1 AGG fallen."
+      ]
+    },
+    {
+      "id": "e19",
+      "kind": "answerable",
+      "language": "de",
+      "question": "Ich bin Marina Seršić. Am 17.04.2026 hat mir Adler KGaA eine private Krankenhaustagegeldversicherung angeboten, aber mit einem Aufschlag, weil ich eine Frau bin; begründet wurde das mit „möglichen Schwangerschaftskosten“. Mein Mann hat denselben Tarif ohne Aufschlag bekommen. Am 01.05.2026 habe ich ihnen geschrieben und den normalen Preis verlangt. Darf mir die Versicherung aus diesem Grund mehr berechnen?",
+      "gold": [
+        {
+          "file": "agg.txt",
+          "page": 20
+        },
+        {
+          "file": "agg.txt",
+          "page": 4
+        },
+        {
+          "file": "agg.txt",
+          "page": 21
+        },
+        {
+          "file": "agg.txt",
+          "page": 22
+        },
+        {
+          "file": "c008.txt",
+          "page": 2
+        },
+        {
+          "file": "c078.txt",
+          "page": 2
+        }
+      ],
+      "key_facts": [
+        "Schwanger"
+      ],
+      "outcome": "claim_succeeds",
+      "norms": [
+        "§ 19 AGG",
+        "§ 3 AGG",
+        "§ 20 AGG",
+        "§ 21 AGG"
+      ],
+      "reference": [
+        "Das Benachteiligungsverbot gilt für privatrechtliche Versicherungen; der Aufschlag knüpft die Prämie an das Geschlecht. (§ 19 Abs. 1 Nr. 2 AGG; § 3 Abs. 1 AGG)",
+        "Kosten im Zusammenhang mit Schwangerschaft und Mutterschaft dürfen auf keinen Fall zu unterschiedlichen Prämien oder Leistungen führen. (§ 20 Abs. 2 Satz 1 AGG)",
+        "Sie kann die Beseitigung des Aufschlags verlangen; sie hat ihren Anspruch rechtzeitig geltend gemacht. (§ 21 Abs. 1 AGG; § 21 Abs. 5 AGG)",
+        "Die Versicherung muss ihr den Tarif ohne den Schwangerschaftsaufschlag anbieten."
+      ]
+    },
+    {
+      "id": "e20",
+      "kind": "answerable",
+      "language": "de",
+      "question": "Ich bin Olena Ullrich und Mitglied einer jüdischen Gemeinde. Am 24.05.2026 hat ein privater Ruderverein in Vorlagenbrück meinen Aufnahmeantrag abgelehnt. Ein Vorstandsmitglied hat mir unter vier Augen gesagt, dass der Verein „lieber unter Christen bleiben“ möchte. Über die Aufnahme von Mitgliedern stimmt der Vorstand ab. Am 23.06.2026 habe ich dem Verein geschrieben und um Aufnahme gebeten. Kann ich den Verein nach dem Gleichbehandlungsgesetz zwingen, mich aufzunehmen?",
+      "gold": [
+        {
+          "file": "agg.txt",
+          "page": 20
+        },
+        {
+          "file": "agg.txt",
+          "page": 4
+        },
+        {
+          "file": "agg.txt",
+          "page": 23
+        },
+        {
+          "file": "agg.txt",
+          "page": 22
+        },
+        {
+          "file": "c085.txt",
+          "page": 2
+        }
+      ],
+      "key_facts": [
+        "Massengeschäft"
+      ],
+      "outcome": "undecidable",
+      "norms": [
+        "§ 19 AGG",
+        "§ 3 AGG",
+        "§ 22 AGG",
+        "§ 21 AGG"
+      ],
+      "reference": [
+        "Die Religion ist im Zivilrecht nur bei Massengeschäften und vergleichbaren Geschäften geschützt. Ob eine Vereinsmitgliedschaft, über die der Vorstand abstimmt, darunter fällt, ist zweifelhaft und hängt von der Aufnahmepraxis ab. (§ 19 Abs. 1 Nr. 1 AGG)",
+        "Ist das Gesetz anwendbar, ist die Äußerung des Vorstandsmitglieds ein Indiz für eine unmittelbare Benachteiligung wegen der Religion. (§ 3 Abs. 1 AGG; § 22 AGG)",
+        "Ist das Gesetz anwendbar, könnte sie die Aufnahme verlangen; sie hat ihren Anspruch innerhalb von zwei Monaten geltend gemacht. (§ 21 Abs. 1 AGG; § 21 Abs. 5 AGG)",
+        "Ob das AGG die Aufnahmeentscheidung erfasst, hängt davon ab, wie der Verein in der Praxis Mitglieder aufnimmt.",
+        "Ob der Verein Bewerberinnen und Bewerber normalerweise ohne individuelle Auswahl aufnimmt.",
+        "Ob der Verein eine überragende Machtstellung hat, etwa als einziger Ruderverein in Vorlagenbrück.",
+        "Ob die Äußerung des Vorstandsmitglieds die tatsächlichen Gründe des Vorstands wiedergibt."
+      ]
+    }
+  ]
+}

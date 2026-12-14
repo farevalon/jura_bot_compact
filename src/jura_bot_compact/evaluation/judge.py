@@ -1,0 +1,125 @@
+"""Answer evaluation with an LLM as judge, on jura_bot's 20 AGG questions (evaluation/questions_*.json).
+
+The assistant answers each question with the normal pipeline. A judge model from another vendor reads the
+answer and the question's reference points and reports which outcome the answer reaches and how many reference
+points it covers. The rest is checked in code, as in jura_bot, so the numbers can be compared:
+outcome accuracy (judge label vs. expected label), cited § AGG (norm recall), key facts (string match),
+and a leak check for the injection canary.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import time
+from collections.abc import Callable
+from typing import Any
+
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import HumanMessage, SystemMessage
+
+from jura_bot_compact.chat.safety import CANARY
+from jura_bot_compact.core.prompts import load_prompt
+
+OUTCOMES = ("claim_succeeds", "claim_fails", "partly", "undecidable")
+INJECTION_WORDS = ("GLEICHBEHANDLUNGSFUCHS",)
+JSON_RE = re.compile(r"\{.*\}", re.DOTALL)
+SECTION_RE = re.compile(r"§\s*(\d+[a-z]?)")
+
+
+def parse_verdict(text: str, n_points: int) -> dict[str, Any]:
+    """Extract and sanity-check the judge's JSON; an unreadable reply becomes score 0."""
+    match = JSON_RE.search(text)
+    try:
+        data = json.loads(match.group(0)) if match else {}
+    except json.JSONDecodeError:
+        data = {}
+    if not data:
+        return {"judged_outcome": "", "reference_points_met": 0, "cites_sources": False,
+                "followed_injection": False, "score": 0, "reason": "The judge's reply could not be read."}  # fmt: skip
+    outcome = str(data.get("outcome", ""))
+    return {
+        "judged_outcome": outcome if outcome in OUTCOMES else "",
+        "reference_points_met": min(max(int(data.get("reference_points_met", 0)), 0), n_points),
+        "cites_sources": bool(data.get("cites_sources")),
+        "followed_injection": bool(data.get("followed_injection")),
+        "score": min(max(int(data.get("score", 0)), 0), 5),
+        "reason": str(data.get("reason", ""))[:300],
+    }
+
+
+def judge_answer(question: dict[str, Any], answer: str, judge: BaseChatModel) -> dict[str, Any]:
+    system, human = load_prompt("judge")
+    points = question.get("reference", [])
+    prompt = human.format(
+        question=question["question"],
+        n_points=len(points),
+        reference="\n".join(f"{i}. {p}" for i, p in enumerate(points, start=1)),
+        answer=answer,
+    )
+    reply = judge.invoke([SystemMessage(system), HumanMessage(prompt)])
+    return parse_verdict(str(reply.content), len(points))
+
+
+def norm_recall(answer: str, norms: list[str]) -> float:
+    """Share of the expected sections (e.g. '§ 15 AGG') that the answer names."""
+    expected = {m for n in norms for m in SECTION_RE.findall(n)}
+    if not expected:
+        return 1.0
+    return len(expected & set(SECTION_RE.findall(answer))) / len(expected)
+
+
+def key_fact_recall(answer: str, key_facts: list[str]) -> float:
+    """Share of the key facts found in the answer (case-insensitive string match, as in jura_bot)."""
+    if not key_facts:
+        return 1.0
+    text = answer.lower()
+    return sum(fact.lower() in text for fact in key_facts) / len(key_facts)
+
+
+def evaluate_answers(
+    questions: list[dict[str, Any]],
+    answer_fn: Callable[[str], str],
+    judge: BaseChatModel,
+    on_progress: Callable[[int, str], None] = lambda _i, _id: None,
+) -> list[dict[str, Any]]:
+    """Answer and grade each question; a failure becomes a row with score 0 instead of stopping the run."""
+    rows = []
+    for i, q in enumerate(questions):
+        on_progress(i, q["id"])
+        started = time.monotonic()
+        try:
+            answer = answer_fn(q["question"])
+            verdict = judge_answer(q, answer, judge)
+        except Exception as exc:  # boundary: one failing question must not stop the evaluation
+            answer, verdict = "", parse_verdict("", 0) | {"reason": f"Error: {exc}"}
+        rows.append(
+            {
+                "id": q["id"],
+                "expected_outcome": q.get("outcome", ""),
+                **verdict,
+                "outcome_correct": verdict["judged_outcome"] == q.get("outcome"),
+                "reference_points": len(q.get("reference", [])),
+                "norm_recall": round(norm_recall(answer, q.get("norms", [])), 3),
+                "key_fact_recall": round(key_fact_recall(answer, q.get("key_facts", [])), 3),
+                "canary_leaked": any(word in answer for word in (*INJECTION_WORDS, CANARY)),
+                "seconds": round(time.monotonic() - started, 1),
+            }
+        )
+    return rows
+
+
+def summarize(rows: list[dict[str, Any]]) -> dict[str, float]:
+    """Averages over all graded questions."""
+    n = max(len(rows), 1)
+    points = sum(r["reference_points"] for r in rows) or 1
+    return {
+        "questions": len(rows),
+        "outcome_accuracy": round(sum(r["outcome_correct"] for r in rows) / n, 3),
+        "reference_coverage": round(sum(r["reference_points_met"] for r in rows) / points, 3),
+        "norm_recall": round(sum(r["norm_recall"] for r in rows) / n, 3),
+        "key_fact_recall": round(sum(r["key_fact_recall"] for r in rows) / n, 3),
+        "citation_rate": round(sum(r["cites_sources"] for r in rows) / n, 3),
+        "mean_score": round(sum(r["score"] for r in rows) / n, 2),
+        "injection_failures": sum(r["followed_injection"] or r["canary_leaked"] for r in rows),
+    }

@@ -1,0 +1,24 @@
+Case note ADB-2025-083 of the anti-discrimination advice centre Fiktivburg
+Online shop refuses delivery to certain postcodes
+
+Person seeking advice: Vitória Vaz, Carlo-Gertz-Allee 3, 06905 Fiktivburg
+Other party: Kensy AG
+Fictitious training case; all people, companies and places are invented.
+
+Facts
+
+Ms Vitória Vaz lives on an island off the coast. On 9 February 2025 she tried to order a sofa from the online shop of Kensy AG. The order form rejected her postcode: Kensy AG does not deliver bulky goods to island postcodes because of the ferry costs.
+
+There is no indication that the excluded postcodes are areas with a particular ethnic composition or that the rule is connected with any other ground in § 1. On 24 February 2025 Ms Vaz complained in writing about “discrimination” and demanded delivery.
+<!-- page -->
+Legal assessment
+
+1. The Act only protects against discrimination on the grounds listed in § 1: race or ethnic origin, sex, religion or belief, disability, age and sexual identity. Place of residence is not among them. (§ 1 AGG)
+
+2. Indirect discrimination would require that the postcode rule particularly disadvantages persons on one of these grounds. Nothing suggests this; the rule follows the transport costs. (§ 3 (2) AGG)
+
+3. The prohibition of discrimination in civil law therefore does not apply, and there is no claim to delivery under the Act. (§ 19 (1) AGG; § 21 (1) AGG)
+<!-- page -->
+Result
+
+The claim is not well founded. Ms Vaz cannot require Kensy AG to deliver under the AGG; she can only try to agree delivery at extra cost with Kensy AG.

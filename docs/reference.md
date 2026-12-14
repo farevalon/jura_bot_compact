@@ -12,7 +12,11 @@ Generated from the docstrings.
 
 ::: jura_bot_compact.retrieval.search
 
-::: jura_bot_compact.retrieval.evaluation
+::: jura_bot_compact.evaluation
+
+::: jura_bot_compact.evaluation.retrieval
+
+::: jura_bot_compact.evaluation.judge
 
 ::: jura_bot_compact.chat.tools
 

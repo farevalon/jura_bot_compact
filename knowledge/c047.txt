@@ -1,0 +1,24 @@
+Case note ADB-2026-047 of the anti-discrimination advice centre Annahmsdorf
+Social plan severance graded by age and capped for those entitled to a pension
+
+Person seeking advice: Uli Lange, Salzplatz 4535, 11336 Annahmsdorf
+Other party: Kuhl e.V.
+Fictitious training case; all people, companies and places are invented.
+
+Facts
+
+Kuhl e.V. closed a plant in Annahmsdorf. The social plan agreed with the works council on 23 May 2026 grades severance by length of service and adds an age factor that rises up to the age of 55. Employees who can draw an old-age pension immediately after unemployment benefit receive a reduced flat amount instead.
+
+Mr Uli Lange, 63 years old, can claim an old-age pension after twelve months of unemployment benefit. He received the reduced amount and claimed the full calculated severance in writing on 17 June 2026.
+<!-- page -->
+Legal assessment
+
+1. The social plan treats employees differently according to age and pension entitlement; this is a difference in treatment on grounds of age. (§ 2 (1) no. 2 AGG; § 3 (1) AGG)
+
+2. Social plans may grade severance by age to reflect the labour market chances that depend on age, and may reduce or exclude benefits for employees who are economically secure because they are entitled to a pension, if necessary after unemployment benefit. The plan does exactly this. (§ 10 sentence 3 no. 6 AGG)
+
+3. Severance in a social plan is meant to bridge the time until new income; for Mr Lange the pension follows unemployment benefit. A reduced amount instead of a total exclusion is an appropriate means. (§ 10 AGG)
+<!-- page -->
+Result
+
+The claim is not well founded. Mr Lange has no claim to the full calculated severance; the reduced amount under the social plan is lawful.

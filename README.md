@@ -1,19 +1,30 @@
 # Jura Bot Compact
 
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![REUSE status](https://img.shields.io/badge/REUSE-compliant-green)](https://reuse.software/)
+[![Project status: WIP](https://www.repostatus.org/badges/latest/wip.svg)](https://www.repostatus.org/#wip)
 [![CI](https://github.com/farevalon/jura_bot_compact/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/farevalon/jura_bot_compact/actions/workflows/ci.yml)
-[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://farevalon.github.io/jura_bot_compact/)
-![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
+[![Docs](https://github.com/farevalon/jura_bot_compact/actions/workflows/pages.yml/badge.svg?branch=main)](https://farevalon.github.io/jura_bot_compact/)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue?logo=python&logoColor=white)](pyproject.toml)
+[![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+[![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit)](https://github.com/pre-commit/pre-commit)
+[![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-%23FE5196?logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org/en/v1.0.0/)
+[![Citation](https://img.shields.io/badge/cite-CITATION.cff-blue)](CITATION.cff)
 
-A legal research assistant built with **LangChain**, **OpenRouter** and **Streamlit**. It answers questions
-from a knowledge base of legal documents (German and English) with **advanced RAG** (query translation,
-metadata filters, hybrid search with Reciprocal Rank Fusion), **tool calling** (document search, deadline and
-default-interest calculators) and numbered citations. Personal data can optionally be **pseudonymized**
-before anything reaches a model.
+A legal research assistant for **German anti-discrimination law** (Allgemeines Gleichbehandlungsgesetz,
+AGG), built with **LangChain**, **OpenRouter** and **Streamlit** and deployed in the cloud (Render). It assesses
+situations against the official AGG text and 100 fictitious case notes with **advanced RAG** (query
+translation, metadata filters, hybrid search with Reciprocal Rank Fusion), **tool calling** (document search,
+deadline calculator, compensation frame under § 15 (2) AGG) and numbered citations. Personal data can
+optionally be **pseudonymized** before anything reaches a model.
 
 It is the compact course-project version of [jura_bot](https://github.com/farevalon/jura_bot): one user, a
-Chat tab and an Admin tab, and the same synthetic test documents.
+Chat tab and an Admin tab, and the same corpus and 20 evaluation questions (`agg_cases_v1`), so the results
+can be compared with jura_bot.
 
-> **Not legal advice.** Answers are AI-generated and can be wrong. The shipped documents are fictitious.
+> **Not legal advice.** Answers are AI-generated and can be wrong. The case notes are fictitious; only the AGG
+> text is real.
 
 ## For non-developers (short version)
 
@@ -45,21 +56,25 @@ Deploy on [Render](https://render.com) with the included `render.yaml` blueprint
 
 | Area | What |
 |---|---|
+| Knowledge base | official German AGG (one page per §) + 100 English case notes from jura_bot: 101 documents, 343 pages, one multilingual index |
 | RAG | per-page chunking with legal separators; query translation (multi-query, DE↔EN, step-back); `doc_type`/`language` filters; dense + BM25 search fused with RRF; switchable strategy |
-| Tools | `search_legal_documents`, `calculate_deadline` (§§ 187–193 BGB), `calculate_statutory_interest` (§ 288 BGB), `list_documents` |
+| Tools | `search_legal_documents`, `calculate_deadline` (§ 15 (4) / § 21 (5) AGG, § 193 BGB), `calculate_compensation_frame` (§ 15 (2) AGG), `list_documents` |
 | Security | input/upload validation, prompt-injection detection, passages as data, system-prompt canary, rate limit, optional pseudonymization |
 | UI | chat with live progress, tool-call steps, RAG visualisation, charts, sources, export (JSON/CSV/Markdown/PDF), help |
-| Admin | 5 chat models from different vendors, 2 embedding models, uploads, usage and cost, retrieval evaluation (A/B) |
+| Admin | 5 chat models from different vendors, 2 embedding models, uploads, usage and cost |
+| Evaluation | jura_bot's 20 questions (English or German): retrieval A/B test (hit@1/5/10, MRR) and an LLM judge (outcome accuracy, reference coverage, cited §) |
 
 ## Structure
 
 ```text
 main.py                  Streamlit entry point (Chat and Admin tabs)
-prompts/                 system and query-translation prompts
-knowledge/               legal documents + manifest.json (types, gold questions)
+prompts/                 system, query-translation and judge prompts
+knowledge/               agg.txt + c001–c100.txt + manifest.json (document types)
+evaluation/              jura_bot's 20 questions (questions_en.json, questions_de.json)
 src/jura_bot_compact/
   core/                  config, LLM/embedding factory, prompts, usage tracking
-  retrieval/             knowledge base, hybrid search, evaluation
+  retrieval/             knowledge base, hybrid search
+  evaluation/            retrieval metrics, LLM-as-judge answer evaluation
   chat/                  tools, tool-calling loop, safety checks
   privacy/               pseudonymizer
   ui/                    message rendering, export
@@ -80,4 +95,9 @@ API reference and [changelog](CHANGELOG.md).
 
 ## License
 
-[MIT](LICENSE). The documents in `knowledge/` are fictitious test data from jura_bot.
+[MIT](LICENSE). The case notes in `knowledge/` and the questions in `evaluation/` are synthetic data from
+jura_bot, licensed [EUPL-1.2](LICENSES/EUPL-1.2.txt) ("The jura_bot contributors"). `knowledge/agg.txt` is the
+official AGG text, an official work without copyright (§ 5 (1) UrhG,
+[LicenseRef-amtliches-Werk](LICENSES/LicenseRef-amtliches-Werk.txt)). `REUSE.toml` records the licence of every
+file. To cite the project, use
+[CITATION.cff](CITATION.cff) (GitHub's *Cite this repository* button).

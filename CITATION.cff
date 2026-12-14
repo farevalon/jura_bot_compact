@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use Jura Bot Compact, please cite it as below."
+title: "Jura Bot Compact: a legal research assistant with advanced RAG and tool calling"
+abstract: >-
+  Streamlit legal research assistant using LangChain and OpenRouter, with query
+  translation, hybrid search with Reciprocal Rank Fusion, legal calculation tools
+  and optional pseudonymization. Compact version of jura_bot.
+type: software
+authors:
+  - name: "The jura_bot_compact contributors"
+repository-code: "https://github.com/farevalon/jura_bot_compact"
+url: "https://farevalon.github.io/jura_bot_compact/"
+license: MIT
+version: 0.1.0
+date-released: "2026-12-14"
+keywords:
+  - retrieval-augmented generation
+  - tool calling
+  - legal informatics
+  - pseudonymization

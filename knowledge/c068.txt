@@ -1,0 +1,31 @@
+Case note ADB-2025-068 of the anti-discrimination advice centre Testhofen
+Dismissal after long illness, disability unclear
+
+Person seeking advice: Gilles Guilbert, Alessandro-Trupp-Gasse 2455, 77602 Testhofen
+Other party: Gutknecht AG & Co. OHG
+Fictitious training case; all people, companies and places are invented.
+
+Facts
+
+Mr Gilles Guilbert has worked for Gutknecht AG & Co. OHG, a company with 120 staff, as a production worker for twelve years. Because of a chronic intestinal disease he was unable to work for a total of seven months in the past year.
+
+On 26 March 2025 Gutknecht AG & Co. OHG dismissed him for reasons of illness. An occupational integration management procedure had not been offered. Mr Guilbert has not applied for recognition as severely disabled.
+
+On 5 April 2025 he brought an action against the dismissal; on 20 April 2025 he also claimed compensation in writing, arguing that he had been dismissed because of a disability.
+<!-- page -->
+Legal assessment
+
+1. The validity of the dismissal is assessed under the KSchG. A dismissal for illness requires a negative health forecast, a considerable impairment of operational interests and a balancing of interests; without an occupational integration management procedure under § 167 (2) SGB IX the employer must show that it would not have helped. (§ 2 (4) AGG; § 1 KSchG)
+
+2. Illness as such is not a disability. A chronic illness can be a disability if it is long-term and, in interaction with barriers, hinders participation in working life. Whether this applies to Mr Guilbert requires medical facts. (§ 1 AGG)
+
+3. If the disease is a disability, the dismissal could be discrimination, and compensation could be owed. Whether Gutknecht AG & Co. OHG considered reasonable measures such as other work or reduced hours is not known. (§ 15 (2) AGG; § 22 AGG)
+<!-- page -->
+Result
+
+A final assessment is not possible on the known facts. The dismissal appears open to challenge under the KSchG; whether compensation for discrimination on grounds of disability is owed depends on the medical facts.
+
+Open points to clarify before an assessment:
+- Whether the disease is long-term and how it limits Mr Guilbert at work.
+- Whether other work or adjusted working hours would have been possible.
+- Why no occupational integration management procedure was offered.

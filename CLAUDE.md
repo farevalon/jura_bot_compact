@@ -4,7 +4,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Jura Bot Compact: a single-user Streamlit legal research assistant (course project), the compact version of
+Jura Bot Compact: a single-user Streamlit research assistant for German anti-discrimination law (AGG), a course
+project and the compact version of
 [jura_bot](https://github.com/farevalon/jura_bot). LangChain + OpenRouter (OpenAI-compatible `ChatOpenAI`),
 advanced RAG, four tools, optional rule-based pseudonymization. Deployed on Render via `render.yaml`.
 Keep it simple: no multi-user features, one Chat tab and one Admin tab.
@@ -46,10 +47,19 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
   pseudonymizer are cached together in `load_knowledge_base` (`st.cache_resource`).
 
 Prompts are in `prompts/*.md` (`---HUMAN---` splits system/human); `tests/test_core.py` checks placeholders.
-`knowledge/manifest.json` also holds the gold questions used by `retrieval/evaluation.py`.
+- `evaluation/`: `retrieval.py` (hit@1/5/10, MRR per strategy) and `judge.py` (LLM judge + string checks) on
+  jura_bot's 20 questions in `evaluation/questions_{en,de}.json`.
+
+Data: `knowledge/` is jura_bot's `agg_cases_v1` corpus, kept identical (101 documents, 343 pages: German
+`agg.txt` + English `c001`–`c100`) so results compare with jura_bot; don't add documents there (use uploads or
+`docs/examples/`). The questions must never go into the knowledge base. `.temp/` (gitignored) is a local copy
+of jura_bot's data.
 
 ## Conventions
 
+- Commits follow Conventional Commits (`feat(scope): subject`), enforced by the `commit-msg` hook; every file
+  needs licence info via `REUSE.toml` (`reuse lint` hook): code MIT, `knowledge/` and
+  `evaluation/` EUPL-1.2 (from jura_bot), `knowledge/agg.txt` `LicenseRef-amtliches-Werk`.
 - Tests use `FakeEmbeddings` and `FakeToolModel` from `tests/conftest.py`; never call the network in tests.
 - Logs contain ids, counts and timings, never question, answer or document text.
 - Keep `docs/` (user guide, architecture, requirements map) and the README in step with behaviour changes;
