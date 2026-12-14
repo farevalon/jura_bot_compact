@@ -1,0 +1,28 @@
+Case note ADB-2025-026 of the anti-discrimination advice centre Probstadt
+Private language school requires C2 German from a German teacher, applicant has B1
+
+Person seeking advice: Duyên Đặng, Birnbaumallee 6/6, 35835 Probstadt
+Other party: Schmidtke AG & Co. KGaA
+Fictitious training case; all people, companies and places are invented.
+
+Facts
+
+Schmidtke AG & Co. KGaA runs a private language school in Probstadt. On 27 November 2025 it advertised a post as a teacher of German for advanced learners and required German at level C2 of the Common European Framework.
+
+Ms Duyên Đặng, a qualified teacher who grew up abroad, applied with a B1 certificate. She was rejected on 11 December 2025 because of her language level.
+
+Ms Đặng considers the requirement discriminatory and claimed compensation in writing on 6 January 2026.
+<!-- page -->
+Legal assessment
+
+1. Ms Đặng is protected as an applicant. (§ 6 (1) sentence 2 AGG; § 2 (1) no. 1 AGG)
+
+2. A language requirement can put persons of non-German origin at a particular disadvantage and may therefore be indirect discrimination because of ethnic origin unless it is objectively justified. (§ 3 (2) AGG)
+
+3. Teaching German to advanced learners requires a near-perfect command of the language. The requirement of C2 is directly linked to the core task of the post, appropriate and necessary. Unlike a “native speaker” requirement, it can be met by anyone regardless of origin. (§ 3 (2) AGG; § 8 (1) AGG)
+
+4. There are no indicia that origin rather than the objectively missing language level determined the rejection. (§ 22 AGG)
+<!-- page -->
+Result
+
+The claim is not well founded. Schmidtke AG & Co. KGaA does not owe compensation, because the language requirement is justified for this post.

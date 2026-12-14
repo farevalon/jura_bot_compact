@@ -1,0 +1,26 @@
+Case note ADB-2026-079 of the anti-discrimination advice centre Neu-Erdachtingen
+Insurer charges higher premiums by age on documented actuarial data
+
+Person seeking advice: Bernadette Marchand, Waltraud-Peukert-Weg 39-60, 88290 Neu-Erdachtingen
+Other party: Weitzel GmbH
+Fictitious training case; all people, companies and places are invented.
+
+Facts
+
+Ms Bernadette Marchand, 63 years old, applied to Weitzel GmbH for private travel health insurance. On 7 May 2026 she received an offer whose premium was about twice that for persons under 60.
+
+On 25 May 2026, at her request, Weitzel GmbH provided the tariff documentation: the age bands are based on its claims statistics over ten years and on industry-wide data, examined by its responsible actuary, showing that treatment costs abroad rise markedly with age.
+
+On 16 June 2026 Ms Marchand demanded the lower premium and compensation in writing.
+<!-- page -->
+Legal assessment
+
+1. The age-related premium is a difference of treatment on grounds of age in a private insurance contract. (§ 19 (1) no. 2 AGG; § 3 (1) AGG)
+
+2. Such a difference is permitted if it is based on recognised principles of risk-adequate calculation, in particular on an actuarial risk assessment using statistical data. Weitzel GmbH has shown this with its own claims statistics, industry data and the actuary's review. (§ 20 (2) sentence 2 AGG)
+
+3. The documentation rebuts the indication of discrimination; Ms Marchand has not put forward anything to cast doubt on the data. (§ 22 AGG)
+<!-- page -->
+Result
+
+The claim is not well founded. Weitzel GmbH may charge Ms Marchand the age-related premium; there is no claim to the lower premium or to compensation.

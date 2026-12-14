@@ -1,0 +1,33 @@
+Case note ADB-2025-084 of the anti-discrimination advice centre Exempelfeld
+Hair salon charges women more for a short haircut
+
+Person seeking advice: Katie Foster, Volkhard-Fischer-Ring 2-9, 98827 Exempelfeld
+Other party: Mühle AG & Co. KG
+Fictitious training case; all people, companies and places are invented.
+
+Facts
+
+Mühle AG & Co. KG runs a hair salon in Exempelfeld. Its price list shows “men's cut EUR 25” and “women's cut from EUR 45”.
+
+On 18 March 2025 Ms Katie Foster, who wears her hair very short, had it cut with clippers, as men usually do, and was charged EUR 45. The salon says that women's cuts generally take longer and include more advice and styling; whether this was so in her case is disputed.
+
+On 17 April 2025 Ms Foster demanded in writing repayment of EUR 20 and compensation.
+<!-- page -->
+Legal assessment
+
+1. Hairdressing services are mass transactions. A price that depends on the customer's sex rather than on the service is a direct difference of treatment on grounds of sex. (§ 19 (1) no. 1 AGG; § 3 (1) AGG)
+
+2. A different price is not discriminatory if it reflects a different service, such as longer time, washing or styling. If the service was the same as a men's cut, there is no objective reason for the higher price. (§ 20 (1) AGG)
+
+3. The price list linked to sex is an indication of discrimination; Mühle AG & Co. KG must show that Ms Foster received a more extensive service. The time taken and what was included that day are disputed and not yet established. (§ 22 AGG)
+
+4. The claim was made within two months. (§ 21 (5) AGG)
+<!-- page -->
+Result
+
+A final assessment is not possible on the known facts. Whether the higher price was permitted depends on whether Ms Foster's haircut actually differed from a men's cut.
+
+Open points to clarify before an assessment:
+- How long the haircut took and whether washing, advice or styling were included.
+- What a man with the same haircut would have been charged and received.
+- Whether Mühle AG & Co. KG offers a sex-neutral price for short clipper cuts.

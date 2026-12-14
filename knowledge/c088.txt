@@ -1,0 +1,33 @@
+Case note ADB-2025-088 of the anti-discrimination advice centre Testhofen
+Landlord with 60 flats rejects all non-EU nationals
+
+Person seeking advice: Trung Trần, Bernd-Trapp-Gasse 693, 87590 Testhofen
+Other party: Wiek KGaA
+Fictitious training case; all people, companies and places are invented.
+
+Facts
+
+Wiek KGaA lets about 60 flats in Testhofen. Its application form asks for nationality, and on 13 August 2025 Mr Trung Trần, a national of a non-EU state with a permanent residence permit, applied for a flat.
+
+On 19 August 2025 Wiek KGaA refused him, stating that it lets “only to EU citizens because of the uncertain residence status of others”. Wiek KGaA does not ask for residence permits.
+
+Information on whether the rule is applied consistently, and on the national and ethnic composition of the rejected applicants, is not available. On 20 September 2025 Mr Trần claimed compensation.
+<!-- page -->
+Legal assessment
+
+1. Nationality as such is not one of the grounds in § 1. A difference based solely on nationality is not covered by the Act. (§ 1 AGG)
+
+2. A nationality criterion may, however, be indirect discrimination on grounds of ethnic origin if it particularly disadvantages persons of a certain ethnic origin and is not objectively justified. With more than 50 flats, the prohibition under § 19 (1) no. 1 also applies. (§ 3 (2) AGG; § 19 (2) AGG)
+
+3. Securing rent payments can be a legitimate aim, but excluding all non-EU nationals without looking at the residence permit is hardly necessary. Whether the criterion is in fact a proxy for ethnic origin cannot yet be assessed. (§ 3 (2) AGG)
+
+4. The claim was made within two months. (§ 21 (5) AGG)
+<!-- page -->
+Result
+
+A final assessment is not possible on the known facts. Whether the nationality rule amounts to indirect discrimination on grounds of ethnic origin depends on facts that still have to be established.
+
+Open points to clarify before an assessment:
+- Whether Wiek KGaA applies the rule consistently, including to non-EU applicants of European descent.
+- Who is in fact excluded by the rule, and whether certain ethnic groups are particularly affected.
+- Whether Wiek KGaA could have secured the rent by milder means, such as checking residence permits.

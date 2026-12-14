@@ -1,0 +1,31 @@
+Case note ADB-2025-066 of the anti-discrimination advice centre Probstadt
+Waiter refuses to turn away Roma guests and is later dismissed
+
+Person seeking advice: Pedro Marques, Necati-Scholtz-Ring 364, 59182 Probstadt
+Other party: Stoll GmbH
+Fictitious training case; all people, companies and places are invented.
+
+Facts
+
+Mr Pedro Marques has worked for two years as a waiter in a restaurant of Stoll GmbH with 25 staff. On 11 January 2025 the restaurant manager Ms Sylvie Zirme told him not to serve a group of guests whom she took to be Roma and to say that all tables were reserved. He refused and served the guests.
+
+On 22 March 2025 he received an ordinary dismissal, according to Stoll GmbH because of repeated lateness. Mr Marques had been late twice in the previous year and had received no warning. On 1 April 2025 he brought an action before the labour court; the three-week period was met.
+<!-- page -->
+Legal assessment
+
+1. Refusing service to guests because of their ethnic origin is prohibited in civil law. The instruction to do so was an instruction to discriminate. (§ 3 (5) AGG; § 19 (2) AGG)
+
+2. § 16 protects the refusal to carry out an instruction that infringes the employment section of the AGG. Whether it also covers an instruction to discriminate against customers is not settled; the general prohibition of victimisation in § 612a BGB applies in any case. (§ 16 (1) AGG)
+
+3. The dismissal is assessed under the KSchG. Lateness twice without a warning hardly justifies a dismissal for conduct; whether the true reason was the refusal is unclear, as more than two months passed in between. (§ 2 (4) AGG; § 1 KSchG)
+
+4. If § 16 applies, the burden of proof is eased. Whether the time between refusal and dismissal and the weak official reason are enough as indications cannot yet be judged. (§ 16 (3) AGG; § 22 AGG)
+<!-- page -->
+Result
+
+A final assessment is not possible on the known facts. The dismissal is probably difficult for Stoll GmbH to justify under the KSchG, but whether it was a prohibited reprisal for the refusal depends on further facts.
+
+Open points to clarify before an assessment:
+- Whether Ms Zirme or the management made statements connecting the dismissal with the refusal.
+- Whether other employees who were late were dismissed.
+- Whether the refusal was documented or reported internally before the dismissal.

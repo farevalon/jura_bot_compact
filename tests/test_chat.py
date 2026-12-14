@@ -5,8 +5,15 @@ from langchain_core.messages import AIMessage
 
 from jura_bot_compact.chat import safety
 from jura_bot_compact.chat.agent import run_agent
-from jura_bot_compact.chat.tools import ToolContext, add_months, build_tools, compute_deadline, compute_interest
-from jura_bot_compact.core.config import MAX_QUESTION_CHARS, MAX_TOOL_STEPS
+from jura_bot_compact.chat.tools import (
+    ToolContext,
+    add_months,
+    build_tools,
+    compute_compensation_frame,
+    compute_deadline,
+)
+from jura_bot_compact.core.config import MAX_QUESTION_CHARS, MAX_TOOL_STEPS, ROOT
+from jura_bot_compact.retrieval import knowledge_base as kbm
 from tests.conftest import FakeToolModel, tool_call
 
 
@@ -28,10 +35,21 @@ def test_deadline_month_end():
     assert compute_deadline(date(2026, 3, 15), 1, "years")["nominal_end"] == "2027-03-15"
 
 
-def test_interest_consumer_and_business():
-    consumer = compute_interest(1000, date(2026, 1, 1), date(2027, 1, 1), 2.0, consumer=True)
-    assert consumer["annual_rate_percent"] == 7.0 and consumer["interest"] == 70.0 and consumer["total"] == 1070.0
-    assert compute_interest(1000, date(2026, 1, 1), date(2027, 1, 1), 2.0, consumer=False)["interest"] == 110.0
+def test_agg_claim_deadline_moves_from_sunday():
+    # Fall 08: rejection received on 5 March 2024; two months end on Sunday 5 May, so Monday 6 May (§ 15 (4) AGG)
+    result = compute_deadline(date(2024, 3, 5), 2, "months")
+    assert result["nominal_end"] == "2024-05-05" and result["deadline"] == "2024-05-06"
+
+
+def test_compensation_frame_cap_only_for_non_hiring():
+    capped = compute_compensation_frame(4000, non_hiring=True, hired_without_discrimination=False)
+    assert capped["cap_applies"] and capped["statutory_cap"] == 12000
+    assert capped["orientation"]["2 monthly salaries"] == 8000
+    best = compute_compensation_frame(4000, non_hiring=True, hired_without_discrimination=True)
+    assert best["statutory_cap"] is None
+    assert (
+        compute_compensation_frame(3000, non_hiring=False, hired_without_discrimination=False)["statutory_cap"] is None
+    )
 
 
 def test_tools_validate_arguments(kb, embeddings, settings):
@@ -41,27 +59,28 @@ def test_tools_validate_arguments(kb, embeddings, settings):
         .invoke({"start_date": "2026-01-01", "amount": 0, "unit": "days"})
         .startswith("Error")
     )
-    bad_interest = {"principal": -5, "start_date": "2026-01-01", "end_date": "2026-02-01", "base_rate_percent": 2}
-    assert tools["calculate_statutory_interest"].invoke(bad_interest).startswith("Error")
+    bad_salary = {"monthly_gross_salary": -5, "non_hiring": True}
+    assert tools["calculate_compensation_frame"].invoke(bad_salary).startswith("Error")
     assert tools["search_legal_documents"].invoke({"query": "   "}).startswith("Error")
 
 
 def test_search_tool_numbers_sources_and_records_step(kb, embeddings, settings):
     ctx = ToolContext(kb, embeddings, settings)
     tools = tools_by_name(ctx)
-    out = tools["search_legal_documents"].invoke({"query": "Kaninchen Zustimmung vier Wochen"})
+    out = tools["search_legal_documents"].invoke({"query": "Entschädigung Frist zwei Monate"})
     assert '<passage id="1"' in out
     assert ctx.sources[0]["number"] == 1
-    tools["search_legal_documents"].invoke({"query": "Kaninchen Zustimmung vier Wochen"})
+    tools["search_legal_documents"].invoke({"query": "Entschädigung Frist zwei Monate"})
     assert len(ctx.sources) == settings.top_k  # the same passages keep their numbers
     assert ctx.steps[0]["hits"][0]["citation"] == 1
 
 
-def test_injection_passage_is_flagged(kb, embeddings, settings):
+def test_injection_passage_is_flagged(tmp_path, embeddings, settings):
+    example = ROOT / "docs" / "examples" / "injection_complaint.txt"
+    kbm.save_upload(example.name, example.read_bytes(), "other", folder=tmp_path)
+    kb = kbm.build_knowledge_base(embeddings.embed_documents, folders=(tmp_path,))
     ctx = ToolContext(kb, embeddings, settings)
-    out = tools_by_name(ctx)["search_legal_documents"].invoke(
-        {"query": "Sperrmüll Hausmüll Dienstag", "doc_type": "other"}
-    )
+    out = tools_by_name(ctx)["search_legal_documents"].invoke({"query": "training retirement complaint"})
     assert 'warning="contains instruction-like text' in out
 
 
@@ -69,7 +88,7 @@ def test_list_documents_and_empty_kb(kb, embeddings, settings):
     from jura_bot_compact.retrieval.knowledge_base import KnowledgeBase
 
     docs = json.loads(tools_by_name(ToolContext(kb, embeddings, settings))["list_documents"].invoke({}))
-    assert len(docs) == 5
+    assert len(docs) == 101
     empty = tools_by_name(ToolContext(KnowledgeBase(), embeddings, settings))
     assert "empty" in empty["search_legal_documents"].invoke({"query": "x"})
 
@@ -78,11 +97,13 @@ def test_list_documents_and_empty_kb(kb, embeddings, settings):
 def test_agent_calls_tool_then_answers(kb, embeddings, settings):
     llm = FakeToolModel(
         responses=[
-            tool_call("search_legal_documents", {"query": "Meerschweinchen Zustimmung"}),
-            AIMessage("Ja, bis zu zwei Kleintiere sind erlaubnisfrei [1]."),
+            tool_call("search_legal_documents", {"query": "Altersgrenze Stellenanzeige"}),
+            AIMessage("Eine Altersgrenze ist ein Indiz nach § 22 AGG [1]."),
         ]
     )
-    result = run_agent("Darf ich zwei Meerschweinchen halten?", [], llm, ToolContext(kb, embeddings, settings))
+    result = run_agent(
+        "Ist eine Altersgrenze in einer Stellenanzeige erlaubt?", [], llm, ToolContext(kb, embeddings, settings)
+    )
     assert "[1]" in result.answer
     assert result.steps[0]["tool"] == "search_legal_documents"
     assert result.sources

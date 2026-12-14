@@ -3,7 +3,8 @@
 ## Local setup
 
 Requirements: [uv](https://docs.astral.sh/uv/) and an [OpenRouter API key](https://openrouter.ai/keys).
-uv installs Python 3.12 and all dependencies from `uv.lock`.
+uv installs Python 3.12 and all dependencies from `uv.lock`. The app is cloud-first: chat and embeddings
+always go through OpenRouter, so a local run behaves exactly like the deployment on Render.
 
 ```bash
 git clone https://github.com/farevalon/jura_bot_compact.git
@@ -21,12 +22,15 @@ The VS Code workspace needs nothing special: select `.venv` as the interpreter.
 |---|---|
 | `OPENROUTER_API_KEY` | `.env` or the host's environment (never committed, never exported) |
 | Models, chunk size, limits, rate limit | `src/jura_bot_compact/core/config.py` |
-| Prompts | `prompts/system.md`, `prompts/query_translation.md` |
-| Knowledge base | TXT and PDF files in `knowledge/`, document types in `knowledge/manifest.json` |
+| Judge model for the answer evaluation | `JUDGE_MODEL`, `FALLBACK_JUDGE_MODEL` in `config.py` |
+| Prompts | `prompts/system.md`, `prompts/query_translation.md`, `prompts/judge.md` |
+| Knowledge base | TXT and PDF files in `knowledge/` (`agg.txt` + `c001.txt`–`c100.txt`), document types and languages in `knowledge/manifest.json` |
+| Evaluation questions | `evaluation/questions_en.json`, `evaluation/questions_de.json` (not part of the knowledge base) |
 | Streamlit options | `.streamlit/config.toml` (no usage statistics, 5 MB uploads) |
 
 Adding a file to `knowledge/` (or uploading one in the Admin tab) rebuilds the knowledge base on the next
-interaction: the cache key includes every file's modification time.
+interaction: the cache key includes every file's modification time. A full build embeds about 640 chunks in
+batches of 128 (a few requests, well under a cent).
 
 ## Deploy on Render
 

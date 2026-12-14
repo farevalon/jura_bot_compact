@@ -1,0 +1,28 @@
+Case note ADB-2026-078 of the anti-discrimination advice centre Testhofen
+Insurer charges a disability surcharge without actuarial data
+
+Person seeking advice: Olaf Hoedemakers, Josip-Eckbauer-Allee 4-9, 24062 Testhofen
+Other party: Budig GmbH
+Fictitious training case; all people, companies and places are invented.
+
+Facts
+
+Mr Olaf Hoedemakers, who has had a lower-leg amputation since childhood and walks with a prosthesis, applied to Budig GmbH for private accident insurance. On 31 March 2026 Budig GmbH offered the contract with a surcharge of 40 percent “because of the disability”.
+
+On request Budig GmbH stated on 20 April 2026 that the surcharge was “based on general experience”. It did not present statistics, actuarial calculations or any other data showing a higher risk of accidents for people with prostheses.
+
+On 15 May 2026 Mr Hoedemakers demanded in writing an offer without the surcharge.
+<!-- page -->
+Legal assessment
+
+1. The prohibition of discrimination applies to private insurance. The surcharge expressly links the premium to Mr Hoedemakers's disability. (§ 19 (1) no. 2 AGG; § 3 (1) AGG)
+
+2. For private insurance, a difference on grounds of disability is permitted only if it is based on recognised principles of risk-adequate calculation, in particular a risk assessment determined actuarially using statistical data. “General experience” does not meet this requirement. (§ 20 (2) sentence 2 AGG)
+
+3. Budig GmbH bears the burden of proof for the risk calculation and has not presented any data. (§ 22 AGG)
+
+4. Mr Hoedemakers can demand removal of the disadvantage, that is, the contract at the standard premium. The claim was made in time. (§ 21 (1) AGG; § 21 (5) AGG)
+<!-- page -->
+Result
+
+The claim is well founded. Budig GmbH must offer Mr Hoedemakers the accident insurance without the disability surcharge.

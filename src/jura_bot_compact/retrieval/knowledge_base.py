@@ -2,8 +2,9 @@
 
 Chunking: each page is split on its own, so every chunk keeps its page number. The splitter tries legal
 boundaries first (blank lines, then lines starting with "§" or a clause number), then sentences, with
-CHUNK_SIZE characters and CHUNK_OVERLAP characters of overlap. The test corpus pages are short, so most pages
-become one chunk; longer uploads are split.
+CHUNK_SIZE characters and CHUNK_OVERLAP characters of overlap. A chunk that continues a section starts with
+that section's heading in brackets ("[§ 15 Entschädigung und Schadensersatz]"), so every passage the model
+sees names its §.
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from jura_bot_compact.privacy.pseudonymizer import Pseudonymizer
 
 PAGE_SEPARATOR = "<!-- page -->"
 TOKEN_RE = re.compile(r"\w+", re.UNICODE)
+SECTION_RE = re.compile(r"^(§ \d+[a-z]? [^\n]{0,200})$", re.MULTILINE)
 GERMAN_HINTS = {"der", "die", "das", "und", "nicht", "ist", "des", "wird", "mit", "für", "auf", "dem", "eine"}
 
 SPLITTER = RecursiveCharacterTextSplitter(
@@ -54,7 +56,7 @@ def read_pages(name: str, data: bytes) -> list[str]:
     if name.lower().endswith(".pdf"):
         reader = PdfReader(io.BytesIO(data))
         return [page.extract_text() or "" for page in reader.pages]
-    text = data.decode("utf-8", errors="replace")
+    text = data.decode("utf-8", errors="replace").replace("\r\n", "\n")
     return text.split(PAGE_SEPARATOR)
 
 
@@ -63,9 +65,14 @@ def chunk_document(name: str, pages: list[str], doc_type: str, language: str | N
     language = language or detect_language(" ".join(pages))
     chunks = []
     for page_no, page in enumerate(pages, start=1):
+        heading = ""  # the last "§ n Title" line seen, carried into chunks that continue that section
         for text in SPLITTER.split_text(page.strip()):
+            text = text.strip()
+            content = text if not heading or text.startswith("§") else f"[{heading}]\n{text}"
+            if found := SECTION_RE.findall(text):
+                heading = found[-1].strip()[:100]  # long titles (§§ 26a-26i) are shortened
             meta = {"source": name, "page": page_no, "doc_type": doc_type, "language": language}
-            chunks.append(Document(page_content=text.strip(), metadata=meta))
+            chunks.append(Document(page_content=content, metadata=meta))
     return chunks
 
 
@@ -164,13 +171,16 @@ def fingerprint(folders: tuple[Path, ...] | None = None) -> tuple[tuple[str, int
     return tuple((str(p), p.stat().st_mtime_ns) for f in folders if f.exists() for p, _, _ in knowledge_files(f))
 
 
+EMBED_BATCH = 128  # chunks per embeddings request
+
+
 def build_knowledge_base(
     embed: Callable[[list[str]], list[list[float]]],
     folders: tuple[Path, ...] | None = None,
     pseudonymizer: Pseudonymizer | None = None,
 ) -> KnowledgeBase:
     """Load, (optionally) pseudonymize, chunk and embed every document in the folders."""
-    kb = KnowledgeBase()
+    chunks: list[Document] = []
     for folder in folders or default_folders():
         if not folder.exists():
             continue
@@ -178,7 +188,10 @@ def build_knowledge_base(
             pages = read_pages(path.name, path.read_bytes())
             if pseudonymizer is not None:
                 pages = [pseudonymizer.pseudonymize(page) for page in pages]
-            chunks = chunk_document(path.name, pages, doc_type, language)
-            if chunks:
-                kb.add(chunks, embed([c.page_content for c in chunks]))
+            chunks += chunk_document(path.name, pages, doc_type, language)
+    kb = KnowledgeBase()
+    if chunks:  # embed in batches (few API requests) and build the BM25 index once
+        texts = [c.page_content for c in chunks]
+        vectors = [v for i in range(0, len(texts), EMBED_BATCH) for v in embed(texts[i : i + EMBED_BATCH])]
+        kb.add(chunks, vectors)
     return kb

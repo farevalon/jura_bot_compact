@@ -1,0 +1,28 @@
+Case note ADB-2025-010 of the anti-discrimination advice centre Vorlagenbrück
+Hotel cancels a booking for a same-sex couple
+
+Person seeking advice: Billy Ward, Mohammed-Schmiedt-Straße 54-83, 82030 Vorlagenbrück
+Other party: Hecker GbR
+Fictitious training case; all people, companies and places are invented.
+
+Facts
+
+On 5 December 2025 Mr Billy Ward booked a double room for himself and his husband at a hotel run by Hecker GbR in Vorlagenbrück through the hotel's own website. The booking was confirmed automatically.
+
+On 8 December 2025 the hotel cancelled the booking by e-mail, stating that double rooms were "reserved for married couples of man and woman". The same room remained bookable online for the same dates.
+
+On 14 January 2026 Mr Ward claimed compensation from Hecker GbR in writing.
+<!-- page -->
+Legal assessment
+
+1. Hotel bookings offered to the public through a website are mass transactions concluded without regard to the person. (§ 2 (1) no. 8 AGG; § 19 (1) no. 1 AGG)
+
+2. The cancellation expressly refers to the couple being two men and is direct discrimination on grounds of sexual identity. (§ 1 AGG; § 3 (1) AGG)
+
+3. No objective reason in the sense of § 20 (1) is apparent; the hotel's moral views are not such a reason. (§ 20 (1) AGG)
+
+4. Mr Ward may claim reasonable compensation for non-material damage and any extra cost of another hotel. The claim was made within two months. (§ 21 (2) AGG; § 21 (5) AGG)
+<!-- page -->
+Result
+
+The claim is well founded. Mr Ward has a claim against Hecker GbR for damages and reasonable compensation.

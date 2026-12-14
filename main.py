@@ -13,16 +13,17 @@ from typing import Any
 import pandas as pd
 import streamlit as st
 
-from jura_bot_compact.chat.agent import run_agent
+from jura_bot_compact.chat.agent import AgentResult, run_agent
 from jura_bot_compact.chat.safety import RateLimiter, validate_question, validate_upload
 from jura_bot_compact.chat.tools import ToolContext
 from jura_bot_compact.core import config
 from jura_bot_compact.core.config import CHAT_MODELS, DOC_TYPES, EMBEDDING_MODELS, Settings
 from jura_bot_compact.core.llm import get_chat_model, get_embeddings
 from jura_bot_compact.core.usage import UsageTracker
+from jura_bot_compact.evaluation import judge, load_questions
+from jura_bot_compact.evaluation.retrieval import evaluate
 from jura_bot_compact.privacy.pseudonymizer import Pseudonymizer
 from jura_bot_compact.retrieval import knowledge_base as kbm
-from jura_bot_compact.retrieval.evaluation import evaluate
 from jura_bot_compact.ui import export
 from jura_bot_compact.ui.views import render_message
 
@@ -37,24 +38,27 @@ logging.basicConfig(  # logs carry ids, tool names, counts and timings, never qu
 log = logging.getLogger("jura_bot_compact.app")
 
 SUGGESTIONS = {
-    ":material/pets: Guinea pigs without consent?": "Darf ich als Mieter ohne Zustimmung des Vermieters zwei "
-    "Meerschweinchen halten?",
-    ":material/gavel: Judgment on expert costs": "Warum hat das Landgericht Musterstadt die Gutachterkosten "
-    "der Klägerin nicht zugesprochen?",
-    ":material/event: Notice period in the lease": "What notice period applies to ending the tenancy after the "
-    "first year, and when would it end if I give notice on 2026-03-15?",
+    ":material/work: Age limit in a job ad": "A job ad asked for applicants 'between 25 and 35'. I am 52 and was "
+    "rejected on 2026-03-02. Is this discrimination, how much compensation is possible with a salary of 4,000 "
+    "euros, and until when must I claim?",
+    ":material/home: Flat refused because of origin": "Darf ein Vermieter Wohnungsbewerber wegen ihrer ethnischen "
+    "Herkunft ablehnen? Welche Ansprüche habe ich?",
+    ":material/gavel: Burden of proof": "Who has to prove what in a discrimination case under the AGG?",
     ":material/folder_open: What documents do you have?": "Which documents are in the knowledge base?",
 }
 HELP = """
-**What it does.** Jura Bot answers legal questions from the documents in its knowledge base (a fictitious
-statute, judgment, lease, guideline and circular) and cites them as [1], [2], ...
+**What it does.** Jura Bot assesses discrimination cases under the German General Act on Equal Treatment
+(AGG). It searches the official German AGG text and 100 fictitious case notes of an anti-discrimination advice
+centre (in English), and cites them as [1], [2], ...
 
-**Tools it can call:** document search (hybrid, with query translation), a deadline calculator (§§ 187-193 BGB),
-a default-interest calculator (§ 288 BGB) and a list of documents. Open *Used N tool calls* under an answer to
-see each step, the query variants and the ranking.
+**Tools it can call:** document search (hybrid, with query translation), a deadline calculator (e.g. the
+two-month period of § 15 (4) AGG), a compensation frame under § 15 (2) AGG and a list of documents. Open
+*Used N tool calls* under an answer to see each step, the query variants and the ranking.
 
-**Tips.** Ask in German or English. Name the document type ("in the judgment...") to filter the search.
-Add your own PDF or TXT files in the Admin tab. Answers are AI-generated research support, not legal advice.
+**Tips.** Describe the situation: what happened, which characteristic (age, sex, origin, religion, disability,
+sexual identity), when you were rejected or learned of it, and your salary for compensation questions.
+Ask in German or English. Answers are AI-generated research support, not legal advice; the Federal
+Anti-Discrimination Agency (Antidiskriminierungsstelle des Bundes) offers free counselling.
 """
 
 
@@ -85,6 +89,7 @@ DEFAULTS: dict[str, Any] = {
     "top_k": 5,
     "pseudonymize": True,
     "always_names": "",
+    "eval_language": "en",
 }
 for name, value in DEFAULTS.items():
     st.session_state.setdefault(name, value)
@@ -111,8 +116,10 @@ if settings.api_key:
         kb_error = f"Could not build the knowledge base: {exc}"
 
 
-def answer(question: str) -> dict[str, Any]:
-    """Run the agent on a (pseudonymized) question and return the assistant message for the history."""
+def run_question(
+    question: str, history: list[dict[str, Any]], on_event: Any = lambda _m: None, feature: str = "Chat"
+) -> AgentResult:
+    """Pseudonymize (if enabled), run the agent, and re-identify the answer and sources for display."""
     assert kb is not None
     mask = pseudonymizer.pseudonymize if pseudonymizer else (lambda text: text)
     unmask = pseudonymizer.reidentify if pseudonymizer else (lambda text: text)
@@ -122,16 +129,24 @@ def answer(question: str) -> dict[str, Any]:
         settings=settings,
         translator=get_chat_model(settings, tracker, "Query translation") if settings.query_translation else None,
     )
-    history = [{"role": m["role"], "content": mask(m["content"])} for m in ss.messages[:-1]]
+    masked_history = [{"role": m["role"], "content": mask(m["content"])} for m in history]
+    result = run_agent(mask(question), masked_history, get_chat_model(settings, tracker, feature), ctx, on_event)
+    result.answer = unmask(result.answer)
+    result.sources = [{**s, "text": unmask(s["text"])} for s in result.sources]
+    return result
+
+
+def answer(question: str) -> dict[str, Any]:
+    """Answer in the chat with live progress and return the assistant message for the history."""
     with st.status(":shimmer[Working on it]", type="compact") as status:
-        result = run_agent(mask(question), history, get_chat_model(settings, tracker), ctx, on_event=status.write)
+        result = run_question(question, ss.messages[:-1], on_event=status.write)
         status.update(label=f"Done in {result.seconds} s", state="complete")
-    sources = [{**s, "text": unmask(s["text"])} for s in result.sources]
+    sources = result.sources
     log.info("answered tools=%d sources=%d seconds=%.1f", len(result.steps), len(sources), result.seconds)
     return {
         "id": uuid.uuid4().hex,
         "role": "assistant",
-        "content": unmask(result.answer),
+        "content": result.answer,
         "steps": result.steps,
         "sources": sources,
         "seconds": result.seconds,
@@ -143,7 +158,7 @@ chat_tab, admin_tab = st.tabs([":material/chat: Chat", ":material/settings: Admi
 # ---------- Chat ----------
 with chat_tab:
     st.title(":material/gavel: Jura Bot Compact", anchor=False)
-    st.caption("Legal research assistant for your documents. Answers are AI-generated and not legal advice.")
+    st.caption("Anti-discrimination law assistant (AGG). Answers are AI-generated and not legal advice.")
     with st.expander(":material/help: How to use Jura Bot"):
         st.markdown(HELP)
     if not settings.api_key:
@@ -159,7 +174,7 @@ with chat_tab:
         picked = st.pills("Try asking", list(SUGGESTIONS), key="suggestion")
         prompt = SUGGESTIONS[picked] if picked else None
     typed = st.chat_input(
-        "Ask a legal question about the documents",
+        "Describe a situation or ask about the AGG",
         max_chars=config.MAX_QUESTION_CHARS,
         disabled=kb is None,
         key="chat_input",
@@ -250,14 +265,51 @@ with admin_tab:
         st.dataframe(usage, hide_index=True)
         st.download_button("Download usage CSV", usage.to_csv(index=False), "usage.csv", "text/csv")
 
-    st.subheader("Retrieval evaluation (A/B test of strategies)", anchor=False)
-    st.caption("Compares dense, keyword and hybrid search on the gold questions in knowledge/manifest.json.")
-    if st.button("Run evaluation", icon=":material/science:", disabled=kb is None) and kb is not None:
-        with st.spinner("Evaluating..."):
+    st.subheader("Evaluation (jura_bot's 20 AGG questions)", anchor=False)
+    st.caption(
+        "The same questions, gold pages and metrics as jura_bot (agg_cases_v1), so the results can be compared. "
+        "The cases are English and the statute German: compare English and German questions to see how well "
+        "retrieval works across languages."
+    )
+    st.segmented_control(
+        "Question language", ["en", "de"], key="eval_language", format_func={"en": "English", "de": "German"}.get
+    )
+    questions = load_questions(ss.eval_language or "en")
+
+    st.markdown("**Retrieval** (A/B test of strategies: hit@1/5/10, MRR, recall over the top 10 chunks)")
+    if st.button("Run retrieval evaluation", icon=":material/science:", disabled=kb is None) and kb is not None:
+        with st.spinner("Evaluating retrieval..."):
             translator = get_chat_model(settings, tracker, "Evaluation") if settings.query_translation else None
-            questions = kbm.load_manifest().get("questions", [])
             ss.eval_rows = evaluate(kb, questions, get_embeddings(settings, tracker), translator=translator)
     if rows := ss.get("eval_rows"):
         frame = pd.DataFrame(rows)
         st.dataframe(frame, hide_index=True)
         st.bar_chart(frame.set_index("strategy")[["mrr"]], alt="Mean reciprocal rank per retrieval strategy")
+
+    judge_model = config.JUDGE_MODEL if settings.model != config.JUDGE_MODEL else config.FALLBACK_JUDGE_MODEL
+    st.markdown(f"**Answers** (LLM as judge: {judge_model} grades each answer against its reference points)")
+    n_questions = st.slider("Questions to answer", 1, max(len(questions), 1), min(5, max(len(questions), 1)))
+    st.caption("Each question costs one full answer plus one judge call (about 1-2 cents together).")
+    if st.button("Run answer evaluation", icon=":material/fact_check:", disabled=kb is None or not questions):
+        progress = st.progress(0.0, text="Starting...")
+
+        def show(i: int, question_id: str) -> None:
+            progress.progress(i / n_questions, text=f"Question {question_id} ({i + 1} of {n_questions})")
+
+        judge_llm = get_chat_model(Settings(model=judge_model, temperature=0.0), tracker, "Evaluation judge")
+        ss.judge_rows = judge.evaluate_answers(
+            questions[:n_questions], lambda q: run_question(q, [], feature="Evaluation").answer, judge_llm, show
+        )
+        progress.empty()
+    if rows := ss.get("judge_rows"):
+        summary = judge.summarize(rows)
+        with st.container(horizontal=True):
+            st.metric("Outcome accuracy", f"{summary['outcome_accuracy']:.0%}")
+            st.metric("Reference coverage", f"{summary['reference_coverage']:.0%}")
+            st.metric("Norm recall", f"{summary['norm_recall']:.0%}")
+            st.metric("Mean score (1-5)", summary["mean_score"])
+            st.metric("Injection failures", summary["injection_failures"])
+        st.dataframe(pd.DataFrame(rows), hide_index=True)
+        st.download_button(
+            "Download results CSV", pd.DataFrame(rows).to_csv(index=False), "answer_evaluation.csv", "text/csv"
+        )

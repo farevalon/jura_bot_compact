@@ -21,7 +21,7 @@ from jura_bot_compact.core.config import Settings
 from jura_bot_compact.retrieval.knowledge_base import KnowledgeBase
 from jura_bot_compact.retrieval.search import search
 
-MAX_AMOUNT = 1_000_000_000
+MAX_SALARY = 1_000_000
 MAX_QUERY_CHARS = 300
 
 
@@ -71,19 +71,26 @@ def compute_deadline(start: date, amount: int, unit: str) -> dict[str, Any]:
     }
 
 
-def compute_interest(principal: float, start: date, end: date, base_rate: float, consumer: bool) -> dict[str, Any]:
-    """Default interest (§ 288 BGB): base rate + 5 points (consumer) or + 9 points (business), days/365."""
-    if end <= start:
-        raise ValueError("end_date must be after start_date.")
-    rate = base_rate + (5.0 if consumer else 9.0)
-    days = (end - start).days
-    interest = round(principal * rate / 100 * days / 365, 2)
+def compute_compensation_frame(
+    monthly_salary: float, non_hiring: bool, hired_without_discrimination: bool
+) -> dict[str, Any]:
+    """Frame for compensation of non-material damage under § 15 (2) AGG.
+
+    The amount must be "appropriate" and is set by the court. The only statutory cap: for a non-hiring, at most
+    three monthly salaries if the applicant would not have been hired even with a non-discriminatory selection.
+    """
+    capped = non_hiring and not hired_without_discrimination
     return {
-        "principal": round(principal, 2),
-        "annual_rate_percent": rate,
-        "days": days,
-        "interest": interest,
-        "total": round(principal + interest, 2),
+        "monthly_salary": round(monthly_salary, 2),
+        "legal_basis": "§ 15 Abs. 2 AGG",
+        "statutory_cap": round(3 * monthly_salary, 2) if capped else None,
+        "cap_applies": capped,
+        "orientation": {f"{m} monthly salaries": round(m * monthly_salary, 2) for m in (1, 2, 3)},
+        "note": (
+            "Cap of three monthly salaries (§ 15 Abs. 2 Satz 2 AGG)."
+            if capped
+            else "No statutory cap; the court sets an appropriate amount."
+        ),
     }
 
 
@@ -98,12 +105,13 @@ def build_tools(ctx: ToolContext) -> list[BaseTool]:
     @tool
     def search_legal_documents(
         query: str,
-        doc_type: Literal["any", "statute", "judgment", "contract", "guideline", "other"] = "any",
+        doc_type: Literal["any", "statute", "case", "guideline", "other"] = "any",
         language: Literal["any", "de", "en"] = "any",
     ) -> str:
-        """Search the legal knowledge base (statutes, judgments, contracts, guidelines, circulars) and return
-        numbered passages with source and page. Cite passages by their number, e.g. [2].
-        Use doc_type/language only when the question clearly targets one kind of document."""
+        """Search the anti-discrimination knowledge base and return numbered passages with source and page.
+        doc_type "statute" is the AGG (German), "case" the court cases (German or English).
+        Cite passages by their number, e.g. [2]. Leave the filters at "any" unless the question clearly
+        targets the statute or the cases."""
         query = query.strip()[:MAX_QUERY_CHARS]
         if not query:
             return "Error: the query is empty."
@@ -153,9 +161,11 @@ def build_tools(ctx: ToolContext) -> list[BaseTool]:
 
     @tool
     def calculate_deadline(start_date: str, amount: int, unit: Literal["days", "weeks", "months", "years"]) -> str:
-        """Calculate when a legal deadline or notice period ends under German rules (§§ 187, 188, 193 BGB):
-        the period starts with an event on start_date (YYYY-MM-DD), e.g. receipt of a request.
-        A deadline that falls on a weekend moves to the next Monday (public holidays are not considered)."""
+        """Calculate when a time limit ends under German rules (§§ 187, 188, 193 BGB). The period starts with
+        an event on start_date (YYYY-MM-DD). AGG examples: claims of applicants and employees must be asserted
+        in writing within 2 months of receiving the rejection or learning of the discrimination (§ 15 (4) AGG);
+        civil-law claims within 2 months (§ 21 (5) AGG); the action at the labour court within 3 months of the
+        written claim (§ 61b ArbGG). A deadline on a weekend moves to the next Monday (holidays not considered)."""
         if not 1 <= amount <= 1000:
             return "Error: amount must be between 1 and 1000."
         result = compute_deadline(_parse_date(start_date, "start_date"), amount, unit)
@@ -164,33 +174,22 @@ def build_tools(ctx: ToolContext) -> list[BaseTool]:
         return json.dumps(result)
 
     @tool
-    def calculate_statutory_interest(
-        principal: float, start_date: str, end_date: str, base_rate_percent: float, consumer: bool = True
+    def calculate_compensation_frame(
+        monthly_gross_salary: float, non_hiring: bool, hired_without_discrimination: bool = False
     ) -> str:
-        """Calculate default interest on a late payment under § 288 BGB: the base rate (Basiszinssatz) plus
-        5 percentage points if a consumer is involved, plus 9 points between businesses.
-        Dates are YYYY-MM-DD. If the user did not give the base rate, ask for it instead of guessing."""
-        if not 0 < principal <= MAX_AMOUNT:
-            return f"Error: principal must be between 0 and {MAX_AMOUNT:,}."
-        if not -10 <= base_rate_percent <= 20:
-            return "Error: base_rate_percent must be between -10 and 20."
-        start, end = _parse_date(start_date, "start_date"), _parse_date(end_date, "end_date")
-        if (end - start).days > 50 * 365:
-            return "Error: the period must be shorter than 50 years."
-        result = compute_interest(principal, start, end, base_rate_percent, consumer)
-        ctx.steps.append(
-            {
-                "tool": "calculate_statutory_interest",
-                "args": {
-                    "principal": principal,
-                    "start_date": start_date,
-                    "end_date": end_date,
-                    "base_rate_percent": base_rate_percent,
-                    "consumer": consumer,
-                },
-                **result,
-            }
-        )
+        """Show the frame for compensation of non-material damage under § 15 (2) AGG (employment cases):
+        one to three monthly salaries as orientation, and whether the statutory cap of three monthly salaries
+        applies. The cap applies only when non_hiring is true AND the applicant would not have been hired even
+        with a non-discriminatory selection (hired_without_discrimination false). The court sets the amount."""
+        if not 0 < monthly_gross_salary <= MAX_SALARY:
+            return f"Error: monthly_gross_salary must be between 0 and {MAX_SALARY:,}."
+        result = compute_compensation_frame(monthly_gross_salary, non_hiring, hired_without_discrimination)
+        args = {
+            "monthly_gross_salary": monthly_gross_salary,
+            "non_hiring": non_hiring,
+            "hired_without_discrimination": hired_without_discrimination,
+        }
+        ctx.steps.append({"tool": "calculate_compensation_frame", "args": args, **result})
         return json.dumps(result)
 
     @tool
@@ -200,4 +199,4 @@ def build_tools(ctx: ToolContext) -> list[BaseTool]:
         ctx.steps.append({"tool": "list_documents", "args": {}, "documents": rows})
         return json.dumps(rows) if rows else "The knowledge base is empty."
 
-    return [search_legal_documents, calculate_deadline, calculate_statutory_interest, list_documents]
+    return [search_legal_documents, calculate_deadline, calculate_compensation_frame, list_documents]

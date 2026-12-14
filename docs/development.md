@@ -20,13 +20,15 @@ Tests never call the network. `tests/conftest.py` provides:
 - `FakeEmbeddings`: deterministic bag-of-words hashing vectors, so texts that share words are similar;
 - `FakeToolModel`: LangChain's `FakeMessagesListChatModel` with a `bind_tools` override, replaying scripted
   `AIMessage`s (including tool calls);
-- `kb`: the real knowledge base from `knowledge/`, embedded with the fakes.
+- `kb`: the real knowledge base from `knowledge/` (101 documents), embedded with the fakes. It is
+  session-scoped, built once per test run, so tests must not modify it.
 
 | File | Covers |
 |---|---|
-| `test_retrieval.py` | chunking, metadata filters, language detection, RRF, hybrid/keyword search, query translation (and its failure), uploads, evaluation |
-| `test_chat.py` | each tool and its validation, the agent loop (tool use, unknown tool, tool error, step cap, prompt leak), safety checks, rate limiter |
-| `test_core.py` | prompt placeholders, LLM and embedding factories, missing key, usage tracking, pseudonymization, exports |
+| `test_retrieval.py` | the corpus matches jura_bot (101 documents, 343 pages), chunking, metadata filters, language detection, RRF, hybrid/keyword search, query translation (and its failure), uploads, the English and German question sets match, retrieval evaluation |
+| `test_evaluation.py` | judge prompt placeholders, parsing the judge's verdict (clamping, garbage), norm and key-fact string checks, summary, leaks and errors in a run, missing question file |
+| `test_chat.py` | each tool and its validation (AGG deadlines, compensation cap), the injection example being flagged, the agent loop (tool use, unknown tool, tool error, step cap, prompt leak), safety checks, rate limiter |
+| `test_core.py` | prompt placeholders, LLM and embedding factories, missing key, usage tracking, pseudonymization (including the case-note labels), exports |
 | `test_app.py` | `main.py` end to end with `AppTest`: missing key, a full chat round trip, a blocked injection, the Admin tab |
 
 Coverage of non-UI code is about 96 %.

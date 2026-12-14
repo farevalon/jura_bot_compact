@@ -1,0 +1,26 @@
+Case note ADB-2026-045 of the anti-discrimination advice centre Modellingen
+Company agreement sets basic pay by age group
+
+Person seeking advice: Leon Szkopek, Adalbert-Häring-Gasse 46, 02619 Modellingen
+Other party: Klotz GbR
+Fictitious training case; all people, companies and places are invented.
+
+Facts
+
+The company agreement on pay at Klotz GbR sets the basic monthly salary of clerical staff by age group: employees under 30 receive 2,900 euros, employees from 30 to 39 receive 3,200 euros and employees aged 40 and over receive 3,500 euros. Professional experience and length of service play no role.
+
+Mr Leon Szkopek, 27 years old, does the same work as his colleagues in the higher age groups. On 9 April 2026 he claimed in writing the difference to the highest pay group for the past months and for the future.
+<!-- page -->
+Legal assessment
+
+1. Pay is a working condition. The pay scale treats younger employees less favourably solely because of their age; this is direct discrimination. (§ 2 (1) no. 2 AGG; § 3 (1) AGG; § 7 (1) AGG)
+
+2. Rewarding professional experience may be a legitimate aim, but age alone is not a suitable and necessary means for it, because the scale pays a new employee aged 40 more than an experienced employee aged 35. No other legitimate aim is apparent. (§ 10 AGG)
+
+3. The age-based provision of the company agreement is invalid. As long as no non-discriminatory scale exists, equal treatment can only be restored by paying the disadvantaged employees according to the highest group. (§ 7 (2) AGG)
+
+4. The claim to higher pay is a claim to performance and not a claim under § 15. The limitation of compensation to intentional or grossly negligent application of collective agreements does not therefore affect it. (§ 15 (3) AGG)
+<!-- page -->
+Result
+
+The claim is well founded. Mr Szkopek is entitled to the basic salary of the highest age group, for the past within the applicable limitation and exclusion periods and for the future until a non-discriminatory scale is agreed.

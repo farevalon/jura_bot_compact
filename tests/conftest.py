@@ -52,9 +52,10 @@ def embeddings() -> FakeEmbeddings:
     return FakeEmbeddings()
 
 
-@pytest.fixture
-def kb(embeddings: FakeEmbeddings):
-    return build_knowledge_base(embeddings.embed_documents, folders=(KNOWLEDGE_DIR,))
+@pytest.fixture(scope="session")
+def kb():
+    """The shipped corpus (101 documents), built once per test run; tests must not modify it."""
+    return build_knowledge_base(FakeEmbeddings().embed_documents, folders=(KNOWLEDGE_DIR,))
 
 
 @pytest.fixture

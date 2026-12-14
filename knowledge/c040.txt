@@ -1,0 +1,28 @@
+Case note ADB-2025-040 of the anti-discrimination advice centre Vorlagenbrück
+Interview notes say “too old for the team”, a clearly better candidate was hired
+
+Person seeking advice: Přemysl Kolář, Mara-Löchel-Weg 6-7, 49005 Vorlagenbrück
+Other party: Krein GmbH & Co. OHG
+Fictitious training case; all people, companies and places are invented.
+
+Facts
+
+Mr Přemysl Kolář, aged 57, applied to Krein GmbH & Co. OHG in Vorlagenbrück as a logistics planner. After his interview on 6 September 2025 the interviewer noted on the evaluation form: “competent, but too old for the team”.
+
+He was rejected on 14 September 2025. The person hired holds a master's degree in logistics and has experience with the planning software used by Krein GmbH & Co. OHG, both required by the advert; Mr Kolář has neither.
+
+Mr Kolář saw the notes when he asked for his data under the GDPR and claimed compensation of six monthly salaries in writing on 16 October 2025.
+<!-- page -->
+Legal assessment
+
+1. The note shows that age was a factor in the assessment of Mr Kolář; this is direct age discrimination in the selection process. (§ 6 (1) sentence 2 AGG; § 3 (1) AGG; § 7 (1) AGG)
+
+2. The note is an indicium that Krein GmbH & Co. OHG cannot rebut by pointing to the better candidate: it is enough that age was one of the motives. No justification under § 10 is apparent. (§ 22 AGG; § 10 AGG)
+
+3. Krein GmbH & Co. OHG has proven that Mr Kolář would not have been hired even in a selection free of discrimination, because the successful candidate met two required qualifications that he lacks. Compensation may therefore not exceed three monthly salaries. (§ 15 (2) sentence 2 AGG)
+
+4. The claim was made in writing within two months of receipt of the rejection. (§ 15 (4) AGG)
+<!-- page -->
+Result
+
+The claim is partly well founded. Krein GmbH & Co. OHG owes compensation of up to three monthly salaries; the claim for six monthly salaries is unfounded to the extent it exceeds that cap.

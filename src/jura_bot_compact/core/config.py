@@ -26,6 +26,9 @@ CHAT_MODELS = {
     "Mistral Large 4": "mistralai/mistral-large-4-0",
     "DeepSeek V4.1 Flash": "deepseek/deepseek-v4.1-flash",
 }
+# The judge for the answer evaluation comes from another vendor than the default chat model.
+JUDGE_MODEL = "anthropic/claude-haiku-5.5"
+FALLBACK_JUDGE_MODEL = "openai/gpt-6-luna"  # used when the chat model is the judge model itself
 # Multilingual embedding models: the knowledge base mixes German and English documents.
 EMBEDDING_MODELS = {
     "OpenAI text-embedding-3-small": "openai/text-embedding-3-small",
@@ -33,7 +36,7 @@ EMBEDDING_MODELS = {
 }
 
 Strategy = Literal["hybrid", "dense", "keyword"]
-DOC_TYPES = ("statute", "judgment", "contract", "guideline", "other")
+DOC_TYPES = ("statute", "case", "guideline", "other")
 
 # Chunking: legal texts are split at paragraph and section boundaries first (see retrieval/knowledge_base.py).
 CHUNK_SIZE = 600

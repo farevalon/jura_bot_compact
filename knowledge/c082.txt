@@ -1,0 +1,33 @@
+Case note ADB-2026-082 of the anti-discrimination advice centre Beispielhausen
+Car rental company refuses drivers over 75
+
+Person seeking advice: Heinrich Peukert, Kühnertring 8866, 92669 Beispielhausen
+Other party: Kobelt KGaA
+Fictitious training case; all people, companies and places are invented.
+
+Facts
+
+On 26 August 2026 Mr Heinrich Peukert, 77 years old and holder of a driving licence for 55 years without any entries, wanted to rent a mid-size car at a branch of Kobelt KGaA in Beispielhausen. He was refused because the general terms of Kobelt KGaA exclude drivers over 75.
+
+Kobelt KGaA refers to its fleet insurer, which charges higher premiums for older drivers. It has not stated whether the insurer would cover drivers over 75 at all, or at what additional cost.
+
+On 25 September 2026 Mr Peukert claimed compensation in writing.
+<!-- page -->
+Legal assessment
+
+1. Car rental at a public counter on standard terms is a mass transaction. The age limit is a direct difference of treatment on grounds of age. (§ 19 (1) no. 1 AGG; § 3 (1) AGG)
+
+2. Avoiding damage can be an objective reason. A complete exclusion is only necessary if milder means, such as an age surcharge reflecting the actual insurance cost, are not available. (§ 20 (1) no. 1 AGG)
+
+3. Kobelt KGaA must prove the objective reason. The conditions of its fleet insurance and any statistics on accident risk by age are not known. (§ 22 AGG)
+
+4. The claim was made within two months. (§ 21 (5) AGG)
+<!-- page -->
+Result
+
+A final assessment is not possible on the known facts. Whether the age limit is justified depends on the insurance conditions and the risk data, which Kobelt KGaA has not yet presented.
+
+Open points to clarify before an assessment:
+- The conditions of the fleet insurance for drivers over 75.
+- Statistical data on the accident risk of rental drivers by age.
+- Whether Kobelt KGaA could have offered the car with a surcharge or other conditions instead.

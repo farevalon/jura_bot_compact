@@ -72,6 +72,20 @@ def test_pseudonymizer_masks_and_restores():
     assert p.pseudonymize("Was gilt für Wiegand?") == "Was gilt für [PERSON_2]?"
 
 
+def test_pseudonymizer_role_labels_in_cases():
+    p = Pseudonymizer()
+    text = "Person seeking advice: Sarah Röhrdanz\nOther party: Scheel GmbH\nKlägerin: Leyla Demirtas"
+    masked = p.pseudonymize(text)
+    assert not any(name in masked for name in ("Röhrdanz", "Scheel", "Demirtas"))
+    assert p.reidentify(masked) == text
+
+
+def test_pseudonymizer_keeps_dates_for_the_deadline_tool():
+    text = "Rejected on 2026-03-02, call me at +49 30 1234567 or 030 7654321."
+    masked = Pseudonymizer().pseudonymize(text)
+    assert "2026-03-02" in masked and "1234567" not in masked and "7654321" not in masked
+
+
 def test_pseudonymizer_leaves_legal_text_alone():
     text = "§ 4 Abs. 3 KlTierG: Der Vermieter hat innerhalb von vier Wochen zu entscheiden."
     assert Pseudonymizer().pseudonymize(text) == text
@@ -82,7 +96,7 @@ MESSAGES = [
     {
         "role": "assistant",
         "content": "Zwei Tiere <ok> & mehr [1].",
-        "sources": [{"number": 1, "source": "kleintierg.txt", "page": 2}],
+        "sources": [{"number": 1, "source": "agg.txt", "page": 2}],
         "steps": [{"tool": "search_legal_documents"}],
     },
 ]
@@ -91,6 +105,6 @@ MESSAGES = [
 def test_exports():
     assert json.loads(export.to_json(MESSAGES))[1]["sources"][0]["page"] == 2
     csv_text = export.to_csv(MESSAGES)
-    assert csv_text.splitlines()[0] == "role,content,sources,tools" and "kleintierg.txt p. 2" in csv_text
+    assert csv_text.splitlines()[0] == "role,content,sources,tools" and "agg.txt p. 2" in csv_text
     assert "## Assistant" in export.to_markdown(MESSAGES)
     assert export.to_pdf(MESSAGES).startswith(b"%PDF")

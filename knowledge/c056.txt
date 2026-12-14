@@ -1,0 +1,26 @@
+Case note ADB-2025-056 of the anti-discrimination advice centre Probstadt
+Employee claims compensation under § 15 AGG directly from a colleague
+
+Person seeking advice: Amedeu Tudor, Neureutherring 60-64, 23820 Probstadt
+Other party: Mr Leo Hamann
+Fictitious training case; all people, companies and places are invented.
+
+Facts
+
+Mr Amedeu Tudor and Mr Leo Hamann work as drivers for Heß AG & Co. KGaA. On 29 August 2025 Mr Hamann insulted Mr Tudor with ethnic slurs in front of other drivers.
+
+Heß AG & Co. KGaA gave Mr Hamann a written warning on 1 September 2025. On 28 September 2025 Mr Tudor claimed compensation under § 15 AGG from Mr Hamann personally in writing.
+<!-- page -->
+Legal assessment
+
+1. The slurs are harassment on grounds of ethnic origin. For Mr Hamann they are a breach of his duties under his employment contract. (§ 3 (3) AGG; § 7 (1) AGG; § 7 (3) AGG)
+
+2. Claims for damages and compensation under § 15 are directed only against the employer. A colleague is not an employer within the meaning of § 6 (2) and cannot be liable under § 15. (§ 15 (1) AGG; § 15 (2) AGG)
+
+3. Heß AG & Co. KGaA reacted at once with a warning; a claim against Heß AG & Co. KGaA is not the subject of this note. (§ 12 (3) AGG)
+
+4. Claims against Mr Hamann under general law, in particular in tort for the violation of personality rights, are not excluded by the AGG and should be checked separately. (§ 32 AGG)
+<!-- page -->
+Result
+
+The claim is not well founded. Mr Tudor has no claim under § 15 AGG against Mr Hamann; he may pursue claims under general tort law.

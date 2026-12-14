@@ -1,0 +1,33 @@
+Case note ADB-2026-097 of the anti-discrimination advice centre Annahmsdorf
+Driving school charges learners over 60 a higher basic fee
+
+Person seeking advice: Gioacchino Stoppani, Bohnbachring 45/68, 61637 Annahmsdorf
+Other party: Margraf e.V.
+Fictitious training case; all people, companies and places are invented.
+
+Facts
+
+Margraf e.V. runs a driving school in Annahmsdorf. Its price list shows a basic fee of EUR 400 for learners up to 60 and EUR 550 for learners over 60; the price per lesson is the same.
+
+On 12 July 2026 Mr Gioacchino Stoppani, 63, registered and paid the higher fee. Margraf e.V. says that older learners need more theory support and administrative effort; it has no records showing this.
+
+On 11 August 2026 Mr Stoppani demanded repayment of EUR 150 and compensation in writing.
+<!-- page -->
+Legal assessment
+
+1. Driving lessons on a published price list are a mass transaction. The higher basic fee is a direct difference of treatment on grounds of age. (§ 19 (1) no. 1 AGG; § 3 (1) AGG)
+
+2. An objective reason could exist if older learners actually receive more services under the basic fee. Additional practical lessons are already paid per lesson, so it is unclear what extra effort the higher basic fee covers. (§ 20 (1) AGG)
+
+3. Margraf e.V. must prove the objective reason. Without records of the effort for different age groups, this cannot yet be assessed. (§ 22 AGG)
+
+4. The claim was made within two months. (§ 21 (5) AGG)
+<!-- page -->
+Result
+
+A final assessment is not possible on the known facts. Whether the higher basic fee is permitted depends on whether Margraf e.V. can show that older learners actually receive more services for it.
+
+Open points to clarify before an assessment:
+- What services the basic fee includes and whether older learners receive more of them.
+- Records of Margraf e.V. on the theory and administrative effort per age group.
+- Whether Margraf e.V. could charge the extra effort individually instead of by age.

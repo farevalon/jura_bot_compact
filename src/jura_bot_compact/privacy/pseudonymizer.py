@@ -3,8 +3,8 @@ embedded or sent to a model, and restore the originals only for display.
 
 Detection is rule-based (no NER model, to keep the app small):
 - patterns: e-mail, IBAN, phone, German case number (Aktenzeichen), street address, postcode + city;
-- names: after a title (Herr, Frau, Mr, Ms, Dr), after a role label ("Tenant: ..."), or as a party in a
-  judgment ("der Hanna Wiegand, ...");
+- names: after a title (Herr, Frau, Mr, Ms, Dr), after a role label ("Claimant: ...", "Klägerin: ..."), or as
+  a party in a judgment ("der Hanna Wiegand, ...");
 - an always-list of names the user enters.
 Once found, a value is replaced everywhere (also in later documents and questions); a person's surname alone
 maps to the same token. Rule-based detection misses names in unusual positions: check before relying on it.
@@ -17,10 +17,15 @@ from collections import Counter
 from collections.abc import Iterable
 
 NAME = r"[A-ZÄÖÜ][a-zäöüß]+(?:[ -][A-ZÄÖÜ][a-zäöüß]+){1,2}"
+ROLES = (
+    r"Person seeking advice|Other party|"
+    r"Claimants?|Respondent|Applicant|Tenant|Landlord|Client|Kläger(?:in)?|Beklagter?|Bewerber(?:in)?"
+    r"|Absender(?:in)?|Mieter(?:in)?|Vermieter(?:in)?|Mandant(?:in)?"
+)
 PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("EMAIL", re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]+\b")),
     ("IBAN", re.compile(r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){3,7}(?: ?[A-Z0-9]{1,4})?\b")),
-    ("PHONE", re.compile(r"(?<!\w)\+?\d[\d /-]{7,}\d\b")),
+    ("PHONE", re.compile(r"(?<!\w)(?:\+\d|0)[\d /-]{7,}\d\b")),  # +49 ... or 0..., not dates
     ("CASE_NO", re.compile(r"\b\d{1,3} [A-Z][a-z]? \d{1,5}/\d{2}\b")),
     (
         "ADDRESS",
@@ -31,7 +36,7 @@ PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ),
     ("ADDRESS", re.compile(r"\b\d{5} [A-ZÄÖÜ][a-zäöüß]+\b")),
     ("PERSON", re.compile(rf"\b(?:Herrn?|Frau|Mr\.?|Mrs\.?|Ms\.?|Dr\.?) ({NAME})")),
-    ("PERSON", re.compile(rf"\b(?:Tenant|Landlord|Mieter(?:in)?|Vermieter(?:in)?|Client|Mandant(?:in)?): ({NAME})\b")),
+    ("PERSON", re.compile(rf"\b(?:{ROLES}): ({NAME})\b")),
     ("PERSON", re.compile(rf"\b(?:der|den|dem|des|die) ({NAME})(?=, )")),
 ]
 ORG_SUFFIX = re.compile(r"\b([A-Z][\w&]*(?: [A-Z][\w&]*){0,3} (?:GmbH|AG|KG|Ltd|LLC|Inc)\b\.?)")

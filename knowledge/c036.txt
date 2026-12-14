@@ -1,0 +1,26 @@
+Case note ADB-2025-036 of the anti-discrimination advice centre Probstadt
+Senior role requires at least ten years' professional experience
+
+Person seeking advice: Huy Đặng, Drewesstr. 6, 97416 Probstadt
+Other party: Hornich AG
+Fictitious training case; all people, companies and places are invented.
+
+Facts
+
+Hornich AG, an engineering firm in Probstadt, advertised on 11 April 2025 a post as senior structural engineer responsible for approving designs and supervising a team of eight. The advert required at least ten years' experience in structural design.
+
+Mr Huy Đặng, aged 29, has five years' experience and applied. He was rejected on 1 May 2025 because he did not meet the experience requirement.
+
+Mr Đặng claimed compensation in writing on 21 May 2025, arguing that the requirement excludes younger people.
+<!-- page -->
+Legal assessment
+
+1. A minimum period of experience is apparently neutral but tends to disadvantage younger applicants; it can be indirect discrimination because of age. (§ 3 (2) AGG)
+
+2. The Act expressly allows minimum requirements for professional experience for access to employment if they are objectively and appropriately justified. A senior post that involves approving structural designs and leading a team requires substantial experience; ten years is appropriate and necessary for this responsibility. (§ 10 no. 2 AGG; § 10 sentence 2 AGG)
+
+3. Apart from the requirement itself there are no indicia; the requirement is justified. (§ 22 AGG)
+<!-- page -->
+Result
+
+The claim is not well founded. Hornich AG does not owe compensation, because the experience requirement is justified for this senior post.

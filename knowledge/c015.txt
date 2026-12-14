@@ -1,0 +1,28 @@
+Case note ADB-2026-015 of the anti-discrimination advice centre Modellingen
+Question about religion in the interview, employer proves a better-qualified candidate
+
+Person seeking advice: Barsen Gülen, Marjan-Bauer-Ring 6, 81808 Modellingen
+Other party: Faust KG
+Fictitious training case; all people, companies and places are invented.
+
+Facts
+
+Mr Barsen Gülen applied to Faust KG in Modellingen as a project engineer. In the interview on 8 June 2026 the head of department asked him which religion he practised and whether he prayed during working hours.
+
+On 17 June 2026 he was rejected. Mr Gülen claimed compensation in writing on 8 July 2026.
+
+Faust KG submits the written selection criteria fixed before the interviews (degree, years of experience with a specific design software, project-management certificate) and the scoring sheets of all candidates. The successful candidate met all criteria; Mr Gülen lacked the required software experience and the certificate, which his own CV confirms.
+<!-- page -->
+Legal assessment
+
+1. Mr Gülen is protected as an applicant. (§ 6 (1) sentence 2 AGG; § 2 (1) no. 1 AGG)
+
+2. A question about religion that is unrelated to the job is an indicium that religion played a role in the decision. The burden of proof therefore shifts to Faust KG. (§ 7 (1) AGG; § 3 (1) AGG; § 22 AGG)
+
+3. Faust KG has rebutted the presumption: the criteria were fixed in writing before the interviews, are job-related, were applied to all candidates and Mr Gülen objectively did not meet two of them. Religion played no part in the decision. (§ 22 AGG)
+
+4. Independently of the claim, the question was inappropriate; Faust KG should train its interviewers. (§ 12 (1) AGG)
+<!-- page -->
+Result
+
+The claim is not well founded. Faust KG does not owe compensation, because it proved that the rejection was based only on objective, previously fixed criteria.

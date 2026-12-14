@@ -10,7 +10,7 @@ import streamlit as st
 TOOL_LABELS = {
     "search_legal_documents": ":material/search: Searched the documents",
     "calculate_deadline": ":material/event: Calculated a deadline",
-    "calculate_statutory_interest": ":material/euro: Calculated default interest",
+    "calculate_compensation_frame": ":material/euro: Calculated the compensation frame",
     "list_documents": ":material/folder_open: Listed the documents",
 }
 
@@ -34,13 +34,14 @@ def render_step(step: dict[str, Any], key: str) -> None:
         cols[2].metric("Calendar days", step["calendar_days"])
         if step["moved_from_weekend"]:
             st.caption(f"The nominal end {step['nominal_end']} is on a weekend, so the deadline moves (§ 193 BGB).")
-    elif tool == "calculate_statutory_interest":
-        cols = st.columns(3)
-        cols[0].metric("Interest", f"{step['interest']:,.2f}")
-        cols[1].metric("Rate p.a.", f"{step['annual_rate_percent']:.2f} %")
-        cols[2].metric("Days", step["days"])
-        data = pd.DataFrame({"part": ["Principal", "Interest"], "amount": [step["principal"], step["interest"]]})
-        st.bar_chart(data, x="part", y="amount", height=220, alt="Principal compared with the interest owed")
+    elif tool == "calculate_compensation_frame":
+        cap = step["statutory_cap"]
+        cols = st.columns(2)
+        cols[0].metric("Monthly salary", f"{step['monthly_salary']:,.2f}")
+        cols[1].metric("Statutory cap", f"{cap:,.2f}" if cap else "none")
+        st.caption(f"{step['note']} ({step['legal_basis']})")
+        data = pd.DataFrame({"frame": list(step["orientation"]), "amount": list(step["orientation"].values())})
+        st.bar_chart(data, x="frame", y="amount", height=220, alt="Compensation for one, two and three salaries")
     elif tool == "list_documents":
         st.dataframe(pd.DataFrame(step["documents"]), hide_index=True, key=f"docs_{key}")
 

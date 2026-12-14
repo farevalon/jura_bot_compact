@@ -1,0 +1,28 @@
+Case note ADB-2025-034 of the anti-discrimination advice centre Exempelfeld
+Compensation claimed by e-mail within two months, employer disputes written form
+
+Person seeking advice: Yalazabay Çorlu, Bolzmannstraße 2647, 12294 Exempelfeld
+Other party: Herrmann GbR
+Fictitious training case; all people, companies and places are invented.
+
+Facts
+
+Mr Yalazabay Çorlu applied to Herrmann GbR in Exempelfeld as an IT support technician. On 27 January 2025 he received a rejection e-mail stating that the team “prefers to work with colleagues of German origin”.
+
+On 13 March 2025 he sent an e-mail to the HR department of Herrmann GbR, describing the rejection and claiming compensation of two monthly salaries. The e-mail was received the same day.
+
+Herrmann GbR argues that the claim was not made “in writing” because the e-mail bore no handwritten signature.
+<!-- page -->
+Legal assessment
+
+1. The reason given in the rejection openly refers to ethnic origin; this is direct discrimination against an applicant. (§ 6 (1) sentence 2 AGG; § 3 (1) AGG; § 7 (1) AGG)
+
+2. The wording of the rejection is a clear indicium; Herrmann GbR has not rebutted it. (§ 22 AGG)
+
+3. The claim must be made in writing within two months of receipt of the rejection. The purpose of the requirement is to inform the employer clearly of the claim; text form (§ 126b BGB), for example an e-mail, is sufficient, and a handwritten signature is not needed. The e-mail of 13 March 2025 was received within two months. (§ 15 (4) AGG)
+
+4. Appropriate compensation is due. For a lawsuit, the separate three-month deadline of § 61b ArbGG must now be observed. (§ 15 (2) AGG)
+<!-- page -->
+Result
+
+The claim is well founded. Herrmann GbR owes Mr Çorlu appropriate compensation; if it does not pay, he must sue within three months of the written claim (§ 61b ArbGG).
