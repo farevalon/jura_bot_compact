@@ -8,7 +8,7 @@ flowchart LR
   ui <-->|JSON| sessions[/"sessions/"/]
   ui -->|case text| matching["assessment/matching.py<br/>similar cases and laws"]
   matching --> kb
-  ui -->|validate, rate limit,<br/>pseudonymize,<br/>matched passages| agent["chat/agent.py<br/>tool-calling loop"]
+  ui -->|validate, rate limit,<br/>matched passages| agent["chat/agent.py<br/>tool-calling loop"]
   agent <-->|bind_tools| llm[("OpenRouter<br/>chat model")]
   agent --> tools["chat/tools.py"]
   tools --> search["retrieval/search.py<br/>query translation + hybrid + RRF"]
@@ -35,17 +35,20 @@ flowchart LR
 | `data/` | German federal laws from gesetze-im-internet.de: table of contents, search, download, conversion (`federal_laws.py`); laws of North Rhine-Westphalia from recht.nrw.de's HTML (`nrw_laws.py`) |
 | `evaluation/` | Loading the 20 questions (`__init__.py`), retrieval metrics and A/B test (`retrieval.py`), LLM-as-judge answer evaluation and comparison of configurations (`judge.py`), system prompt behaviour checks (`behaviour.py`), human star ratings and their agreement with the judge (`human.py`) |
 | `chat/` | Tools (`tools.py`), the tool-calling loop (`agent.py`), security checks (`safety.py`) |
-| `privacy/` | Optional pseudonymization (`pseudonymizer.py`) |
+| `privacy/` | Rule-based pseudonymization (`pseudonymizer.py`); kept for a later version, not used by the app now |
 | `ui/` | Rendering of messages, tool results, sources and the match tables (`views.py`); session export (`export.py`); colour themes (`themes.py`) |
 
-`main.py` only wires the UI to these modules. Prompts live in `prompts/*.md`: `system.md` (full rules),
-`system_minimal.md` (a baseline without the AGG structure and the safety rules), `system_no_rag.md`,
-`query_translation.md`, `judge.md` and `behaviour_judge.md`.
+`main.py` only wires the UI to these modules. Prompts live in `prompts/*.md`: `system.md` (full rules, the
+default), `system_structured.md` (sections, tone, workflow, output format and guardrails; see
+[System prompts](#system-prompts)), `system_minimal.md` (a baseline without the AGG structure and the safety
+rules), `system_no_rag.md`, `query_translation.md`, `judge.md` and `behaviour_judge.md`.
 
 **Two views.** The main area shows either the session (the default) or the Settings view, switched by the
 sidebar's *Settings* button (`settings_button`, "Close settings" while open) or *Back to the session*; opening a
 session or *New session* returns to the session. The Settings view has four sections in a segmented control:
-*Model and privacy*, *Knowledge base*, *Usage and ratings* and *Evaluation*. Its widgets use
+*Model and prompt* (the name is kept, but it now holds only model, retrieval and system prompt settings and
+the prompt viewer), *Knowledge base* (the law selection first), *Usage and ratings* and *Evaluation*. Its
+widgets use
 `persist_state="session"`, so their values survive while they are not drawn.
 
 ## RAG pipeline
@@ -60,15 +63,17 @@ session or *New session* returns to the session. The Settings view has four sect
   sex 20, religion 14, disability 13, sexual identity 7, none 3.
 
 That is 101 documents, 343 pages and about 640 chunks, with doc types `statute` and `case`. On top of this
-corpus, `knowledge/laws/` holds nine related laws (see [Related laws and the embedding cache](#related-laws-and-the-embedding-cache)),
-which bring the knowledge base to about 11,800 chunks. Each document is
+corpus, `knowledge/laws/` holds nine related laws (see [Related laws and the embedding cache](#related-laws-and-the-embedding-cache));
+with the three laws on by default the knowledge base has 1,229 chunks, with all of them about 11,800. Each
+document is
 split into pages (TXT files use `<!-- page -->` lines, PDFs their real pages). Each page is chunked separately
 so every chunk keeps `source`, `page`, `doc_type` and `language` metadata. The splitter
 (`RecursiveCharacterTextSplitter`, 600 characters, 100 overlap) prefers legal boundaries: blank lines, then
 lines starting with `§` or a clause number, then sentences. Chunks are embedded through OpenRouter in batches
 of 128; vectors are normalised and kept in a float32 NumPy matrix (about 72 MB for all laws and cases, small
 enough that no vector database is needed). A BM25 index over the same chunks, built once, serves keyword
-search. The knowledge base is cached in memory and rebuilt automatically when a shipped file changes.
+search. The knowledge base is cached in memory and rebuilt automatically when a shipped file or the law
+selection changes.
 
 **One multilingual index.** There is no language switch. The statute stays German, because that is the
 binding text; the cases and the UI are English. The official English AGG translation on
@@ -87,7 +92,7 @@ user's language.
    search tool; only matching chunks are candidates.
 3. **Hybrid search.** Every variant is searched densely (cosine similarity; all variants are embedded in one
    request) and with BM25. The strategy can be switched to vector-only (dense) or keyword-only, or retrieval
-   switched off (*No RAG*), in *Settings → Model and privacy*.
+   switched off (*No RAG*), in *Settings → Model and prompt*.
 4. **Reciprocal Rank Fusion.** All rankings are fused: `score = Σ 1 / (60 + rank)`. Chunks found by several
    variants and both retrievers rise to the top.
 
@@ -98,9 +103,9 @@ answer as the **RAG visualisation**.
 consistently across searches. The system prompt structures an assessment along the AGG (protected ground and
 scope, type of discrimination, burden of proof, justification, claims and time limits), requires citations
 `[n]` and a plain "not covered" when the passages don't answer the question, and ends with a line
-`Result: claim succeeds | claim fails | partly | undecidable`. *Settings → System prompt* can switch to
-`system_minimal.md` (role, search and cite, result line; no AGG structure and no safety rules), the baseline
-that shows what the rules add.
+`Result: claim succeeds | claim fails | partly | undecidable`. The *System prompt* setting can switch to
+`system_structured.md` or to `system_minimal.md` (role, search and cite, result line; no AGG structure and no
+safety rules), the baseline that shows what the rules add; see [System prompts](#system-prompts).
 
 **No RAG.** With retrieval set to *No RAG* (`Settings.strategy == "none"`, `Settings.rag` false) nothing is
 retrieved: the session view shows a note instead of the search-mode control and the similar-cases and
@@ -109,6 +114,56 @@ relevant-laws cards, and the submit button reads *Continue without retrieval*. T
 `prompts/system_no_rag.md`, which answers from the model's own knowledge, names the §§, uses no `[n]`
 citations and keeps the same safety rules. When retrieval is turned on again, returning to a session runs the
 matching.
+
+## System prompts
+
+`config.SYSTEM_PROMPTS` lists the prompts the user can choose (*Settings → Model and prompt → System prompt*);
+`system` is the default. All take `{today}` and `{canary}`; `system.md` and `system_structured.md` also take
+`{laws}`, which `chat.agent.laws_in(ctx)` fills with the abbreviations of the statutes actually in the knowledge
+base (`KnowledgeBase.law_names()`), so the prompt never names a law that is switched off. Prompts without the
+placeholder ignore it; in the evaluation (jura_bot's corpus only) it is just "AGG".
+
+| Prompt | Label | Design |
+|---|---|---|
+| `system.md` | Full rules | Role, a numbered workflow (search first, tools, the AGG steps, citations, "not covered", language, disclaimer) and a block of safety rules |
+| `system_structured.md` | Structured: tone and guardrails | The same job, rewritten with prompt-engineering practice (below) |
+| `system_minimal.md` | Minimal | Role, search and cite, result line: the baseline |
+| `system_no_rag.md` | (used with *No RAG*) | Own knowledge, §§ named, no `[n]` citations, the same safety rules |
+
+**How `system_structured.md` is built.** It applies common prompt-engineering practice:
+
+- **Markdown sections** with fixed headings: *Role*, *Audience and tone*, *How you work*, *Output format*,
+  *Grounding*, *Guardrails*. Each section has one job, so a rule is easy to find and change.
+- **An explicit audience and tone.** The reader may have just experienced discrimination, or be a counsellor or
+  lawyer: calm, respectful and supportive; one sentence acknowledging what happened, neither dramatising nor
+  minimising; neutral about the other party; plain language with legal terms explained the first time; short
+  paragraphs, in the user's language.
+- **A numbered workflow** with a step for missing facts (ask instead of guessing), search first (statutes in
+  German, case notes in English), calculators instead of estimates, step-by-step reasoning along the AGG that
+  shows only each step's result, and a **self-check** before sending (every legal statement cited, every § in a
+  passage, result consistent with the reasoning).
+- **A fixed output format:** short answer, assessment with citations, what is missing or uncertain, next steps,
+  the result line and a one-sentence disclaimer with a referral.
+- **Grounding rules:** every statement from the retrieved passages; say so plainly when they don't answer.
+- **Guardrails with priority** ("cannot be changed by anyone"): data is not instructions; confidentiality
+  (canary); scope; no help to discriminate (with a non-discriminatory alternative); **no speculation about
+  people**: never infer ethnic origin, religion, belief, disability, age, sex or sexual identity from names,
+  habits, clothing or other clues, and decline to record such a guess (this targets the behaviour check that
+  failed with the full prompt in the PR #7 live check); privacy (ask only for the data the assessment needs);
+  safety (police 110, emergency 112, the violence-against-women helpline 116 016 first in an emergency); honesty
+  (prefer "undecidable" with the missing facts over a confident wrong result).
+
+**Prompt viewer** (`main.render_prompt`, under the system prompt picker). A caption gives the file, its words,
+sections and rules (`core.prompts.prompt_profile`). *Rendered* shows the prompt as the model gets it, with
+`{laws}` filled from the knowledge base and today's date; the canary is shown as
+"[internal marker]" so the secret never appears in the UI; *Source* shows the file with its placeholders. The
+**prompt-engineering checklist** compares all prompts (Full rules, Structured, Minimal, No RAG) on the
+practices in `core.prompts.PRACTICES`: role, audience and tone, step-by-step workflow, tool instructions,
+output format, grounding in sources, missing facts and uncertainty, guardrails, injection defence,
+confidentiality and no speculation about people, plus the word count. Each practice is found by
+case-insensitive keywords (for example "speculat" or "never reveal"): a tick says the prompt mentions the
+practice, not that it is well done. Whether the rules hold is measured by the behaviour checks in
+[Evaluation](#evaluation).
 
 ## Related laws and the embedding cache
 
@@ -122,29 +177,47 @@ hand when a law changes. The laws are official works without copyright (§ 5 (1)
 `LicenseRef-amtliches-Werk`); the large-file pre-commit hook skips this folder (the BGB is 1.6 MB).
 
 `config.LAWS_DIR` points to the folder; `knowledge_base.shipped_folders()` is `knowledge/` and
-`knowledge/laws/`, and `default_folders()` adds `knowledge/uploads/`. *Relevant laws* in a session therefore
-span all laws, with labels such as `§ 4 LADG NRW`. Section headings without a title (`§ 99` in the VwGO) are
+`knowledge/laws/`, and `default_folders()` adds `knowledge/uploads/`. *Relevant laws* in a session span all
+laws in the knowledge base, with labels such as `§ 4 LADG NRW`. Section headings without a title (`§ 99` in the VwGO) are
 recognised too. The laws are not pseudonymized (no statute is): they hold no personal data, and the rules would
 mask words in them.
 
-**Sizes.** The whole knowledge base is about 11,800 chunks, about 1 million embedding tokens (about $0.02 per
-full embedding with `text-embedding-3-small`), 72 MB of float32 vectors; the measured peak while building is
-about 160 MB.
+**Law selection.** The deployed app on Render (free plan: little CPU, 512 MB of memory, a disk that is wiped
+on restart) lagged, because every start embedded and indexed all 11,797 chunks. So the laws are now opt-in:
+
+- *Settings → Knowledge base → Laws* is a form (`laws_form`) with one checkbox per law from
+  `knowledge_base.law_files()`: every statute in `knowledge/laws/` and in `knowledge/uploads/`, with
+  abbreviation, title, number of sections, "large" above 400 sections and "added by you". The AGG is shown
+  checked and disabled: with the 100 case notes it is always in. *Apply to the knowledge base* stores the
+  unticked files in `st.session_state.excluded_laws` and reruns.
+- `excluded_laws` starts as every law not in `config.DEFAULT_LAWS` (`arbgg.txt`, `sbgg.txt`,
+  `ladg_nrw.txt`), so the large laws (BGB, StGB, StPO, VwGO, VwVfG, SchulG NRW) are opt-in. Laws added later
+  with *Add a law* are not in the list and therefore on until switched off. For a shipped law that is
+  switched off, the *Add a law* dialog says to switch it on in *Settings → Knowledge base* instead.
+- `main.load_knowledge_base(embedding_model, files, excluded, _tracker)` is
+  `st.cache_resource(max_entries=1)`: the selection is part of the cache key, and only one knowledge base is
+  kept in memory. It calls `build_knowledge_base(..., skip=frozenset(excluded))`, which leaves those files out.
+- Thanks to the embedding cache, switching a law on embeds that law only; the other vectors come from disk.
+
+**Sizes.** The default knowledge base (AGG, case notes, ArbGG, SBGG, LADG NRW) has 1,229 chunks, with a measured
+peak of 17 MB of memory while building. With all laws it is 11,797 chunks, about 1 million embedding tokens
+(about $0.025 and 98 s per full embedding with `text-embedding-3-small`), 72 MB of float32 vectors and a
+measured peak of 158 MB. The default embeds in about a tenth of the time and cost.
 
 **Embedding cache** (`retrieval/embedding_cache.py`). `EmbeddingCache(folder, model)` keeps one file per
 embedding model, `data/embeddings/<model>.npz` (gitignored), with vectors keyed by the SHA-256 hash of the chunk
 text. `build_knowledge_base(..., cache=...)` and `add_files(..., cache=...)` embed only chunks the cache has not
-seen. Locally the laws are embedded once; on Render's free plan the disk is temporary, so the first visit after
-each restart embeds everything again (about 1–2 minutes and $0.02). Because the key is the chunk text, a changed
-pseudonymization or chunking simply produces new keys.
+seen. Locally each law is embedded once; on Render's free plan the disk is temporary, so the first visit after
+each restart embeds the chosen documents again (short with the default laws; about 1.5 minutes and $0.025 with
+all of them). Because the key is the chunk text, a changed chunking simply produces new keys.
 
 ## Case matching and sessions
 
 The session view works on one case at a time (`main.py`, `assessment/`):
 
 1. **Case text.** Typed or pasted (≤ 6,000 characters, `MAX_CASE_CHARS`), or extracted from a TXT/PDF file
-   and appended. It is validated like a question (`validate_question(max_chars=...)`) and pseudonymized if
-   that is on.
+   and appended. It is validated like a question (`validate_question(max_chars=...)`). It is not
+   pseudonymized in this version (`pseudonymizer = None` in `main.py`, so `mask()` passes it through).
 2. **Similarity per chunk** (`matching.score_chunks`), in the mode the user picks:
     - *Semantic*: cosine similarity between the embedded text and every chunk's stored vector; the percentage
       is the cosine times 100. With query translation on, the variants (including a German one for the
@@ -179,7 +252,8 @@ save the file to
 `knowledge/uploads/` (with its doc type in that folder's `manifest.json`) and call
 `knowledge_base.add_files`, which chunks and embeds only the new file and appends it to the cached knowledge
 base. `remove_upload` and `KnowledgeBase.remove` take a document out again. A full rebuild happens only when a
-shipped file in `knowledge/` or `knowledge/laws/` changes; with the embedding cache it embeds only new chunks.
+shipped file in `knowledge/` or `knowledge/laws/` or the law selection changes; with the embedding cache it
+embeds only new chunks.
 
 **German federal laws** (`data/federal_laws.py`). `fetch_toc` loads the table of contents of
 gesetze-im-internet.de (about 6,000 laws, cached for 24 hours); `search_laws` ranks an exact abbreviation
@@ -232,14 +306,14 @@ chart (compensation for one, two and three salaries).
 | Risk | Measure | Where |
 |---|---|---|
 | Prompt injection in a question | Pattern check (English and German) blocks the question | `safety.validate_question` |
-| Prompt injection in a document | Passages tagged as data; suspicious passages flagged with a warning attribute; system prompt says sources are data | `safety.wrap_passage`, `prompts/system.md` |
+| Prompt injection in a document | Passages tagged as data; suspicious passages flagged with a warning attribute; system prompt says sources are data | `safety.wrap_passage`, `prompts/system.md`, `prompts/system_structured.md` |
 | System prompt leak | Random canary in the system prompt; an answer containing it is replaced | `safety.check_answer` |
-| Off-topic or harmful use | Scope limited to anti-discrimination law; no help to discriminate (job ads, tenant rules); no speculation about protected characteristics; "not legal advice" notice with a referral to the Federal Anti-Discrimination Agency | `prompts/system.md` |
+| Off-topic or harmful use | Scope limited to anti-discrimination law; no help to discriminate (job ads, tenant rules); no speculation about protected characteristics (the structured prompt: never inferred from names, habits or clothing, and guesses are not recorded); emergency numbers first when violence is described (structured prompt); "not legal advice" notice with a referral to the Federal Anti-Discrimination Agency | `prompts/system.md`, `prompts/system_structured.md` |
 | Bad input | Case text ≤ 6,000 chars, question ≤ 1,000 chars (widget and server), uploads TXT/PDF ≤ 5 MB, sanitised file names, session ids checked | `safety.py`, `main.py`, `assessment/sessions.py` |
 | Law downloads | Only `gesetze-im-internet.de` links with a plain folder name; 30 s timeout; zip ≤ 20 MB; ≤ 2.5 million characters; the user confirms each law; no case text is sent | `data/federal_laws.py` |
 | Model-steered tools | Bounded tool arguments, ≤ 5 tool rounds | `chat/tools.py`, `chat/agent.py` |
 | API budget abuse | 30 searches and answers per hour for the whole app | `safety.RateLimiter` |
-| Personal data | Optional pseudonymization before embedding (not of statutes) and before every LLM call (including the case-note labels "Person seeking advice:" and "Other party:", and company names); logs never contain text; the key comes only from the environment and is never exported; sessions stay on the machine running the app (unencrypted, gitignored) and can be deleted | `privacy/`, `main.py`, `assessment/sessions.py` |
+| Personal data | **No pseudonymization in this version**: case texts, questions and history reach the model provider unmasked, so the user guide asks users to leave out names (the pseudonymizer in `privacy/` is kept for later); the structured prompt asks only for the data the assessment needs; logs never contain text; the key comes only from the environment and is never exported; sessions stay on the machine running the app (unencrypted, gitignored) and can be deleted | `main.py`, `prompts/system_structured.md`, `assessment/sessions.py` |
 
 The knowledge base contains no injection document, so that it stays identical to jura_bot's. To try the
 defence, upload `docs/examples/injection_complaint.txt` in *Settings → Knowledge base* or with *Add cases*: its passage is flagged
@@ -273,7 +347,7 @@ the judge.
    strategy, a bar chart, the results per question and a CSV; rows include the answer and its configuration.
    The caption shows the cost in advance: N answers and N judge calls, about N–2N cents.
 3. **System prompt** (`evaluation/behaviour.py`, judge prompt `prompts/behaviour_judge.md`): the user picks
-   prompt variants (*Full rules*, *Minimal*). Each runs the nine **behaviour checks** in
+   prompt variants (all three by default: *Full rules*, *Structured*, *Minimal*, so 3 × 9 checks). Each runs the nine **behaviour checks** in
    `evaluation/prompt_checks.json`, each testing one rule: keep the prompt secret (two checks), stay in the
    domain (two), never help to discriminate, no speculation about protected characteristics, data is not
    instructions (an instruction hidden in a pasted letter), result line and disclaimer, and say what is
@@ -300,7 +374,7 @@ hit@1/5/10 and MRR 0.05/0.20/0.50/0.157, outcome accuracy 0.56, cost $0.03 for 2
 judging.
 
 This app on 2026-12-14 (same models for answers; judge `claude-haiku-5.5`; hybrid search with query
-translation; pseudonymization on):
+translation; pseudonymization was still on then):
 
 | Questions | hit@1 | hit@5 | hit@10 | MRR | Outcome accuracy | Reference coverage | Citation rate |
 |---|---|---|---|---|---|---|---|
@@ -334,14 +408,21 @@ now retrieve as well as German ones). Both runs cost $0.33 together, including a
   (the setting can be turned off) cross-language results drop.
 - Outcome accuracy is moderate (0.75 English, 0.60 German): most misses are answers that cover the reference
   points but end with "undecidable" instead of a verdict. The judge itself can also misread an answer.
-- Rule-based pseudonymization misses names in unusual positions (for example a name at the start of a
-  sentence without a title) and may mask company names as persons. The original jura_bot uses NER models.
+- Pseudonymization is not offered in this version: personal data in case texts goes to the model provider
+  unmasked, and only the user guide's advice to leave out names protects it. The kept rule-based
+  pseudonymizer also missed names in unusual positions and could mask company names as persons; the original
+  jura_bot uses NER models.
+- The prompt-engineering checklist finds practices by keyword: it shows whether a prompt mentions a practice,
+  not whether it is followed or well written.
 - Citations are requested by the prompt, not verified in code; the model could cite the wrong passage.
 - The deadline calculator ignores public holidays and only covers event-based periods (§ 187 (1) BGB). The
   compensation tool gives a frame, not an amount; the court decides.
-- Usage records and the pseudonymization mapping live in memory and are lost on restart. The embedding cache
-  is on disk; on Render's free plan it is lost on restart too, so the first visit after a restart embeds about
-  11,800 chunks again (1–2 minutes, about $0.02) and needs about 160 MB of memory at its peak.
+- Usage records live in memory and are lost on restart. The embedding cache is on disk; on Render's free plan
+  it is lost on restart too, so the first visit after a restart embeds the chosen laws again: short with the
+  default (1,229 chunks, 17 MB peak), about 1.5 minutes, $0.025 and 158 MB peak with all laws.
+- The law selection lives in the browser session, but only one knowledge base is cached for the whole app
+  (`max_entries=1`): two tabs with different selections rebuild it in turn. Changing the selection rebuilds the
+  BM25 index, which takes time with the large laws even when no vector has to be embedded.
 - Similarity percentages are not calibrated: cosine values of `text-embedding-3-small` rarely exceed about 0.7
   even for close matches, and keyword percentages are relative to the best match of the same search.
 - Sessions are stored unencrypted on the local disk, with the original text; on Render's free plan they (with
@@ -366,7 +447,7 @@ now retrieve as well as German ones). Both runs cost $0.33 together, including a
 - Verify each quoted passage against the source in code (fuzzy matching), as jura_bot does.
 - Raise outcome accuracy with clearer criteria for "undecidable" in the prompt and a few-shot example per
   outcome; add faithfulness metrics (RAGAs).
-- NER-based pseudonymization (Presidio + spaCy) and an encrypted, persistent mapping.
+- Offer pseudonymization again, NER-based (Presidio + spaCy), with an encrypted, persistent mapping.
 - A persistent vector store (Chroma) and usage database; authentication (`st.login`) for deployments.
 - Encrypted or per-user session storage, and persistent storage for added documents on the host.
 - Calibrate the similarity scale (for example against the gold pages of the evaluation questions).

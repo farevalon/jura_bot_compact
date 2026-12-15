@@ -1,5 +1,6 @@
 """End-to-end tests of main.py with AppTest; the LLM and embeddings are replaced by fakes."""
 
+import json
 import shutil
 from pathlib import Path
 
@@ -131,7 +132,7 @@ def test_settings_render_knowledge_base(monkeypatch):
     tables = [df.value for df in at.dataframe]
     assert any("agg.txt" in set(t.get("document", [])) for t in tables)
     at.segmented_control(key="settings_section").set_value("model").run()
-    at.toggle[1].set_value(False).run()  # pseudonymization off
+    assert not any("Pseudonymize" in t.label for t in at.toggle)  # not offered in this version
     assert not at.exception
     at.button(key="back_button").click().run()
     assert at.session_state["view"] == "session"
@@ -216,3 +217,37 @@ def test_evaluations_run_on_the_jura_bot_corpus(monkeypatch, tmp_path):
     checks = at.session_state["behaviour_rows"]
     assert len(checks) == 9 and {r["config"] for r in checks} == {"Minimal"}
     assert all(r["passed"] for r in checks)
+
+
+def test_laws_can_be_switched_on_and_off(monkeypatch, tmp_path):
+    laws = tmp_path / "laws"
+    laws.mkdir()
+    for name in ("sbgg.txt", "ladg_nrw.txt"):
+        shutil.copy(config.LAWS_DIR / name, laws / name)  # the real folder: kbm.LAWS_DIR points to tmp_path
+    (laws / "bgb.txt").write_text("Bürgerliches Gesetzbuch (BGB)\n<!-- page -->\n§ 1 Beginn\n\nText.", "utf-8")
+    documents = [{"file": n, "type": "statute", "language": "de"} for n in ("sbgg.txt", "ladg_nrw.txt", "bgb.txt")]
+    (laws / "manifest.json").write_text(json.dumps({"documents": documents}), encoding="utf-8")
+    fakes(monkeypatch, [AIMessage("unused")])
+    at = open_settings(AppTest.from_file(MAIN, default_timeout=30).run(), "knowledge")
+    assert at.session_state["excluded_laws"] == ["bgb.txt"]  # large laws are opt-in
+    boxes = {c.label.split(" · ")[0]: c for c in at.checkbox}
+    assert boxes["AGG"].value and boxes["AGG"].disabled and boxes["SBGG"].value and not boxes["BGB"].value
+    boxes["SBGG"].uncheck()
+    boxes["BGB"].check()
+    button(at, "Apply to the knowledge base").click().run()
+    assert not at.exception
+    assert at.session_state["excluded_laws"] == ["sbgg.txt"]
+    tables = [t.value for t in at.dataframe if "document" in t.value]
+    documents = set(tables[0]["document"])
+    assert {"bgb.txt", "ladg_nrw.txt", "agg.txt"} <= documents and "sbgg.txt" not in documents
+
+
+def test_prompt_viewer_shows_each_prompt(monkeypatch):
+    fakes(monkeypatch, [AIMessage("unused")])
+    at = open_settings(AppTest.from_file(MAIN, default_timeout=30).run(), "model")
+    at.selectbox(key="system_prompt").set_value("system_structured").run()
+    assert any("## Audience and tone" in m.value or "Audience and tone" in m.value for m in at.markdown)
+    assert not any("{canary}" in m.value for m in at.markdown)
+    at.segmented_control(key="prompt_view").set_value("source").run()
+    assert any("{canary}" in c.value for c in at.code)
+    assert not at.exception

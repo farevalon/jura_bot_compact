@@ -12,6 +12,7 @@ from __future__ import annotations
 import logging
 import uuid
 from dataclasses import replace
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -25,8 +26,17 @@ from jura_bot_compact.chat.agent import AgentResult, run_agent
 from jura_bot_compact.chat.safety import RateLimiter, validate_question, validate_upload
 from jura_bot_compact.chat.tools import ToolContext
 from jura_bot_compact.core import config
-from jura_bot_compact.core.config import CHAT_MODELS, DOC_TYPES, EMBEDDING_MODELS, STRATEGIES, SYSTEM_PROMPTS, Settings
+from jura_bot_compact.core.config import (
+    CHAT_MODELS,
+    DEFAULT_LAWS,
+    DOC_TYPES,
+    EMBEDDING_MODELS,
+    STRATEGIES,
+    SYSTEM_PROMPTS,
+    Settings,
+)
 from jura_bot_compact.core.llm import get_chat_model, get_embeddings
+from jura_bot_compact.core.prompts import load_prompt, prompt_profile
 from jura_bot_compact.core.usage import UsageTracker
 from jura_bot_compact.data import federal_laws
 from jura_bot_compact.evaluation import behaviour, human, judge, load_questions
@@ -59,10 +69,11 @@ EXAMPLES = {
 }
 HELP = """
 **What it does.** Describe a discrimination case: type or paste it, or drop a TXT or PDF file. Jura Bot compares
-it with the case notes and the laws in its knowledge base (the German General Act on Equal Treatment, AGG, related
-laws such as the BGB, ArbGG, SBGG and the NRW anti-discrimination act LADG NRW, and 100 fictitious case notes of an
-anti-discrimination advice centre) and lists the most similar ones with their similarity. Then the language model
-assesses your case from these sources and cites them as [1], [2], ... Rate each answer with the stars below it.
+it with the case notes and the laws in its knowledge base (the German General Act on Equal Treatment, AGG, the
+related laws chosen in Settings, such as the ArbGG, SBGG and the NRW anti-discrimination act LADG NRW, and 100
+fictitious case notes of an anti-discrimination advice centre) and lists the most similar ones with their
+similarity. Then the language model assesses your case from these sources and cites them as [1], [2], ... Rate
+each answer with the stars below it.
 
 **Search.** *Semantic* compares meaning with embeddings (works across German and English); *keyword* compares
 words (BM25), and its percentages are relative to the best match. Click a row to read the case or section.
@@ -85,20 +96,26 @@ def app_state() -> tuple[UsageTracker, RateLimiter]:
     return UsageTracker(), RateLimiter(*config.RATE_LIMIT)
 
 
-@st.cache_resource(show_spinner="Building the knowledge base: embedding the documents...")
+@st.cache_resource(show_spinner="Building the knowledge base: embedding the documents...", max_entries=1)
 def load_knowledge_base(
-    embedding_model: str, pseudonymize: bool, always: tuple[str, ...], files: tuple, _tracker: UsageTracker
-) -> tuple[kbm.KnowledgeBase, Pseudonymizer | None]:
-    """Rebuilt when a shipped file changes (`files`); added cases and laws are embedded into it incrementally.
+    embedding_model: str, files: tuple, excluded: tuple[str, ...], _tracker: UsageTracker
+) -> kbm.KnowledgeBase:
+    """Rebuilt when a shipped file or the law selection changes; added cases and laws go in incrementally.
 
-    The disk cache of vectors means only chunks it has not seen are embedded (the laws once, not at every start).
+    Only one knowledge base is kept in memory (`max_entries=1`). The disk cache of vectors means only chunks it
+    has not seen are embedded, so switching a law on costs that law only.
     """
     embeddings = get_embeddings(Settings(embedding_model=embedding_model), _tracker)
-    pseudonymizer = Pseudonymizer(always) if pseudonymize else None
     cache = EmbeddingCache(config.EMBEDDING_CACHE_DIR, embedding_model)
-    kb = kbm.build_knowledge_base(embeddings.embed_documents, pseudonymizer=pseudonymizer, cache=cache)
-    log.info("knowledge base built files=%d chunks=%d", len(files), len(kb.chunks))
-    return kb, pseudonymizer
+    kb = kbm.build_knowledge_base(embeddings.embed_documents, cache=cache, skip=frozenset(excluded))
+    log.info("knowledge base built files=%d excluded=%d chunks=%d", len(files), len(excluded), len(kb.chunks))
+    return kb
+
+
+@st.cache_data(show_spinner=False)
+def law_options(files: tuple) -> list[dict[str, Any]]:
+    """The laws that can be switched on and off, re-read when a knowledge file changes (`files`)."""
+    return kbm.law_files()
 
 
 @st.cache_data(show_spinner=False)
@@ -118,8 +135,6 @@ DEFAULTS: dict[str, Any] = {
     "strategy": "hybrid",
     "translate": True,
     "top_k": 5,
-    "pseudonymize": True,
-    "always_names": "",
     "eval_language": "en",
     "search_mode": "semantic",
     "sort_by": "similarity",
@@ -129,7 +144,7 @@ DEFAULTS: dict[str, Any] = {
     "rag_configs": list(STRATEGIES),
     "prompt_configs": list(SYSTEM_PROMPTS),
 }
-SECTIONS = {"model": "Model and privacy", "knowledge": "Knowledge base", "usage": "Usage and ratings",
+SECTIONS = {"model": "Model and prompt", "knowledge": "Knowledge base", "usage": "Usage and ratings",
             "evaluation": "Evaluation"}  # fmt: skip
 for name, value in DEFAULTS.items():
     st.session_state.setdefault(name, value)
@@ -147,17 +162,22 @@ settings = Settings(
     strategy=ss.strategy or "hybrid",
     query_translation=ss.translate,
     top_k=ss.top_k,
-    pseudonymize=ss.pseudonymize,
     system_prompt=ss.system_prompt or "system",
 )
 tracker, limiter = app_state()
-always = tuple(n.strip() for n in ss.always_names.splitlines() if n.strip())
+if "excluded_laws" not in ss:  # the large laws are opt-in; laws added later are in until switched off
+    ss.excluded_laws = [row["file"] for row in law_options(kbm.fingerprint()) if row["file"] not in DEFAULT_LAWS]
 
-kb, pseudonymizer, kb_error = None, None, None
+# Pseudonymization is not offered in this version: no pseudonymizer, so mask() and unmask() pass text through.
+pseudonymizer: Pseudonymizer | None = None
+kb, kb_error = None, None
 if settings.api_key:
     try:
-        kb, pseudonymizer = load_knowledge_base(
-            settings.embedding_model, settings.pseudonymize, always, kbm.fingerprint(kbm.shipped_folders()), tracker
+        kb = load_knowledge_base(
+            settings.embedding_model,
+            kbm.fingerprint(kbm.shipped_folders()),
+            tuple(sorted(ss.excluded_laws)),
+            tracker,
         )
     except Exception as exc:  # boundary: show the problem instead of crashing the app
         kb_error = f"Could not build the knowledge base: {exc}"
@@ -280,7 +300,9 @@ def add_law_dialog() -> None:
         return
     titles = {entry.slug: entry.title for entry in found}
     slug = st.radio("Matching laws", list(titles), format_func=lambda s: f"{titles[s]} ({s})")
-    if slug and in_knowledge_base(f"{slug}.txt"):
+    if slug and f"{slug}.txt" in ss.excluded_laws:
+        st.info("This law comes with the app: switch it on in Settings → Knowledge base.")
+    elif slug and in_knowledge_base(f"{slug}.txt"):
         st.info("This law is already in the knowledge base.")
     elif slug and st.button(f"Confirm: add {titles[slug]}", type="primary", icon=":material/add_circle:"):
         try:
@@ -690,6 +712,37 @@ def answer_results(rows: list[dict[str, Any]], name: str, label: str) -> None:
     st.download_button("Download results CSV", frame.to_csv(index=False), f"{name}.csv", "text/csv", key=f"dl_{name}")
 
 
+def render_prompt(name: str) -> None:
+    """The system prompt as the model gets it (rendered) or as the file is written, and how the prompts compare."""
+    template, _ = load_prompt(name)
+    profile = prompt_profile(template)
+    st.caption(
+        f"`prompts/{name}.md` · {profile['words']} words · {profile['sections']} sections · {profile['rules']} rules"
+    )
+    view = st.segmented_control(
+        "View", ["rendered", "source"], default="rendered", format_func=str.capitalize, key="prompt_view"
+    )
+    laws = ", ".join(sorted(set(kb.law_names().values()), key=str.lower)) if kb is not None else "(knowledge base)"
+    with st.container(height=360, border=True):
+        if view == "source":
+            st.code(template, language="markdown", wrap_lines=True)
+        else:  # the placeholders filled in as at run time, except the secret marker
+            st.markdown(template.format(today=date.today().isoformat(), canary="[internal marker]", laws=laws))
+    st.markdown("**Prompt-engineering checklist** (keywords found in each prompt)")
+    names = [*SYSTEM_PROMPTS, config.NO_RAG_PROMPT]
+    profiles = {n: prompt_profile(load_prompt(n)[0]) for n in names}
+    table = pd.DataFrame(
+        {
+            SYSTEM_PROMPTS.get(n, "No RAG"): {
+                **{k: "✓" if v else "—" for k, v in profiles[n]["practices"].items()},  # type: ignore[union-attr]
+                "Words": str(profiles[n]["words"]),
+            }
+            for n in names
+        }
+    )
+    st.dataframe(table, alt="Which prompt-engineering practices each system prompt uses, and its length")
+
+
 def evaluation_kb() -> kbm.KnowledgeBase:
     """jura_bot's corpus only (AGG + 100 case notes), so results compare with jura_bot and earlier runs."""
     assert kb is not None
@@ -752,24 +805,30 @@ if ss.view == "settings" and section == "model":
     )
     st.slider("Passages per search", 2, 10, key="top_k", persist_state="session", disabled=not settings.rag)
 
-    st.subheader("Privacy", anchor=False)
-    st.toggle(
-        "Pseudonymize personal data before embedding and before the model sees it",
-        key="pseudonymize",
-        persist_state="session",
-    )
-    st.text_area("Names to always mask (one per line)", key="always_names", persist_state="session", max_chars=2000)
-    if pseudonymizer is not None:
-        counts = dict(pseudonymizer.counts)
-        st.caption(f"Masked so far: {counts or 'nothing'}. Originals stay in this app's memory only.")
-        with st.expander("Show the mapping (token → original)"):
-            st.dataframe(
-                pd.DataFrame(pseudonymizer.vault.items(), columns=["token", "original"]),
-                hide_index=True,
-                alt="Pseudonymization tokens and the originals they replace",
-            )
+    with st.expander(":material/visibility: Show the system prompt"):
+        render_prompt(settings.prompt)
 
 if ss.view == "settings" and section == "knowledge":
+    st.subheader("Laws", anchor=False)
+    st.caption(
+        "The AGG and the 100 case notes are always in. Every further law makes the start slower and needs memory, "
+        "most of all the large ones; switch on only what your cases need. Changes apply with the button."
+    )
+    with st.form("laws_form"):
+        st.checkbox("AGG · Allgemeines Gleichbehandlungsgesetz · always included", value=True, disabled=True)
+        chosen = {
+            row["file"]: st.checkbox(
+                f"{row['abbreviation']} · {row['title']} · {row['sections']:,} sections"
+                + (" · large" if row["sections"] > 400 else "")
+                + (" · added by you" if row["added"] else ""),
+                value=row["file"] not in ss.excluded_laws,
+            )
+            for row in law_options(kbm.fingerprint())
+        }
+        if st.form_submit_button("Apply to the knowledge base", icon=":material/sync:", disabled=kb is None):
+            ss.excluded_laws = [name for name, on in chosen.items() if not on]
+            st.rerun()
+
     st.subheader("Knowledge base", anchor=False)
     if kb is not None:
         st.dataframe(

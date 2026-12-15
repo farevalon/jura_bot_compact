@@ -41,7 +41,14 @@ EMBEDDING_MODELS = {
 Strategy = Literal["hybrid", "dense", "keyword", "none"]  # "none": no retrieval, the model answers alone
 STRATEGIES: dict[str, str] = {"hybrid": "Hybrid", "dense": "Vector", "keyword": "Keyword", "none": "No RAG"}
 # System prompts in prompts/ that can be chosen and compared; "No RAG" always uses prompts/system_no_rag.md.
-SYSTEM_PROMPTS: dict[str, str] = {"system": "Full rules", "system_minimal": "Minimal"}
+SYSTEM_PROMPTS: dict[str, str] = {
+    "system": "Full rules",
+    "system_structured": "Structured: tone and guardrails",
+    "system_minimal": "Minimal",
+}
+# Laws in knowledge/laws/ that are in the knowledge base by default; the large ones (BGB, StGB, StPO, VwGO, ...)
+# are opt-in in Settings, because every law makes the start slower and needs memory (most of all on Render).
+DEFAULT_LAWS = ("arbgg.txt", "sbgg.txt", "ladg_nrw.txt")
 NO_RAG_PROMPT = "system_no_rag"
 DOC_TYPES = ("statute", "case", "guideline", "other")
 
@@ -72,7 +79,7 @@ class Settings:
     top_k: int = 5
     temperature: float = 0.1
     max_tokens: int = 1500
-    pseudonymize: bool = True  # mask personal data before embedding and before the LLM sees it
+    pseudonymize: bool = False  # off in this version (no setting in the UI); the pseudonymizer is kept
     system_prompt: str = "system"  # a key of SYSTEM_PROMPTS
 
     @property

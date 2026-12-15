@@ -5,7 +5,50 @@ All notable changes to this project are documented here, in the
 
 ## [Unreleased]
 
-### More laws, settings in the sidebar, no-RAG option and evaluations ([#7](https://github.com/farevalon/jura_bot_compact/pull/7), not merged yet)
+### Law selection, a structured system prompt and a prompt viewer; no pseudonymization ([#8](https://github.com/farevalon/jura_bot_compact/pull/8), not merged yet)
+
+#### Added
+
+- Law selection in Settings → *Knowledge base* → *Laws*: one checkbox per law (abbreviation, title, number of
+  sections, "large" above 400 sections, "added by you"); the AGG is always included. *Apply to the knowledge
+  base* rebuilds it (`kbm.build_knowledge_base(skip=...)`, `kbm.law_files()`). By default only the ArbGG, SBGG
+  and LADG NRW are on (`config.DEFAULT_LAWS`); the large laws (BGB, StGB, StPO, VwGO, VwVfG, SchulG NRW) are
+  opt-in. Laws added with *Add a law* are on until switched off. Thanks to the embedding cache, switching a law
+  on embeds that law only. *Add a law* points to the switch for a law that comes with the app.
+- Third system prompt *Structured: tone and guardrails* (`prompts/system_structured.md`): Markdown sections
+  (role, audience and tone, how you work, output format, grounding, guardrails), a calm and supportive tone in
+  plain language, a numbered workflow with a self-check, a fixed output format, and guardrails with priority,
+  including a stronger no-speculation rule (never infer protected characteristics from names, habits or
+  clothing; decline to record guesses), privacy, emergency numbers and honesty.
+- Prompt viewer: *Show the system prompt* under the system prompt picker, rendered (placeholders filled, the
+  canary shown as "[internal marker]") or as source, with a prompt-engineering checklist that compares all
+  prompts by keyword (`core.prompts.PRACTICES`, `prompt_profile`).
+- `{laws}` placeholder in `prompts/system.md` and `prompts/system_structured.md`, filled by
+  `chat.agent.laws_in` with the laws actually in the knowledge base.
+- Tests: 111 (was 106): law switching in the app, prompt viewer, `prompt_profile`, `{laws}` in the agent
+  prompt, `skip`, `law_files`, `law_names`; the placeholder test covers all prompts.
+
+#### Changed
+
+- Faster start, most of all on Render (free plan: little CPU, 512 MB memory, disk wiped on restart), where
+  every start embedded and indexed all 11,797 chunks and the app lagged. The default knowledge base has 1,229
+  chunks; peak memory while building is 17 MB instead of 158 MB. Embedding all laws still takes about 98 s and
+  $0.025; the default about a tenth of that.
+- `load_knowledge_base` keeps only one knowledge base in memory (`st.cache_resource(max_entries=1)`) and is
+  keyed by the law selection (`st.session_state.excluded_laws`).
+- `KnowledgeBase.law_names()` replaces the body of `matching.law_abbreviations`, which now calls it.
+- The system prompt evaluation compares all three prompts by default.
+
+#### Removed
+
+- The privacy settings (pseudonymization toggle, names to always mask, mapping table): pseudonymization is not
+  offered in this version, and `Settings.pseudonymize` defaults to False. Case texts now reach the model
+  provider unmasked. The module `privacy/pseudonymizer.py` and its tests stay for a later version.
+
+**OpenRouter usage:** 0 calls, 0 tokens, $0.0000 (source: no real API calls were made for this change; all tests
+use fake models). Coding-assistant tokens (Claude Code) are not included.
+
+### More laws, settings in the sidebar, no-RAG option and evaluations ([#7](https://github.com/farevalon/jura_bot_compact/pull/7), merged 2026-12-14)
 
 #### Added
 

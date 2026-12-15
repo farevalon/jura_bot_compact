@@ -31,6 +31,7 @@ PAGE_SEPARATOR = "<!-- page -->"
 TOKEN_RE = re.compile(r"\w+", re.UNICODE)
 # "§ 15 Entschädigung und Schadensersatz", or "§ 99" alone (older laws such as the VwGO have no section titles)
 SECTION_RE = re.compile(r"^((?:§|Art\.?) \d+[a-z]?(?: [^\n]{1,200})?)$", re.MULTILINE)
+ABBREVIATION_RE = re.compile(r"\(([^()\n]{1,30})\)\s*$")  # "Allgemeines Gleichbehandlungsgesetz (AGG)"
 GERMAN_HINTS = {"der", "die", "das", "und", "nicht", "ist", "des", "wird", "mit", "für", "auf", "dem", "eine"}
 
 SPLITTER = RecursiveCharacterTextSplitter(
@@ -129,6 +130,17 @@ class KnowledgeBase:
         part.bm25 = BM25Okapi([tokenize(c.page_content) for c in part.chunks]) if part.chunks else None
         return part
 
+    def law_names(self) -> dict[str, str]:
+        """Abbreviation per statute file, from its header line ("Allgemeines Gleichbehandlungsgesetz (AGG)")."""
+        names: dict[str, str] = {}
+        for chunk in self.chunks:
+            meta = chunk.metadata
+            if meta["doc_type"] == "statute" and meta["page"] == 1 and meta["source"] not in names:
+                first_line = chunk.page_content.strip().splitlines()[0] if chunk.page_content.strip() else ""
+                found = ABBREVIATION_RE.search(first_line)
+                names[meta["source"]] = found[1].strip() if found else meta["source"].rsplit(".", 1)[0].upper()
+        return names
+
     @property
     def sources(self) -> list[dict]:
         """One row per document: name, type, language, pages, chunks."""
@@ -201,6 +213,33 @@ def default_folders() -> tuple[Path, ...]:
     return (*shipped_folders(), UPLOAD_DIR)
 
 
+def law_files(folders: tuple[Path, ...] | None = None) -> list[dict]:
+    """The laws that can be switched on and off: every statute in knowledge/laws/ and the uploads (not the AGG).
+
+    One row per file: file, abbreviation, title, sections (pages after the header) and whether the user added it.
+    """
+    rows = []
+    for folder in folders or (LAWS_DIR, UPLOAD_DIR):
+        if not folder.exists():
+            continue
+        for path, doc_type, _ in knowledge_files(folder):
+            if doc_type != "statute":
+                continue
+            pages = read_pages(path.name, path.read_bytes())
+            first = pages[0].strip().splitlines()[0] if pages and pages[0].strip() else path.stem
+            found = ABBREVIATION_RE.search(first)
+            rows.append(
+                {
+                    "file": path.name,
+                    "abbreviation": found[1].strip() if found else path.stem.upper(),
+                    "title": ABBREVIATION_RE.sub("", first).strip(),
+                    "sections": max(len(pages) - 1, 0),
+                    "added": folder == UPLOAD_DIR,
+                }
+            )
+    return rows
+
+
 def corpus_names() -> set[str]:
     """File names of jura_bot's corpus (AGG + case notes): the documents the evaluation searches."""
     return {path.name for path, _, _ in knowledge_files(KNOWLEDGE_DIR)} if KNOWLEDGE_DIR.exists() else set()
@@ -266,9 +305,16 @@ def build_knowledge_base(
     folders: tuple[Path, ...] | None = None,
     pseudonymizer: Pseudonymizer | None = None,
     cache: EmbeddingCache | None = None,
+    skip: frozenset[str] = frozenset(),
 ) -> KnowledgeBase:
-    """Load, (optionally) pseudonymize, chunk and embed every document in the folders."""
-    paths = [entry for folder in folders or default_folders() if folder.exists() for entry in knowledge_files(folder)]
+    """Load, (optionally) pseudonymize, chunk and embed every document in the folders except those in `skip`."""
+    paths = [
+        entry
+        for folder in folders or default_folders()
+        if folder.exists()
+        for entry in knowledge_files(folder)
+        if entry[0].name not in skip
+    ]
     kb = KnowledgeBase()
     add_files(kb, paths, embed, pseudonymizer, cache)
     return kb

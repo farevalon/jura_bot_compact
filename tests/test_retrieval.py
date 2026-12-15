@@ -173,3 +173,20 @@ def test_untitled_section_headings_are_carried():
     page = "§ 99\n\n" + "(1) Behörden sind zur Vorlage verpflichtet. " * 30
     chunks = kbm.chunk_document("vwgo.txt", [page], "statute", "de")
     assert len(chunks) > 1 and all(c.page_content.startswith(("§ 99", "[§ 99]")) for c in chunks)
+
+
+def test_build_skips_excluded_files_and_lists_laws(tmp_path, embeddings):
+    folder = tmp_path / "docs"
+    folder.mkdir()
+    for name in ("a.txt", "b.txt"):
+        (folder / name).write_text(f"Text {name}", encoding="utf-8")
+    kb = kbm.build_knowledge_base(embeddings.embed_documents, (folder,), skip=frozenset({"b.txt"}))
+    assert {c.metadata["source"] for c in kb.chunks} == {"a.txt"}
+    laws = {row["file"]: row for row in kbm.law_files()}
+    assert laws["ladg_nrw.txt"]["abbreviation"] == "LADG NRW" and laws["ladg_nrw.txt"]["sections"] == 15
+    assert laws["bgb.txt"]["title"] == "Bürgerliches Gesetzbuch" and not laws["bgb.txt"]["added"]
+    assert "agg.txt" not in laws  # the AGG is always in
+
+
+def test_law_names_of_the_knowledge_base(kb):
+    assert kb.law_names() == {"agg.txt": "AGG"}
