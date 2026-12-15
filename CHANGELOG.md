@@ -5,7 +5,31 @@ All notable changes to this project are documented here, in the
 
 ## [Unreleased]
 
-### Law selection, a structured system prompt and a prompt viewer; no pseudonymization ([#8](https://github.com/farevalon/jura_bot_compact/pull/8), not merged yet)
+### Faster on Render: embeddings filled at build time, evaluations in parallel ([#9](https://github.com/farevalon/jura_bot_compact/pull/9), not merged yet)
+
+#### Added
+
+- `scripts/warm_cache.py` fills the embedding cache (`data/embeddings/`) for the default knowledge base
+  (`--all`: every law). Render runs it in the build step (`render.yaml`): files written during the build survive
+  restarts and wake-ups on the free plan, so the app reads the vectors instead of calling the API. Without
+  `OPENROUTER_API_KEY` it is skipped and the build still succeeds.
+- `judge.run_parallel`: the RAG comparison and the system prompt evaluation run `config.EVAL_WORKERS` (4)
+  answers at a time; results keep their order, and progress is reported from the calling thread.
+
+#### Changed
+
+- The evaluation progress bar counts finished answers ("3 of 27 done").
+- Docs: what still makes Render slow (the free plan sleeps after 15 minutes; Python loads LangChain and the
+  OpenAI SDK, about 10 s on a laptop) and memory figures (about 180 MB after imports, 195 MB with the default
+  laws, 315 MB with all laws, of 512 MB).
+
+Measured locally: the app script reruns in about 0.1 s and the knowledge base without embedding builds in
+0.3 s, so neither is the bottleneck. Tests: 113.
+
+**OpenRouter usage:** 0 calls, 0 tokens, $0.0000 (source: `warm_cache.py` ran against the local cache only, 0 API
+calls; tests use fake models). Coding-assistant tokens (Claude Code) are not included.
+
+### Law selection, a structured system prompt and a prompt viewer; no pseudonymization ([#8](https://github.com/farevalon/jura_bot_compact/pull/8), merged 2026-12-15)
 
 #### Added
 

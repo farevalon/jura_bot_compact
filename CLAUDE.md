@@ -23,6 +23,7 @@ uv run python -m pytest --cov --cov-report=term-missing
 uv run pre-commit run --all-files           # exactly what CI's lint job runs (plus pytest)
 uvx --with-requirements docs/requirements.txt mkdocs build --strict           # docs site
 uv run python scripts/fetch_laws.py         # re-download knowledge/laws/ (network; check the NRW URLs)
+uv run python scripts/warm_cache.py         # fill data/embeddings/ (Render's build step; --all for every law)
 ```
 
 CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubuntu-latest)`,
@@ -80,7 +81,8 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
   `DEFAULT_LAWS`; the *Laws* form in Settings → *Knowledge base* changes it).
 
 - `evaluation/`: `retrieval.py` (hit@1/5/10, MRR per strategy), `judge.py` (LLM judge + string checks;
-  `compare_answers`/`summarize_by` for the RAG and prompt comparisons), `behaviour.py` (system prompt checks
+  `compare_answers`/`summarize_by` for the RAG and prompt comparisons; `run_parallel` runs answers
+  `EVAL_WORKERS` at a time, so answer functions must not call Streamlit), `behaviour.py` (system prompt checks
   from `evaluation/prompt_checks.json`: judge verdict AND code word checks) and `human.py` (star ratings from
   sessions, agreement with the judge), on jura_bot's 20 questions in `evaluation/questions_{en,de}.json`.
   Every evaluation runs on `kb.subset(corpus_names())`, never on the laws or uploads.

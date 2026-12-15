@@ -207,9 +207,10 @@ measured peak of 158 MB. The default embeds in about a tenth of the time and cos
 **Embedding cache** (`retrieval/embedding_cache.py`). `EmbeddingCache(folder, model)` keeps one file per
 embedding model, `data/embeddings/<model>.npz` (gitignored), with vectors keyed by the SHA-256 hash of the chunk
 text. `build_knowledge_base(..., cache=...)` and `add_files(..., cache=...)` embed only chunks the cache has not
-seen. Locally each law is embedded once; on Render's free plan the disk is temporary, so the first visit after
-each restart embeds the chosen documents again (short with the default laws; about 1.5 minutes and $0.025 with
-all of them). Because the key is the chunk text, a changed chunking simply produces new keys.
+seen. Locally each law is embedded once. On Render's free plan files written at run time are lost on restart,
+but files written during the build stay, so the build runs `scripts/warm_cache.py` to embed the default
+knowledge base into the cache; a restart then embeds only laws switched on beyond the default (about 1.5 minutes
+and $0.025 for all of them). Because the key is the chunk text, a changed chunking simply produces new keys.
 
 ## Case matching and sessions
 
@@ -336,6 +337,12 @@ jura_bot and with earlier runs. The judge is `config.JUDGE_MODEL` (`anthropic/cl
 vendor than the default chat model; `FALLBACK_JUDGE_MODEL` (`openai/gpt-6-luna`) is used if the chat model is
 the judge.
 
+The answer evaluations (2 and 3) run `config.EVAL_WORKERS` (4) answers at a time (`judge.run_parallel`, a
+thread pool): each answer mostly waits for the API, so threads overlap the waiting even on a single small CPU,
+and a run takes about a quarter of the time. Results keep their order; progress is reported from the calling
+thread, so only it touches the UI. The agent's own steps stay sequential: each step needs the previous
+answer, and the tools of one step share the citation numbering.
+
 1. **Retrieval** (`evaluation/retrieval.py`): keyword, vector (dense) and hybrid search side by side, with
    hit@1, hit@5, hit@10, MRR and recall@10 over the top 10 chunks, the same metrics as jura_bot.
 2. **RAG: keyword vs vector vs hybrid vs no RAG** (`judge.compare_answers`, `judge.summarize_by`, prompt
@@ -417,9 +424,12 @@ now retrieve as well as German ones). Both runs cost $0.33 together, including a
 - Citations are requested by the prompt, not verified in code; the model could cite the wrong passage.
 - The deadline calculator ignores public holidays and only covers event-based periods (§ 187 (1) BGB). The
   compensation tool gives a frame, not an amount; the court decides.
-- Usage records live in memory and are lost on restart. The embedding cache is on disk; on Render's free plan
-  it is lost on restart too, so the first visit after a restart embeds the chosen laws again: short with the
-  default (1,229 chunks, 17 MB peak), about 1.5 minutes, $0.025 and 158 MB peak with all laws.
+- Usage records live in memory and are lost on restart. On Render's free plan the cache filled at run time is
+  lost on restart too; the build fills it for the default laws (`scripts/warm_cache.py`), so only extra laws
+  are embedded again (all laws: about 1.5 minutes, $0.025, 158 MB peak during the build).
+- A cold start on Render's free plan (after 15 minutes without visitors) still waits for the server to start
+  and for Python to load LangChain and the OpenAI SDK (about 10 s on a laptop, longer there); only an
+  always-on plan avoids that.
 - The law selection lives in the browser session, but only one knowledge base is cached for the whole app
   (`max_entries=1`): two tabs with different selections rebuild it in turn. Changing the selection rebuilds the
   BM25 index, which takes time with the large laws even when no vector has to be embedded.

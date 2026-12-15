@@ -190,3 +190,29 @@ def test_build_skips_excluded_files_and_lists_laws(tmp_path, embeddings):
 
 def test_law_names_of_the_knowledge_base(kb):
     assert kb.law_names() == {"agg.txt": "AGG"}
+
+
+def test_warm_cache_script_fills_the_cache(monkeypatch, tmp_path, embeddings, capsys):
+    import importlib.util
+
+    from jura_bot_compact.core import config, llm
+
+    spec = importlib.util.spec_from_file_location("warm_cache", config.ROOT / "scripts" / "warm_cache.py")
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    knowledge = tmp_path / "knowledge"
+    knowledge.mkdir()
+    (knowledge / "c1.txt").write_text("A case note.", encoding="utf-8")
+    monkeypatch.setattr(kbm, "KNOWLEDGE_DIR", knowledge)
+    monkeypatch.setattr(kbm, "LAWS_DIR", tmp_path / "laws")
+    monkeypatch.setattr(kbm, "UPLOAD_DIR", tmp_path / "uploads")
+    monkeypatch.setattr(config, "EMBEDDING_CACHE_DIR", tmp_path / "embeddings")
+
+    monkeypatch.setenv("OPENROUTER_API_KEY", "")
+    assert script.main([]) == 0 and "skipped" in capsys.readouterr().out
+    assert not (tmp_path / "embeddings").exists()
+
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-test")
+    monkeypatch.setattr(llm, "get_embeddings", lambda *a, **k: embeddings)
+    assert script.main(["--all"]) == 0 and "1 chunks" in capsys.readouterr().out
+    assert list((tmp_path / "embeddings").glob("*.npz"))

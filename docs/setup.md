@@ -61,19 +61,25 @@ The repository contains a [Render blueprint](https://render.com/docs/blueprint-s
 1. Push the repository to GitHub.
 2. In the Render dashboard choose **New → Blueprint** and select the repository.
 3. Enter `OPENROUTER_API_KEY` when Render asks for it (the blueprint marks it `sync: false`).
-4. Render builds with `uv sync --frozen --no-dev` and starts
+4. Render builds with `uv sync --frozen --no-dev`, fills the embedding cache with `scripts/warm_cache.py`
+   (the default laws; skipped without the key) and starts
    `streamlit run main.py --server.port $PORT --server.address 0.0.0.0`.
 
 !!! note "Things to know on Render"
-    - The free plan sleeps after inactivity; the first request then takes about a minute.
-    - Its disk is ephemeral: saved sessions in `sessions/` (with their ratings), added documents in
-      `knowledge/uploads/`, the embedding cache in `data/embeddings/` and logs are lost on redeploy or restart.
-      Export sessions you want to keep; commit permanent documents to `knowledge/` instead.
-    - So the first visit after each restart embeds the knowledge base again. With the default laws it is
-      small (1,229 chunks, a peak of 17 MB of memory while building), so the first visit is fast. Every large
-      law switched on in *Settings → Knowledge base* costs time and memory on this small machine: with all laws
-      it is 11,797 chunks, about 1.5 minutes, $0.025 and a peak of 158 MB (72 MB of float32 vectors), within
-      the free plan's 512 MB but slow on its little CPU. The law selection is per browser session, so after a
+    - The free plan sleeps after 15 minutes without visitors; the first request then waits until the server
+      has started and Python has loaded its libraries (LangChain and the OpenAI SDK alone take about 10 s on a
+      laptop, longer on the free plan's small CPU). Only a paid plan, which doesn't sleep, avoids this.
+    - Its disk is ephemeral: files the app writes (saved sessions in `sessions/` with their ratings, added
+      documents in `knowledge/uploads/`, logs) are lost on redeploy or restart. Export sessions you want to
+      keep; commit permanent documents to `knowledge/` instead.
+    - Files written during the build stay. The build therefore runs `scripts/warm_cache.py`, which embeds the
+      default knowledge base (1,229 chunks, well under a cent) into `data/embeddings/`; after a restart or a
+      wake-up the app reads these vectors instead of calling the API. Use `warm_cache.py --all` in the build
+      command to include the large laws as well (about $0.025 and 1-2 minutes per deploy). If the service was
+      not created from the blueprint, set the build command in the Render dashboard.
+    - Memory: the app needs about 180 MB after loading its libraries, about 195 MB with the default laws and
+      about 315 MB with all laws, of the free plan's 512 MB; while the selection changes, the old and the new
+      knowledge base are briefly both in memory. Switch on only the large laws you need. The law selection is per browser session, so after a
       restart the app starts again with the default laws.
     - Case texts reach the model provider unmasked (pseudonymization is not offered in this version): tell
       users to leave out names.

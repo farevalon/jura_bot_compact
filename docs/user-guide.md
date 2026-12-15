@@ -271,8 +271,9 @@ documents are lost when the app restarts. Export a session to keep it.
 
 **The app is slow or takes long to start.** Every law in the knowledge base makes the start slower and needs
 memory. Open *Settings → Knowledge base* and switch off the laws you don't need, above all the large ones (BGB,
-StGB, StPO, VwGO, VwVfG, SchulG NRW). On Render's free plan the stored embeddings are also lost on each restart,
-so the first visit after a restart embeds the chosen laws again; with the default laws this is short.
+StGB, StPO, VwGO, VwVfG, SchulG NRW). On Render's free plan the app also sleeps after 15 minutes without
+visitors; the first visit after that waits about a minute while it starts. The default laws are prepared when
+the app is deployed, so only laws you switch on yourself are embedded at that point.
 
 **Where did the privacy settings go?** Pseudonymization is not offered in this version. Leave names and other
 personal data out of your case texts.

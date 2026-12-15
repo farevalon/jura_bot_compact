@@ -62,6 +62,7 @@ MAX_CASE_CHARS = 6000  # a case description, typed or extracted from a file
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 UPLOAD_TYPES = ("txt", "pdf")
 MAX_TOOL_STEPS = 5  # tool-calling rounds per question
+EVAL_WORKERS = 4  # evaluation answers at the same time: they wait for the API, not the CPU
 MAX_HISTORY_TURNS = 6  # earlier messages sent to the model
 MATCHES_SHOWN = 5  # similar cases and AGG sections listed per session
 MAX_CONTEXT_PASSAGES = 25  # passages of the matched cases and sections given to the assessment
