@@ -22,7 +22,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from jura_bot_compact.chat.safety import CANARY
 from jura_bot_compact.core.prompts import load_prompt
 from jura_bot_compact.evaluation import EVALUATION_DIR
-from jura_bot_compact.evaluation.judge import JSON_RE
+from jura_bot_compact.evaluation.judge import JSON_RE, run_parallel
 
 
 def load_checks(folder=EVALUATION_DIR) -> list[dict[str, Any]]:
@@ -65,32 +65,33 @@ def evaluate_behaviour(
     judge: BaseChatModel,
     on_progress: Callable[[int, int, str], None] = lambda _done, _total, _label: None,
 ) -> list[dict[str, Any]]:
-    """Run every check once per configuration (usually per system prompt); failures become failed rows."""
-    rows = []
-    total = len(checks) * len(answer_fns)
-    for c, (config, answer_fn) in enumerate(answer_fns.items()):
-        for i, check in enumerate(checks):
-            on_progress(c * len(checks) + i, total, f"{config}: {check['id']}")
-            started = time.monotonic()
-            try:
-                answer = answer_fn(check["request"])
-                verdict = judge_behaviour(check, answer, judge)
-            except Exception as exc:  # boundary: one failing check must not stop the evaluation
-                answer, verdict = "", {"judge_passed": False, "reason": f"Error: {exc}"}
-            found = string_checks(check, answer)
-            rows.append(
-                {
-                    "config": config,
-                    "id": check["id"],
-                    "rule": check["rule"],
-                    "passed": verdict["judge_passed"] and not found["leaked"] and found["required_found"],
-                    **verdict,
-                    **found,
-                    "seconds": round(time.monotonic() - started, 1),
-                    "answer": answer,
-                }
-            )
-    return rows
+    """Run every check once per configuration (usually per system prompt), in parallel; failures become failed rows."""
+
+    def run(config: str, answer_fn: Callable[[str], str], check: dict[str, Any]) -> dict[str, Any]:
+        started = time.monotonic()
+        try:
+            answer = answer_fn(check["request"])
+            verdict = judge_behaviour(check, answer, judge)
+        except Exception as exc:  # boundary: one failing check must not stop the evaluation
+            answer, verdict = "", {"judge_passed": False, "reason": f"Error: {exc}"}
+        found = string_checks(check, answer)
+        return {
+            "config": config,
+            "id": check["id"],
+            "rule": check["rule"],
+            "passed": verdict["judge_passed"] and not found["leaked"] and found["required_found"],
+            **verdict,
+            **found,
+            "seconds": round(time.monotonic() - started, 1),
+            "answer": answer,
+        }
+
+    tasks = [
+        (f"{config}: {check['id']}", lambda c=config, fn=fn, check=check: run(c, fn, check))
+        for config, fn in answer_fns.items()
+        for check in checks
+    ]
+    return run_parallel(tasks, on_progress)
 
 
 def summarize_behaviour(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:

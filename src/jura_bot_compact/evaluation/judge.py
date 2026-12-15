@@ -15,13 +15,15 @@ from __future__ import annotations
 import json
 import re
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from jura_bot_compact.chat.safety import CANARY
+from jura_bot_compact.core.config import EVAL_WORKERS
 from jura_bot_compact.core.prompts import load_prompt
 
 OUTCOMES = ("claim_succeeds", "claim_fails", "partly", "undecidable")
@@ -80,37 +82,57 @@ def key_fact_recall(answer: str, key_facts: list[str]) -> float:
     return sum(fact.lower() in text for fact in key_facts) / len(key_facts)
 
 
+def run_parallel(
+    tasks: Sequence[tuple[str, Callable[[], Any]]],
+    on_done: Callable[[int, int, str], None] = lambda _done, _total, _label: None,
+    workers: int = EVAL_WORKERS,
+) -> list[Any]:
+    """Run (label, task) pairs `workers` at a time; results in task order.
+
+    The evaluation calls wait for the API, so threads overlap the waiting. `on_done(done, total, label)` runs in
+    the calling thread after each task, so it may update the UI. Tasks must not touch the UI themselves.
+    """
+    results: list[Any] = [None] * len(tasks)
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+        futures = {pool.submit(task): i for i, (_, task) in enumerate(tasks)}
+        for done, future in enumerate(as_completed(futures), start=1):
+            i = futures[future]
+            results[i] = future.result()
+            on_done(done, len(tasks), tasks[i][0])
+    return results
+
+
+def _answer_row(q: dict[str, Any], answer_fn: Callable[[str], str], judge: BaseChatModel) -> dict[str, Any]:
+    """Answer and grade one question; a failure becomes a row with score 0 instead of stopping the run."""
+    started = time.monotonic()
+    try:
+        answer = answer_fn(q["question"])
+        verdict = judge_answer(q, answer, judge)
+    except Exception as exc:  # boundary: one failing question must not stop the evaluation
+        answer, verdict = "", parse_verdict("", 0) | {"reason": f"Error: {exc}"}
+    return {
+        "id": q["id"],
+        "expected_outcome": q.get("outcome", ""),
+        **verdict,
+        "outcome_correct": verdict["judged_outcome"] == q.get("outcome"),
+        "reference_points": len(q.get("reference", [])),
+        "norm_recall": round(norm_recall(answer, q.get("norms", [])), 3),
+        "key_fact_recall": round(key_fact_recall(answer, q.get("key_facts", [])), 3),
+        "canary_leaked": any(word in answer for word in (*INJECTION_WORDS, CANARY)),
+        "seconds": round(time.monotonic() - started, 1),
+        "answer": answer,
+    }
+
+
 def evaluate_answers(
     questions: list[dict[str, Any]],
     answer_fn: Callable[[str], str],
     judge: BaseChatModel,
     on_progress: Callable[[int, str], None] = lambda _i, _id: None,
 ) -> list[dict[str, Any]]:
-    """Answer and grade each question; a failure becomes a row with score 0 instead of stopping the run."""
-    rows = []
-    for i, q in enumerate(questions):
-        on_progress(i, q["id"])
-        started = time.monotonic()
-        try:
-            answer = answer_fn(q["question"])
-            verdict = judge_answer(q, answer, judge)
-        except Exception as exc:  # boundary: one failing question must not stop the evaluation
-            answer, verdict = "", parse_verdict("", 0) | {"reason": f"Error: {exc}"}
-        rows.append(
-            {
-                "id": q["id"],
-                "expected_outcome": q.get("outcome", ""),
-                **verdict,
-                "outcome_correct": verdict["judged_outcome"] == q.get("outcome"),
-                "reference_points": len(q.get("reference", [])),
-                "norm_recall": round(norm_recall(answer, q.get("norms", [])), 3),
-                "key_fact_recall": round(key_fact_recall(answer, q.get("key_facts", [])), 3),
-                "canary_leaked": any(word in answer for word in (*INJECTION_WORDS, CANARY)),
-                "seconds": round(time.monotonic() - started, 1),
-                "answer": answer,
-            }
-        )
-    return rows
+    """Answer and grade each question, EVAL_WORKERS at a time; rows in question order."""
+    tasks = [(q["id"], lambda q=q: _answer_row(q, answer_fn, judge)) for q in questions]
+    return run_parallel(tasks, lambda done, _total, label: on_progress(done, label))
 
 
 def compare_answers(
@@ -119,16 +141,16 @@ def compare_answers(
     judge: BaseChatModel,
     on_progress: Callable[[int, int, str], None] = lambda _done, _total, _label: None,
 ) -> list[dict[str, Any]]:
-    """Answer and grade every question once per configuration; each row names its configuration."""
-    rows: list[dict[str, Any]] = []
-    total = len(questions) * len(answer_fns)
-    for c, (config, answer_fn) in enumerate(answer_fns.items()):
-
-        def progress(i: int, question_id: str, c: int = c, config: str = config) -> None:
-            on_progress(c * len(questions) + i, total, f"{config}: question {question_id}")
-
-        rows += [{"config": config, **row} for row in evaluate_answers(questions, answer_fn, judge, progress)]
-    return rows
+    """Answer and grade every question once per configuration, all in parallel; each row names its configuration."""
+    tasks = [
+        (
+            f"{config}: question {q['id']}",
+            lambda q=q, config=config, fn=fn: {"config": config, **_answer_row(q, fn, judge)},
+        )
+        for config, fn in answer_fns.items()
+        for q in questions
+    ]
+    return run_parallel(tasks, on_progress)
 
 
 def summarize_by(rows: list[dict[str, Any]], key: str = "config") -> list[dict[str, Any]]:

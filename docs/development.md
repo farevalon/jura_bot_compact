@@ -36,7 +36,7 @@ Tests never call the network. `tests/conftest.py` provides:
 | `test_themes.py` | the colour themes, incl. the contrast of white text on each accent |
 | `test_app.py` | `main.py` end to end with `AppTest`: missing key, the session flow (matching, assessment, follow-up), ratings saved, the No RAG flow, switching the search mode, a blocked injection, the Settings view, switching laws on and off, the system prompt viewer, the evaluations incl. human rating. `kbm.LAWS_DIR` and `config.EMBEDDING_CACHE_DIR` point to temporary folders |
 
-111 tests in all.
+113 tests in all.
 
 Total coverage is about 98 %.
 

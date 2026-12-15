@@ -1,12 +1,14 @@
 # Render blueprint: New -> Blueprint -> select this repository. Set OPENROUTER_API_KEY in the dashboard.
-# The free plan's disk is ephemeral: sessions, uploads, logs and the embedding cache are lost on redeploy or restart
-# (the shipped knowledge/ stays; the first visit after a restart embeds it again, 1-2 minutes and about $0.02).
+# The free plan's disk is ephemeral: files the app writes (sessions, uploads, logs) are lost on restart or redeploy.
+# Files written during the build stay, so the build fills the embedding cache (scripts/warm_cache.py, the default
+# laws, well under a cent): the first visit after a restart or wake-up reads the vectors instead of calling the API.
+# Add --all to also embed the large laws (about $0.025 per deploy); without the key the step is skipped.
 services:
   - type: web
     name: jura-bot-compact
     runtime: python
     plan: free
-    buildCommand: pip install uv && uv sync --frozen --no-dev
+    buildCommand: pip install uv && uv sync --frozen --no-dev && uv run --no-dev python scripts/warm_cache.py
     startCommand: >-
       uv run --no-dev streamlit run main.py --server.port $PORT --server.address 0.0.0.0
       --server.headless true

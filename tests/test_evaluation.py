@@ -74,7 +74,7 @@ def test_compare_answers_by_configuration():
         [QUESTION], fns, FakeToolModel(responses=[AIMessage(VERDICT)]), lambda d, t, label: seen.append((d, t))
     )
     assert [r["config"] for r in rows] == ["Hybrid", "No RAG"] and rows[1]["answer"] == "No idea."
-    assert seen == [(0, 2), (1, 2)]
+    assert seen == [(1, 2), (2, 2)]  # finished tasks
     summary = judge.summarize_by(rows)
     assert [s["config"] for s in summary] == ["Hybrid", "No RAG"]
     assert summary[0]["norm_recall"] > summary[1]["norm_recall"]
@@ -136,3 +136,16 @@ def test_human_ratings_and_agreement():
     assert human.agreement(judged, {}) == {"rated": 0}
     result = human.agreement(judged, {"Hybrid|e1": 5, "No RAG|e1": 4})
     assert result["rated"] == 2 and result["mean_abs_difference"] == 2.0 and result["within_one_star"] == 0.5
+
+
+def test_run_parallel_keeps_order_and_reports_in_the_calling_thread():
+    import threading
+    import time
+
+    caller, seen = threading.get_ident(), []
+    tasks = [(f"t{i}", lambda i=i: time.sleep(0.02 * (3 - i)) or (i, threading.get_ident())) for i in range(4)]
+    results = judge.run_parallel(tasks, lambda done, total, label: seen.append((done, total, threading.get_ident())))
+    assert [r[0] for r in results] == [0, 1, 2, 3]  # task order, although the last task finished first
+    assert len({r[1] for r in results}) > 1  # ran in more than one thread
+    assert [(d, t) for d, t, _ in seen] == [(1, 4), (2, 4), (3, 4), (4, 4)] and {s[2] for s in seen} == {caller}
+    assert judge.run_parallel([]) == []

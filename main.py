@@ -660,7 +660,9 @@ if ss.view != "settings":
 def progress_bar() -> Any:
     """A progress bar and the callback the evaluations report to: (done, total, label)."""
     bar = st.progress(0.0, text="Starting...")
-    return bar, lambda done, total, label: bar.progress(done / max(total, 1), text=label)
+    return bar, lambda done, total, label: bar.progress(
+        done / max(total, 1), text=f"{done} of {total} done (last: {label}); {config.EVAL_WORKERS} at a time"
+    )
 
 
 def human_review(rows: list[dict[str, Any]], name: str) -> None:

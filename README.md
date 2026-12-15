@@ -93,7 +93,7 @@ src/jura_bot_compact/
   chat/                  tools, tool-calling loop, safety checks
   privacy/               pseudonymizer (not used in this version)
   ui/                    message and match-table rendering, colour themes, export
-tests/                   pytest + AppTest, with fake models (111 tests)
+tests/                   pytest + AppTest, with fake models (113 tests)
 docs/                    MkDocs site (GitHub Pages, Read the Docs theme)
 ```
 
