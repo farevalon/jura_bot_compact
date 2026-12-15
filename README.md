@@ -53,6 +53,7 @@ cp .env.example .env             # set OPENROUTER_API_KEY
 uv run streamlit run main.py
 uv run python -m pytest          # tests: no network, no key
 uv run pre-commit run --all-files
+uv run --group eval python -m pytest tests/evals --evals   # LLM evaluation (DeepEval, RAGAS): costs money
 ```
 
 Deploy on [Render](https://render.com) with the included `render.yaml` blueprint (see
@@ -93,7 +94,7 @@ src/jura_bot_compact/
   chat/                  tools, tool-calling loop, safety checks
   privacy/               pseudonymizer (not used in this version)
   ui/                    message and match-table rendering, colour themes, export
-tests/                   pytest + AppTest, with fake models (113 tests)
+tests/                   pytest + AppTest with fake models (116 tests); evals/: DeepEval + RAGAS
 docs/                    MkDocs site (GitHub Pages, Read the Docs theme)
 ```
 

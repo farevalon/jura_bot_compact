@@ -1,5 +1,7 @@
 """The LLM-as-judge answer evaluation on jura_bot's question format."""
 
+import json
+
 from langchain_core.messages import AIMessage
 
 from jura_bot_compact.chat.safety import CANARY
@@ -149,3 +151,67 @@ def test_run_parallel_keeps_order_and_reports_in_the_calling_thread():
     assert len({r[1] for r in results}) > 1  # ran in more than one thread
     assert [(d, t) for d, t, _ in seen] == [(1, 4), (2, 4), (3, 4), (4, 4)] and {s[2] for s in seen} == {caller}
     assert judge.run_parallel([]) == []
+
+
+def test_harness_answers_with_the_retrieved_passages(kb, embeddings, monkeypatch, tmp_path):
+    from langchain_core.messages import AIMessage as AI
+
+    from jura_bot_compact.core import config, llm
+    from jura_bot_compact.core.config import Settings
+    from jura_bot_compact.core.usage import UsageTracker
+    from jura_bot_compact.evaluation import harness
+
+    search = AI("", tool_calls=[{"name": "search_legal_documents", "args": {"query": "compensation"}, "id": "c1"}])
+    model = FakeToolModel(responses=[search, AI("A claim exists [1].\nResult: claim succeeds")])
+    monkeypatch.setattr(llm, "get_chat_model", lambda *a, **k: model)
+    monkeypatch.setattr(llm, "get_embeddings", lambda *a, **k: embeddings)
+    question = {"id": "e01", "question": "Do I have a claim?", "outcome": "claim_succeeds", "reference": ["Point."]}
+    settings = Settings(query_translation=False)
+    sample = harness.answer_question(question, kb, settings, UsageTracker())
+    assert sample.answer.startswith("A claim exists") and sample.contexts and sample.tools == ["search_legal_documents"]
+    assert sample.reference == "Expected result: the claim succeeds. Point."
+    assert sample.config == {"strategy": "hybrid", "prompt": "system", "model": settings.model}
+    assert harness.reference_text({"reference": ["Only points."]}) == "Only points."
+
+    assert harness.judge_settings(settings).model == config.JUDGE_MODEL
+    assert harness.judge_settings(Settings(model=config.JUDGE_MODEL)).model == config.FALLBACK_JUDGE_MODEL
+    assert harness.judge_settings(settings).temperature == 0.0
+
+    row = harness.sample_row(sample, {"faithfulness": 0.9})
+    assert row["contexts"] == len(sample.contexts) and "answer" not in row and "question" not in row
+    path = harness.write_report(tmp_path / "results", "unit", [row], UsageTracker())
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    assert saved["rows"][0]["faithfulness"] == 0.9 and saved["usage"]["calls"] == 0
+
+
+def test_harness_builds_the_corpus_with_the_cache(embeddings, monkeypatch, tmp_path):
+    from jura_bot_compact.core import config, llm
+    from jura_bot_compact.core.config import Settings
+    from jura_bot_compact.core.usage import UsageTracker
+    from jura_bot_compact.evaluation import harness
+    from jura_bot_compact.retrieval import knowledge_base as kbm
+
+    folder = tmp_path / "knowledge"
+    folder.mkdir()
+    (folder / "c1.txt").write_text("A case note about age.", encoding="utf-8")
+    monkeypatch.setattr(kbm, "KNOWLEDGE_DIR", folder)
+    monkeypatch.setattr(config, "EMBEDDING_CACHE_DIR", tmp_path / "embeddings")
+    monkeypatch.setattr(llm, "get_embeddings", lambda *a, **k: embeddings)
+    kb = harness.corpus_knowledge_base(Settings(), UsageTracker())
+    assert {c.metadata["source"] for c in kb.chunks} == {"c1.txt"} and list((tmp_path / "embeddings").glob("*.npz"))
+
+
+def test_eval_suite_is_not_collected_without_the_option(pytestconfig):
+    from tests.conftest import pytest_ignore_collect
+
+    class Config:
+        def __init__(self, on):
+            self.on = on
+
+        def getoption(self, name):
+            return self.on
+
+    path = pytestconfig.rootpath / "tests" / "evals" / "test_regression.py"
+    assert pytest_ignore_collect(path, Config(False)) is True
+    assert pytest_ignore_collect(path, Config(True)) is None
+    assert pytest_ignore_collect(pytestconfig.rootpath / "tests" / "test_core.py", Config(False)) is None

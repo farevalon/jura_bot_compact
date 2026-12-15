@@ -338,6 +338,10 @@ jura_bot and with earlier runs. The judge is `config.JUDGE_MODEL` (`anthropic/cl
 vendor than the default chat model; `FALLBACK_JUDGE_MODEL` (`openai/gpt-6-luna`) is used if the chat model is
 the judge.
 
+Besides these in-app evaluations, `tests/evals/` is a pytest harness with DeepEval (answer-quality
+regression and adversarial tests per system prompt) and RAGAS (RAG metrics per retrieval strategy); see
+[Development → LLM evaluation harness](development.md#llm-evaluation-harness-deepeval-ragas).
+
 The answer evaluations (2 and 3) run `config.EVAL_WORKERS` (4) answers at a time (`judge.run_parallel`, a
 thread pool): each answer mostly waits for the API, so threads overlap the waiting even on a single small CPU,
 and a run takes about a quarter of the time. Results keep their order; progress is reported from the calling

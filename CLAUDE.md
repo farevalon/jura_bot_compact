@@ -24,6 +24,7 @@ uv run pre-commit run --all-files           # exactly what CI's lint job runs (p
 uvx --with-requirements docs/requirements.txt mkdocs build --strict           # docs site
 uv run python scripts/fetch_laws.py         # re-download knowledge/laws/ (network; check the NRW URLs)
 uv run python scripts/warm_cache.py         # fill data/embeddings/ (Render's build step; --all for every law)
+uv run --group eval python -m pytest tests/evals --evals   # LLM evaluation (DeepEval, RAGAS): real API calls, costs money
 ```
 
 CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubuntu-latest)`,
@@ -86,6 +87,10 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
   from `evaluation/prompt_checks.json`: judge verdict AND code word checks) and `human.py` (star ratings from
   sessions, agreement with the judge), on jura_bot's 20 questions in `evaluation/questions_{en,de}.json`.
   Every evaluation runs on `kb.subset(corpus_names())`, never on the laws or uploads.
+  `harness.py`: the pipeline without Streamlit (`answer_question` -> `Sample` with the retrieved passages);
+  `tests/evals/` builds DeepEval (regression, adversarial; cases in `evaluation/adversarial_cases.json`) and
+  RAGAS tests on it. They are collected only with `--evals` (`tests/conftest.py`), need `uv sync --group eval`,
+  run every call through `core.llm`, and keep telemetry off; `-p no:deepeval` in `pyproject.toml` must stay.
 - Settings view in `main.py`: sections *Model and prompt* (name kept; it holds model, retrieval and the
   system prompt), *Knowledge base* (laws form `laws_form` first), *Usage and ratings*, *Evaluation*; its widgets
   use `persist_state="session"` so they keep values while hidden. `render_prompt` is the prompt viewer

@@ -24,3 +24,7 @@ htmlcov/
 # Local copy of jura_bot data (the files used are in knowledge/ and evaluation/)
 .temp/
 .temp copy/
+
+# LLM evaluation runs (tests/evals): reports, and DeepEval's local run data
+/evaluation/results/
+.deepeval/

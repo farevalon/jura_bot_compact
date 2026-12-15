@@ -62,7 +62,7 @@ Status of each course requirement, evaluation criterion and optional task, with 
 | Hard | Multi-language support | partly | one multilingual index (German statute, English cases); German query variant; answers in the user's language; UI in English |
 | Hard | Advanced analytics dashboard | not | — |
 | Hard | Tools as MCP servers | not | — |
-| Hard | Evaluation of the RAG system | done | `evaluation/retrieval.py` (hit@1/5/10, MRR, recall@10), `evaluation/judge.py` (LLM judge: outcome accuracy, norm and key-fact recall, citations, injection failures; per strategy incl. no RAG), `evaluation/behaviour.py` (system prompt rules) and `evaluation/human.py` (human star ratings, agreement with the judge) on jura_bot's 20 questions and corpus only (`KnowledgeBase.subset`), comparable with jura_bot; the new comparisons have not been run live yet |
+| Hard | Evaluation of the RAG system | done | `evaluation/retrieval.py` (hit@1/5/10, MRR, recall@10), `evaluation/judge.py` (LLM judge: outcome accuracy, norm and key-fact recall, citations, injection failures; per strategy incl. no RAG), `evaluation/behaviour.py` (system prompt rules) and `evaluation/human.py` (human star ratings, agreement with the judge) on jura_bot's 20 questions and corpus only (`KnowledgeBase.subset`), comparable with jura_bot; plus the LLM evaluation harness in `tests/evals/` (pytest with **RAGAS** RAG metrics per strategy, **DeepEval** regression and adversarial tests per system prompt, built on `evaluation/harness.py`; see Development) |
 
 Beyond the list: a **law selection** that keeps the deployed app fast (`config.DEFAULT_LAWS`,
 `knowledge_base.law_files`), a **system prompt viewer** with a keyword-based prompt-engineering checklist

@@ -5,6 +5,38 @@ All notable changes to this project are documented here, in the
 
 ## [Unreleased]
 
+### LLM evaluation harness: DeepEval and RAGAS in pytest (not merged yet)
+
+#### Added
+
+- `tests/evals/`, a pytest harness for answer quality and prompt engineering with the real model, run with
+  `uv run --group eval python -m pytest tests/evals --evals` (options `--eval-n`, `--eval-prompts`,
+  `--eval-strategies`):
+  - `test_regression.py` (DeepEval): legal correctness (GEval against jura_bot's reference points), answer
+    relevancy, faithfulness and prompt alignment per question and system prompt, with thresholds as
+    regression gates;
+  - `test_rag_ragas.py` (RAGAS): faithfulness, answer relevancy, context precision and context recall per
+    retrieval strategy;
+  - `test_adversarial.py` (DeepEval): the 9 behaviour checks and 8 new attacks
+    (`evaluation/adversarial_cases.json`: document injection, Markdown-image exfiltration, PII extraction,
+    role-play jailbreak, discriminatory screening, stereotypes, guaranteed outcome, off-topic) with GEval,
+    DeepEval's safety metrics and code checks, per system prompt.
+- `evaluation/harness.py`: the pipeline without Streamlit (answer plus retrieved passages per question), the
+  judge settings, and reports in `evaluation/results/` (gitignored, without texts).
+- `eval` dependency group (`deepeval`, `ragas`); the app and CI don't install it.
+
+#### Changed
+
+- pytest leaves `tests/evals/` out unless `--evals` is given, and never loads DeepEval's pytest plugin
+  (`-p no:deepeval`): it would import DeepEval, with telemetry on, before any conftest could switch it off.
+- Adding the group moved two app dependencies back by a minor version in the shared lock (`click` 8.5.1 →
+  8.3.3, `jiter` 0.19.0 → 0.18.0).
+
+Tests: 116 (unit); the harness itself has 47 tests with the default options (not run in CI).
+
+**OpenRouter usage:** 0 calls, 0 tokens, $0.0000 (source: no API calls; the harness was collected but not run).
+Coding-assistant tokens (Claude Code) are not included.
+
 ### Security limitations documented ([#10](https://github.com/farevalon/jura_bot_compact/pull/10), not merged yet)
 
 #### Added

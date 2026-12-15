@@ -1,0 +1,114 @@
+"""The evaluation harness: run the real pipeline (agent, tools, retrieval) without Streamlit.
+
+The DeepEval and RAGAS tests in `tests/evals/` build on this module. It has no dependency on either library, so
+it is unit-tested with fake models in the normal test suite. One `Sample` is one answered question with the
+passages the agent retrieved for it, which the RAG metrics (faithfulness, context precision and recall) need.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from dataclasses import asdict, dataclass, field, replace
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from jura_bot_compact.chat.agent import run_agent
+from jura_bot_compact.chat.tools import ToolContext
+from jura_bot_compact.core import config, llm
+from jura_bot_compact.core.config import JUDGE_MODEL, Settings
+from jura_bot_compact.core.usage import UsageTracker
+from jura_bot_compact.retrieval import knowledge_base as kbm
+from jura_bot_compact.retrieval.embedding_cache import EmbeddingCache
+
+OUTCOME_TEXT = {
+    "claim_succeeds": "the claim succeeds",
+    "claim_fails": "the claim fails",
+    "partly": "the claim partly succeeds",
+    "undecidable": "the outcome cannot be decided from the facts given",
+}
+
+
+@dataclass
+class Sample:
+    """One answered question: what the metrics need, and which configuration produced it."""
+
+    id: str
+    question: str
+    answer: str
+    contexts: list[str]  # texts of the passages the agent retrieved (and cited from)
+    reference: str = ""  # the expected answer, written from jura_bot's reference points
+    outcome: str = ""
+    config: dict[str, str] = field(default_factory=dict)  # strategy, prompt, model
+    seconds: float = 0.0
+    tools: list[str] = field(default_factory=list)
+
+
+def judge_settings(settings: Settings) -> Settings:
+    """Settings for the judge: another vendor than the chat model, temperature 0 (as in the app)."""
+    model = JUDGE_MODEL if settings.model != JUDGE_MODEL else config.FALLBACK_JUDGE_MODEL
+    return replace(settings, model=model, temperature=0.0)
+
+
+def reference_text(question: dict[str, Any]) -> str:
+    """The expected answer as prose: the outcome and jura_bot's reference points, with their norms."""
+    points = " ".join(question.get("reference", []))
+    outcome = OUTCOME_TEXT.get(question.get("outcome", ""), "")
+    return f"Expected result: {outcome}. {points}".strip() if outcome else points
+
+
+def corpus_knowledge_base(settings: Settings, tracker: UsageTracker) -> kbm.KnowledgeBase:
+    """jura_bot's corpus only (as every evaluation in the app), with the disk cache: usually no API call."""
+    cache = EmbeddingCache(config.EMBEDDING_CACHE_DIR, settings.embedding_model)
+    embed = llm.get_embeddings(settings, tracker).embed_documents
+    return kbm.build_knowledge_base(embed, folders=(kbm.KNOWLEDGE_DIR,), cache=cache)
+
+
+def answer_question(
+    question: dict[str, Any], kb: kbm.KnowledgeBase, settings: Settings, tracker: UsageTracker
+) -> Sample:
+    """Run the agent on one evaluation question, as the app does (Evaluation → RAG comparison)."""
+    started = time.monotonic()
+    ctx = ToolContext(
+        kb=kb,
+        embeddings=llm.get_embeddings(settings, tracker),
+        settings=settings,
+        translator=llm.get_chat_model(settings, tracker, "Eval: query translation")
+        if settings.query_translation and settings.rag
+        else None,
+    )
+    chat = llm.get_chat_model(settings, tracker, "Eval: answer")
+    result = run_agent(question["question"], [], chat, ctx, prompt=settings.prompt, rag=settings.rag)
+    return Sample(
+        id=question["id"],
+        question=question["question"],
+        answer=result.answer,
+        contexts=[source["text"] for source in result.sources],
+        reference=reference_text(question),
+        outcome=question.get("outcome", ""),
+        config={"strategy": settings.strategy, "prompt": settings.prompt, "model": settings.model},
+        seconds=round(time.monotonic() - started, 1),
+        tools=[step["tool"] for step in result.steps if "tool" in step],
+    )
+
+
+def write_report(folder: Path, name: str, rows: list[dict[str, Any]], tracker: UsageTracker) -> Path:
+    """Save a run's scores and its API usage as JSON (folder is gitignored); returns the file."""
+    folder.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    path = folder / f"{name}_{stamp}.json"
+    usage = {
+        "calls": len(tracker.records),
+        "input_tokens": sum(r.input_tokens for r in tracker.records),
+        "output_tokens": sum(r.output_tokens for r in tracker.records),
+        "cost": round(tracker.total_cost, 4),
+    }
+    path.write_text(json.dumps({"name": name, "usage": usage, "rows": rows}, indent=2, ensure_ascii=False), "utf-8")
+    return path
+
+
+def sample_row(sample: Sample, scores: dict[str, float | None]) -> dict[str, Any]:
+    """A report row: the configuration, the scores and the timing, without the long texts."""
+    keep = {k: v for k, v in asdict(sample).items() if k not in ("question", "answer", "contexts", "reference")}
+    return {**keep, "contexts": len(sample.contexts), **scores}

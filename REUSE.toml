@@ -32,9 +32,9 @@ precedence = "override"
 SPDX-FileCopyrightText = "Bundesrepublik Deutschland and Land Nordrhein-Westfalen (official works, § 5 (1) UrhG)"
 SPDX-License-Identifier = "LicenseRef-amtliches-Werk"
 
-# The behaviour checks of the system prompt evaluation were written for this project.
+# The behaviour checks and the adversarial cases were written for this project.
 [[annotations]]
-path = "evaluation/prompt_checks.json"
+path = ["evaluation/prompt_checks.json", "evaluation/adversarial_cases.json"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 The jura_bot_compact contributors"
 SPDX-License-Identifier = "MIT"
