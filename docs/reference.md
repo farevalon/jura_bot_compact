@@ -6,6 +6,8 @@ Generated from the docstrings.
 
 ::: jura_bot_compact.core.llm
 
+::: jura_bot_compact.core.prompts
+
 ::: jura_bot_compact.core.usage
 
 ::: jura_bot_compact.data.federal_laws

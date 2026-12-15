@@ -27,7 +27,6 @@ from jura_bot_compact.retrieval.search import translate_query
 
 SearchMode = Literal["semantic", "keyword"]
 SECTION_LINE_RE = re.compile(r"^\[?((?:§|Art\.?) \d+[a-z]?(?: [^\]\n]{1,100})?)\]?$", re.MULTILINE)
-ABBREVIATION_RE = re.compile(r"\(([^()\n]{1,30})\)\s*$")
 CITATION_CHARS = 220
 
 
@@ -107,14 +106,7 @@ def section_body(text: str) -> str:
 
 def law_abbreviations(kb: KnowledgeBase) -> dict[str, str]:
     """Abbreviation per statute file, from its header line ("Allgemeines Gleichbehandlungsgesetz (AGG)")."""
-    names: dict[str, str] = {}
-    for chunk in kb.chunks:
-        meta = chunk.metadata
-        if meta["doc_type"] == "statute" and meta["page"] == 1 and meta["source"] not in names:
-            first_line = chunk.page_content.strip().splitlines()[0] if chunk.page_content.strip() else ""
-            found = ABBREVIATION_RE.search(first_line)
-            names[meta["source"]] = found[1].strip() if found else meta["source"].rsplit(".", 1)[0].upper()
-    return names
+    return kb.law_names()
 
 
 def match_laws(kb: KnowledgeBase, scores: Scores, limit: int) -> list[dict[str, Any]]:

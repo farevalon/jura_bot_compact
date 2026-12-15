@@ -204,3 +204,11 @@ def test_agent_uses_the_chosen_prompt(kb, embeddings, settings):
     system = RecordingModel.seen[0][0].content
     assert system.startswith("You are Jura Bot") and "Safety rules" not in system
     assert "search_legal_documents" in RecordingModel.bound
+
+
+def test_prompt_names_the_laws_in_the_knowledge_base(kb, embeddings, settings):
+    RecordingModel.seen = []
+    ctx = ToolContext(kb=kb, embeddings=embeddings, settings=settings)
+    run_agent("Hello", [], RecordingModel(responses=[AIMessage("Hi")]), ctx, prompt="system_structured")
+    system = RecordingModel.seen[0][0].content
+    assert "Laws in the knowledge base: AGG." in system and "## Guardrails" in system

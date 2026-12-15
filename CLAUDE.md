@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Jura Bot Compact: a single-user Streamlit research assistant for German anti-discrimination law (AGG), a course
 project and the compact version of
 [jura_bot](https://github.com/farevalon/jura_bot). LangChain + OpenRouter (OpenAI-compatible `ChatOpenAI`),
-advanced RAG, four tools, optional rule-based pseudonymization. Deployed on Render via `render.yaml`.
+advanced RAG, four tools; rule-based pseudonymization exists but is not offered in this version. Deployed on Render via `render.yaml`.
 Keep it simple: no multi-user features, one session view (case → similar cases and laws → assessment →
 follow-ups, star ratings), one Settings view (sidebar *Settings* button, `ss.view == "settings"`), and a
 sidebar with the saved sessions.
@@ -34,7 +34,8 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
 
 - `core/config.py`: every setting (models, chunking, limits such as `MAX_CASE_CHARS`, `MATCHES_SHOWN`,
   `MAX_CONTEXT_PASSAGES`, `RATE_LIMIT`, paths incl. `SESSION_DIR`, `LAWS_DIR`, `EMBEDDING_CACHE_DIR`),
-  `STRATEGIES` (incl. `"none"` = No RAG), `SYSTEM_PROMPTS`, `NO_RAG_PROMPT`; `Settings.rag`/`Settings.prompt`.
+  `STRATEGIES` (incl. `"none"` = No RAG), `SYSTEM_PROMPTS`, `NO_RAG_PROMPT`, `DEFAULT_LAWS` (laws on by
+  default: ArbGG, SBGG, LADG NRW); `Settings.rag`/`Settings.prompt`; `Settings.pseudonymize` defaults to False.
   `ROOT` is the repo root.
 - `core/llm.py`: the only factories, `get_chat_model` and `get_embeddings` (custom `OpenRouterEmbeddings`
   via `requests` so usage/cost is recorded). Tests monkeypatch these two module attributes.
@@ -45,8 +46,12 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
   incrementally with `add_files` (only the new file is embedded) and out with `remove_upload` +
   `KnowledgeBase.remove`. Section headings are `§ n` or `Art. n` lines, with or without a title.
   Statutes are never pseudonymized. `KnowledgeBase.subset(corpus_names())` = jura_bot's corpus only.
+  Law selection: `law_files()` lists the switchable statutes (`knowledge/laws/` + uploads, not the AGG);
+  `build_knowledge_base(skip=frozenset(...))` leaves files out; `KnowledgeBase.law_names()` gives each
+  statute's abbreviation (`matching.law_abbreviations` calls it).
   `retrieval/embedding_cache.py`: `EmbeddingCache` in `data/embeddings/<model>.npz` (gitignored), keyed by
-  SHA-256 of the chunk text; passed as `cache=` to `build_knowledge_base`/`add_files`. ~11,800 chunks in all.
+  SHA-256 of the chunk text; passed as `cache=` to `build_knowledge_base`/`add_files`, so switching a law on
+  embeds that law only. 1,229 chunks by default, ~11,800 with all laws.
 - `retrieval/search.py`: query translation → filters → dense and/or BM25 per variant → RRF; returns a
   `SearchTrace` that the UI visualises.
 - `chat/tools.py`: tools built per question around a `ToolContext`; they return text for the model and append
@@ -55,7 +60,8 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
   `ctx.sources` (`ToolContext.cite`).
 - `chat/agent.py`: manual tool-calling loop (`bind_tools`, `ToolMessage`), capped at `MAX_TOOL_STEPS`;
   `run_agent(context=...)` adds pre-matched chunks as numbered passages to the question; `rag=False` (No RAG)
-  keeps only the two calculators and uses `prompts/system_no_rag.md`.
+  keeps only the two calculators and uses `prompts/system_no_rag.md`. `laws_in(ctx)` fills the prompts'
+  `{laws}` placeholder from `kb.law_names()` (prompts without it ignore it).
 - `assessment/cases.py`: parses case notes (jura_bot's Facts / Legal assessment / Result; otherwise first line =
   title, last date = date). `assessment/matching.py`: per-chunk similarity (semantic cosine or keyword BM25 scaled
   to the best), best chunk per case note / per statute section, law labels from each law's header abbreviation,
@@ -66,21 +72,27 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
   OpenRouter. `data/nrw_laws.py` parses recht.nrw.de HTML into a `Law`; used only by `scripts/fetch_laws.py`.
   Tests use fake HTTP.
 - `chat/safety.py`: validation, injection patterns, `<passage>` wrapping, canary leak check, `RateLimiter`.
-- `privacy/pseudonymizer.py`: when enabled, documents (not statutes) are masked before embedding and case
-  texts, questions and history before matching and the agent; `main.run_question()` re-identifies the answer and sources for
-  display. The knowledge base and the pseudonymizer are cached together in `load_knowledge_base`
-  (`st.cache_resource`). Sessions keep the original (unmasked) text.
+- `privacy/pseudonymizer.py`: not offered in this version (no setting in the UI); `main.py` sets
+  `pseudonymizer = None`, so `mask()`/`unmask()` pass text through and case texts reach the provider unmasked.
+  The module and its tests are kept for a later version. Sessions keep the original text.
+- `main.load_knowledge_base(embedding_model, files, excluded, _tracker)`: `st.cache_resource(max_entries=1)`,
+  only one knowledge base in memory; `excluded` = `st.session_state.excluded_laws` (initialised from
+  `DEFAULT_LAWS`; the *Laws* form in Settings → *Knowledge base* changes it).
 
 - `evaluation/`: `retrieval.py` (hit@1/5/10, MRR per strategy), `judge.py` (LLM judge + string checks;
   `compare_answers`/`summarize_by` for the RAG and prompt comparisons), `behaviour.py` (system prompt checks
   from `evaluation/prompt_checks.json`: judge verdict AND code word checks) and `human.py` (star ratings from
   sessions, agreement with the judge), on jura_bot's 20 questions in `evaluation/questions_{en,de}.json`.
   Every evaluation runs on `kb.subset(corpus_names())`, never on the laws or uploads.
-- Settings view in `main.py`: sections *Model and privacy*, *Knowledge base*, *Usage and ratings*,
-  *Evaluation*; its widgets use `persist_state="session"` so they keep values while hidden.
+- Settings view in `main.py`: sections *Model and prompt* (name kept; it holds model, retrieval and the
+  system prompt), *Knowledge base* (laws form `laws_form` first), *Usage and ratings*, *Evaluation*; its widgets
+  use `persist_state="session"` so they keep values while hidden. `render_prompt` is the prompt viewer
+  (rendered/source, and a checklist from `core.prompts.prompt_profile`/`PRACTICES`, a keyword check).
 
-Prompts are in `prompts/*.md` (`---HUMAN---` splits system/human): `system` (full rules), `system_minimal`
-(baseline without the safety rules), `system_no_rag`, `query_translation`, `judge`, `behaviour_judge`;
+Prompts are in `prompts/*.md` (`---HUMAN---` splits system/human): `system` (full rules, the default),
+`system_structured` (Markdown sections, tone, workflow with self-check, output format, guardrails),
+`system_minimal` (baseline without the safety rules), `system_no_rag`, `query_translation`, `judge`,
+`behaviour_judge`. `system` and `system_structured` take `{laws}`, `{today}`, `{canary}`;
 `tests/test_core.py` checks the placeholders of all of them.
 
 Data: the top level of `knowledge/` is jura_bot's `agg_cases_v1` corpus, kept identical (101 documents, 343

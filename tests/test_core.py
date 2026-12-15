@@ -4,15 +4,16 @@ import pytest
 
 from jura_bot_compact.core import llm as llm_module
 from jura_bot_compact.core.config import Settings
-from jura_bot_compact.core.prompts import load_prompt, placeholders
+from jura_bot_compact.core.prompts import load_prompt, placeholders, prompt_profile
 from jura_bot_compact.core.usage import UsageTracker
 from jura_bot_compact.privacy.pseudonymizer import Pseudonymizer
 from jura_bot_compact.ui import export
 
 
 def test_prompt_placeholders_match_code():
-    system, human = load_prompt("system")
-    assert placeholders(system) == {"today", "canary"} and human == ""
+    for variant in ("system", "system_structured"):  # these name the laws in the knowledge base
+        system, human = load_prompt(variant)
+        assert placeholders(system) == {"today", "canary", "laws"} and human == "", variant
     system, human = load_prompt("query_translation")
     assert placeholders(system) == {"n"} and placeholders(human) == {"question"}
     for variant in ("system_minimal", "system_no_rag"):  # every system prompt gets the date and the canary
@@ -119,3 +120,17 @@ def test_exports():
     assert csv_text.splitlines()[0] == "role,content,sources,tools" and "agg.txt p. 2" in csv_text
     assert "## Assistant" in export.to_markdown(MESSAGES)
     assert export.to_pdf(MESSAGES).startswith(b"%PDF")
+
+
+def test_prompt_profile_finds_the_practices():
+    structured = prompt_profile(load_prompt("system_structured")[0])
+    assert all(structured["practices"].values()) and structured["sections"] >= 6
+    minimal = prompt_profile(load_prompt("system_minimal")[0])
+    assert minimal["practices"]["Role"] and not minimal["practices"]["Guardrails"]
+    assert not minimal["practices"]["Audience and tone"] and minimal["words"] < 100
+    assert prompt_profile("You are X.\n\nRules:\n- one\n- two\n1. three") == {
+        "words": 10,
+        "sections": 1,
+        "rules": 3,
+        "practices": prompt_profile("You are X.")["practices"],
+    }

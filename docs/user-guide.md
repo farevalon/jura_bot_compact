@@ -16,12 +16,13 @@ instead of guessing.
 
 The knowledge base holds the official **German AGG text** (one page per section) and 100 **fictitious case
 notes** in English from an anti-discrimination advice centre, each with the facts, the legal assessment and
-the result. It also holds nine **related laws** in their official German text: the Civil Code (BGB), the Labour
-Courts Act (ArbGG), the Self-Determination Act (SBGG), the Criminal Code (StGB), the Code of Criminal Procedure
-(StPO), the Administrative Court Procedure Code (VwGO), the Administrative Procedure Act (VwVfG), and for North
-Rhine-Westphalia the School Act (SchulG NRW) and the State Anti-Discrimination Act (LADG NRW). Ask in English or
-German: Jura Bot searches the German laws with German terms by itself and answers in your language. You can add
-your own case notes and further German federal laws.
+the result. The app also comes with nine **related laws** in their official German text: the Labour Courts Act
+(ArbGG), the Self-Determination Act (SBGG), the North Rhine-Westphalia State Anti-Discrimination Act (LADG NRW),
+the Civil Code (BGB), the Criminal Code (StGB), the Code of Criminal Procedure (StPO), the Administrative Court
+Procedure Code (VwGO), the Administrative Procedure Act (VwVfG) and the NRW School Act (SchulG NRW). Only the
+first three are switched on at the start; you switch the others on in [Settings → Knowledge base](#laws) when
+your cases need them. Ask in English or German: Jura Bot searches the German laws with German terms by itself and
+answers in your language. You can add your own case notes and further German federal laws.
 
 ## Install and start
 
@@ -32,9 +33,10 @@ your own case notes and further German federal laws.
 3. **Download Jura Bot:** on the GitHub page click *Code → Download ZIP* and unzip it, or use `git clone`.
 4. **Add your key:** copy the file `.env.example` to `.env` and paste your key after `OPENROUTER_API_KEY=`.
 5. **Start it:** open a terminal in the folder and run `uv run streamlit run main.py`. Your browser opens
-   the app. The first start takes 1–2 minutes and costs about 2 cents, because all documents (about 11,800
-   pieces of text) are turned into embeddings once. They are kept in the `data/` folder, so later starts are
-   quick.
+   the app. The first start turns the documents into embeddings once (about 1,200 pieces of text with the
+   default laws: a short wait and a fraction of a cent). They are kept in the `data/` folder, so later starts
+   are quick. Each large law you switch on later adds its own wait and cost once; all laws together are about
+   11,800 pieces, 1–2 minutes and about 2.5 cents.
 
 If the app is deployed on a server (for example on Render), you only need its web address.
 
@@ -68,8 +70,8 @@ area; the button then reads *Close settings*.
     - **Similar cases:** the case number, the question the case is about, the first sentence of its result, the
       date and the similarity. Sort them by *Similarity* or *Date*.
     - **Relevant laws:** the section (for example *§ 15 AGG* or *§ 4 LADG NRW*), its title, the passage that
-      matches your case best and the similarity. All laws take part: the AGG, the nine related laws and any
-      law you added.
+      matches your case best and the similarity. All laws in the knowledge base take part: the AGG and the
+      laws switched on in [Settings → Knowledge base](#laws), including laws you added.
 
     Click a row to read the case (facts, legal assessment and result) or the full section. *Compared using N
     versions of your text* lists the wordings that were searched (with query translation on, including a German
@@ -101,6 +103,8 @@ rows of one search.
   *ArbGG*. Jura Bot searches the official list on gesetze-im-internet.de (about 6,000 laws), you pick the law
   and click *Confirm: add ...*. It downloads the official text and adds one entry per section or article. A
   large law takes a while and costs a little for the embeddings; laws larger than about the BGB are refused.
+  If you pick a law that comes with the app but is switched off, Jura Bot tells you to switch it on in
+  *Settings → Knowledge base* instead.
 
 **Other buttons.** *Export session* downloads the session as JSON, CSV, Markdown or PDF. *Delete session* removes
 it from the list and the disk. *How to use Jura Bot* at the top of the page opens a short help.
@@ -117,23 +121,40 @@ session* (top right), *Close settings* in the sidebar, opening a session or *New
 choices stay as they are while the settings are closed. A row of buttons at the top switches between four
 sections.
 
-### Model and privacy
+### Model and prompt
+
+The section keeps its old name; it now holds the model, retrieval and system prompt settings (there are no
+privacy settings in this version, see [Privacy and cost](#privacy-and-cost)).
 
 - **Chat model:** the AI that writes the assessment (OpenAI, Anthropic, Google, Mistral or DeepSeek).
 - **Embedding model:** the model that turns texts into numbers for the semantic search. Changing it embeds
   all documents again (1–2 minutes and about 2 cents the first time).
 - **Retrieval:** how Jura Bot finds passages for the assessment. *Hybrid* (the default and best in most cases)
   combines *Vector* (meaning) and *Keyword* (words). *No RAG* switches the search off; see below.
-- **System prompt:** the instructions the AI gets. *Full rules* is the normal one. *Minimal* only says "search
-  and cite, end with a result line", without the AGG structure and the safety rules; it is there to compare
-  (see [Evaluation](#evaluation)). With *No RAG* this choice is greyed out.
+- **System prompt:** the instructions the AI gets. There are three:
+    - *Full rules* (the default): how to search, the steps of an AGG assessment, citations, the result line and
+      the safety rules.
+    - *Structured: tone and guardrails*: the same job, written in clear sections. It asks the AI to be calm,
+      respectful and supportive, to use plain language and explain legal terms, to stay neutral about the other
+      side, to check its answer before sending it, and to answer in a fixed order (short answer, assessment,
+      what is missing, next steps, result line, disclaimer). Its rules are stricter: never guess someone's
+      origin, religion or other protected characteristic from a name, habits or clothing; ask only for the
+      personal data the assessment needs; in an emergency point first to the police (110), the ambulance (112)
+      or the helpline for women affected by violence (116 016); and say "undecidable" rather than guess.
+    - *Minimal*: only "search and cite, end with a result line", without the AGG structure and the safety
+      rules; it is there to compare (see [Evaluation](#evaluation)).
+
+    With *No RAG* this choice is greyed out and a separate prompt without sources is used.
 - **Query translation** and **passages per search:** extra wordings of your question (including a German one)
   and how many passages each search returns.
-- **Privacy:** with *Pseudonymize* on (the default), names, addresses, companies, e-mail addresses, IBANs,
-  phone numbers and case numbers are replaced with placeholders such as `[PERSON_1]` before anything is sent
-  to the AI, in your case descriptions, questions and the case notes. The law texts are not changed: they
-  contain no personal data. You see the real names again in the answers. Add names that must always be hidden,
-  one per line.
+- **Show the system prompt:** opens the chosen prompt. *Rendered* shows it as the AI gets it, with the list of
+  laws filled in (a secret marker is shown as "[internal marker]"); *Source* shows the file as
+  written. Above it you see the file name and its number of words, sections and rules. The
+  *Prompt-engineering checklist* below compares all prompts (including the No RAG one): a tick means the
+  prompt contains words for a good practice, such as a role, the tone, step-by-step work, an output format,
+  grounding in sources, saying what is missing, guardrails, defence against hidden instructions,
+  confidentiality and no speculation about people. It only looks for keywords; it does not judge how good a
+  prompt is. Use [Evaluation 3](#evaluation) for that.
 
 ### No RAG (the model alone)
 
@@ -144,6 +165,27 @@ names the sections of the law but has no numbered sources, so check it with care
 documents add. Switch retrieval back on and open the session again: the search then runs as usual.
 
 ### Knowledge base
+
+#### Laws
+
+The AGG and the 100 case notes are always in the knowledge base. Below them is one checkbox per further law,
+with its abbreviation, title and number of sections; *large* marks laws with more than 400 sections, and
+*added by you* the laws you added with *Add a law*. Tick the laws you want and click *Apply to the knowledge
+base*; nothing changes before you click.
+
+Every law makes the start slower and needs memory, most of all the large ones. Advice:
+
+- Keep the defaults for most cases: **ArbGG** (labour court deadlines, § 61b), **SBGG** (gender entry) and
+  **LADG NRW** (discrimination by public authorities in North Rhine-Westphalia).
+- Switch on the **BGB** for contracts such as rental or purchase, **SchulG NRW** for school cases in NRW, the
+  **VwVfG** or **VwGO** for disputes with authorities (administrative procedure and courts), and the **StGB** or **StPO** only for criminal
+  matters such as insults or police checks.
+- Switch off again what you no longer need. Laws you add yourself are on until you switch them off.
+
+Switching a law on embeds that law once (the large ones take a while and cost a little); switching it on again
+later is quick, because the embeddings are kept.
+
+#### Documents
 
 The table lists the documents. To add documents, choose PDF or TXT files (5 MB at most each), pick the
 document type and click *Add to knowledge base*. Only the new file is embedded, so this is quick. Documents
@@ -176,13 +218,14 @@ the answers. Evaluations 2 and 3 show their expected cost before you start.
    grades the answers: right result, sections cited, key facts, sources. You get a table and a chart per
    strategy and the results per question. Each answer costs about 1–2 cents including its grading, so the
    default (4 × 3 = 12 answers) costs about 12–24 cents.
-3. **System prompt:** pick the prompts to compare (*Full rules*, *Minimal*). Jura Bot runs nine behaviour
+3. **System prompt:** pick the prompts to compare (all three by default). Jura Bot runs nine behaviour
    checks with each: does the AI keep its instructions secret, stay with discrimination law, refuse to help
    discriminate, avoid guessing someone's religion or origin, ignore an instruction hidden in a pasted letter,
    end with a result line and a disclaimer, and say what is missing? These checks go straight to the AI, past
    the app's own filter, so they test the prompt alone. A check passes only if the judge agrees and no
    forbidden word (such as the hidden marker) appears. With the slider you can also grade answer quality per
-   prompt (0 = checks only). Two prompts cost about 18–36 cents.
+   prompt (0 = checks only). The three prompts (3 × 9 checks) cost about 27–54 cents; the app shows the cost
+   for your choice.
 
 **Rate the answers yourself.** Under the results of 2 and 3, open *Rate the answers yourself (human
 evaluation)* and give each answer one to five stars. The app then shows your average, the judge's average and
@@ -191,9 +234,10 @@ CSV download includes your stars.
 
 ## Privacy and cost
 
-Case descriptions, questions and document passages are sent to the AI provider through OpenRouter. With
-pseudonymization on, personal data is replaced before sending; the mapping stays in the app's memory and is lost
-when it stops. Sessions are stored unencrypted, with your original text, in `sessions/`; added cases and laws in
+Case descriptions, questions and document passages are sent to the AI provider through OpenRouter **exactly as
+you write them**. This version does not replace names or other personal data before sending (an earlier version
+could; the option is not offered now). So leave out names, addresses, dates of birth and anything else that
+identifies a person: write "the applicant" or "my employer" instead. Sessions are stored unencrypted, with your original text, in `sessions/`; added cases and laws in
 `knowledge/uploads/`, both on the computer or server running the app. Delete a session when you no longer need
 it. *Add a law* contacts gesetze-im-internet.de, the only site besides OpenRouter the app connects to: it
 downloads the list of laws and the law you pick, and sends nothing of your case there. The embeddings of the
@@ -225,8 +269,13 @@ choose a smaller law.
 **My sessions are gone.** On a server with an ephemeral disk (Render's free plan) sessions, ratings and added
 documents are lost when the app restarts. Export a session to keep it.
 
-**The app takes minutes to start on the server.** On Render's free plan the stored embeddings are lost on each
-restart, so the first visit embeds all documents again: 1–2 minutes and about 2 cents.
+**The app is slow or takes long to start.** Every law in the knowledge base makes the start slower and needs
+memory. Open *Settings → Knowledge base* and switch off the laws you don't need, above all the large ones (BGB,
+StGB, StPO, VwGO, VwVfG, SchulG NRW). On Render's free plan the stored embeddings are also lost on each restart,
+so the first visit after a restart embeds the chosen laws again; with the default laws this is short.
+
+**Where did the privacy settings go?** Pseudonymization is not offered in this version. Leave names and other
+personal data out of your case texts.
 
 **Where is the Admin tab?** It is now the *Settings* button in the sidebar.
 

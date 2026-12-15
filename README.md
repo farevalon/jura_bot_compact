@@ -17,9 +17,9 @@ AGG), built with **LangChain**, **OpenRouter** and **Streamlit** and deployed in
 describe a case; it lists the **most similar case notes and AGG sections** with their similarity, then assesses
 the case with **advanced RAG** (query translation, metadata filters, hybrid search with Reciprocal Rank Fusion),
 **tool calling** (document search, deadline calculator, compensation frame under § 15 (2) AGG) and numbered
-citations. Besides the AGG, the knowledge base holds nine related laws (BGB, ArbGG, SBGG, StGB, StPO, VwGO,
-VwVfG, SchulG NRW, LADG NRW); you can add your own case notes and further German federal laws. Personal data can
-optionally be **pseudonymized** before anything reaches a model.
+citations. Besides the AGG, the app ships nine related laws (BGB, ArbGG, SBGG, StGB, StPO, VwGO, VwVfG,
+SchulG NRW, LADG NRW); you choose in Settings which are in the knowledge base (by default the ArbGG, SBGG and
+LADG NRW, so the app starts fast). You can add your own case notes and further German federal laws.
 
 It is the compact course-project version of [jura_bot](https://github.com/farevalon/jura_bot): one user, a
 session view and a Settings view (opened from the sidebar), and the same corpus and 20 evaluation questions
@@ -35,13 +35,14 @@ session view and a Settings view (opened from the sidebar), and the same corpus 
 3. Copy `.env.example` to `.env` and paste your key after `OPENROUTER_API_KEY=`.
 4. Run `uv run streamlit run main.py`; the app opens in your browser.
 5. Describe a case (or drop a TXT/PDF file), click *Find similar cases and laws*, then *Assess the case*
-   and rate the answer with the stars; change models and see costs with the **Settings** button in the sidebar.
+   and rate the answer with the stars; change models, choose the laws and see costs with the **Settings**
+   button in the sidebar.
 
-**Privacy and cost:** case texts and document passages go to the AI provider through OpenRouter; with
-pseudonymization on (the default), names, addresses and similar data are replaced first. Sessions are saved
-with the original text in the local `sessions/` folder. *Add a law* downloads from gesetze-im-internet.de, the
-only other site the app contacts. An assessment usually costs less than a cent; the first start embeds the
-knowledge base once (1–2 minutes, about $0.02). The full
+**Privacy and cost:** case texts and document passages go to the AI provider through OpenRouter **as you type
+them**: this version does not mask names, so leave out names and other personal data. Sessions are saved with
+the original text in the local `sessions/` folder. *Add a law* downloads from gesetze-im-internet.de, the only
+other site the app contacts. An assessment usually costs less than a cent; the first start embeds the default
+knowledge base once (about a tenth of the 1.5 minutes and $0.025 that all laws take). The full
 [user guide](https://farevalon.github.io/jura_bot_compact/user-guide/) explains every screen.
 
 ## Quick start (developers)
@@ -61,22 +62,22 @@ Deploy on [Render](https://render.com) with the included `render.yaml` blueprint
 
 | Area | What |
 |---|---|
-| Knowledge base | official German AGG (one page per §) + 100 English case notes from jura_bot (101 documents, 343 pages), plus nine related laws in `knowledge/laws/` (ArbGG, BGB, SBGG, StGB, StPO, VwGO, VwVfG, SchulG NRW, LADG NRW): about 11,800 chunks, one multilingual index; embeddings cached on disk per model; add case notes (TXT/PDF) and German federal laws from gesetze-im-internet.de, embedded incrementally |
+| Knowledge base | official German AGG (one page per §) + 100 English case notes from jura_bot (101 documents, 343 pages), plus nine related laws in `knowledge/laws/` (ArbGG, BGB, SBGG, StGB, StPO, VwGO, VwVfG, SchulG NRW, LADG NRW), each switched on or off in Settings: by default ArbGG, SBGG and LADG NRW (1,229 chunks), all laws about 11,800 chunks; one multilingual index; embeddings cached on disk per model; add case notes (TXT/PDF) and German federal laws from gesetze-im-internet.de, embedded incrementally |
 | Case matching | similar cases (case, question, assessment, date, similarity %) and relevant laws (§, title, citation, similarity %); semantic (cosine) or keyword (BM25) search; click a row to read it |
-| RAG | per-page chunking with legal separators; query translation (multi-query, DE↔EN, step-back); `doc_type`/`language` filters; dense + BM25 search fused with RRF; switchable strategy (hybrid, vector, keyword or *No RAG*: the model answers from its own knowledge); two system prompts (full rules, minimal) |
+| RAG | per-page chunking with legal separators; query translation (multi-query, DE↔EN, step-back); `doc_type`/`language` filters; dense + BM25 search fused with RRF; switchable strategy (hybrid, vector, keyword or *No RAG*: the model answers from its own knowledge); three system prompts (full rules, structured with tone and guardrails, minimal), viewable in Settings with a prompt-engineering checklist |
 | Tools | `search_legal_documents`, `calculate_deadline` (§ 15 (4) / § 21 (5) AGG, § 193 BGB), `calculate_compensation_frame` (§ 15 (2) AGG), `list_documents` |
-| Security | input/upload validation, prompt-injection detection, passages as data, system-prompt canary, rate limit, optional pseudonymization |
+| Security | input/upload validation, prompt-injection detection, passages as data, system-prompt canary, rate limit, guardrails against speculation about protected characteristics (pseudonymization is not offered in this version) |
 | Design | compact, rounded layout for phones and desktops; colour themes in the sidebar: rainbow, orange, berry, light green, non-binary |
 | UI | sessions saved as JSON (sidebar list, reopen, delete), assessment and follow-up questions with live progress, tool-call steps, RAG visualisation, charts, sources, 1–5 star rating per answer, export (JSON/CSV/Markdown/PDF), help |
-| Settings | *Settings* button in the sidebar: 5 chat models from different vendors, 2 embedding models, retrieval and system prompt, privacy; uploads, removal of added documents and document preview (page by page); usage and cost; your ratings by setting |
+| Settings | *Settings* button in the sidebar: 5 chat models from different vendors, 2 embedding models, retrieval and system prompt (with a prompt viewer); the laws in the knowledge base, uploads, removal of added documents and document preview (page by page); usage and cost; your ratings by setting |
 | Evaluation | on jura_bot's corpus and 20 questions (English or German): retrieval (hit@1/5/10, MRR); RAG keyword vs vector vs hybrid vs no RAG, graded by an LLM judge (outcome accuracy, reference coverage, cited §); system prompt behaviour checks (secrecy, domain, discrimination, injection, result line); your own star ratings compared with the judge |
 
 ## Structure
 
 ```text
 main.py                  Streamlit entry point (session view, Settings view, sessions sidebar)
-prompts/                 system (full rules), system_minimal, system_no_rag, query-translation, judge and
-                         behaviour_judge prompts
+prompts/                 system (full rules), system_structured, system_minimal, system_no_rag,
+                         query-translation, judge and behaviour_judge prompts
 knowledge/               agg.txt + c001–c100.txt + manifest.json (jura_bot's corpus, document types)
   laws/                  nine more laws (federal and NRW) + manifest.json, written by scripts/fetch_laws.py
 evaluation/              jura_bot's 20 questions (questions_en.json, questions_de.json), prompt_checks.json
@@ -90,9 +91,9 @@ src/jura_bot_compact/
   assessment/            case-note parser, case and law matching, saved sessions
   evaluation/            retrieval metrics, LLM-as-judge, prompt behaviour checks, human ratings
   chat/                  tools, tool-calling loop, safety checks
-  privacy/               pseudonymizer
+  privacy/               pseudonymizer (not used in this version)
   ui/                    message and match-table rendering, colour themes, export
-tests/                   pytest + AppTest, with fake models (105 tests)
+tests/                   pytest + AppTest, with fake models (111 tests)
 docs/                    MkDocs site (GitHub Pages, Read the Docs theme)
 ```
 

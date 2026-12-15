@@ -14,9 +14,11 @@ cp .env.example .env             # then set OPENROUTER_API_KEY
 uv run streamlit run main.py     # http://localhost:8501
 ```
 
-The first start embeds the whole knowledge base (about 11,800 chunks, about 1 million tokens): 1–2 minutes and
-about $0.02 with `text-embedding-3-small`. The vectors are kept in `data/embeddings/`, so later starts only
-embed chunks that are new or changed.
+The first start embeds the default knowledge base: the AGG, the 100 case notes and the ArbGG, SBGG and LADG NRW
+(`DEFAULT_LAWS` in `config.py`), 1,229 chunks, about a tenth of the time and cost of all laws. The other laws
+are switched on in *Settings → Knowledge base*; with all of them the knowledge base has 11,797 chunks (about 1
+million tokens, about 98 s and $0.025 with `text-embedding-3-small`). The vectors are kept in
+`data/embeddings/`, so later starts and switching a law on again only embed chunks that are new or changed.
 
 The VS Code workspace needs nothing special: select `.venv` as the interpreter.
 
@@ -28,15 +30,17 @@ The VS Code workspace needs nothing special: select `.venv` as the interpreter.
 | Models, chunk size, limits (case text, matches shown, context passages), rate limit | `src/jura_bot_compact/core/config.py` |
 | Judge model for the answer evaluation | `JUDGE_MODEL`, `FALLBACK_JUDGE_MODEL` in `config.py` |
 | Retrieval strategies and system prompts offered in Settings | `STRATEGIES` (hybrid, vector, keyword, no RAG), `SYSTEM_PROMPTS`, `NO_RAG_PROMPT` in `config.py` |
-| Prompts | `prompts/system.md` (full rules), `prompts/system_minimal.md`, `prompts/system_no_rag.md`, `prompts/query_translation.md`, `prompts/judge.md`, `prompts/behaviour_judge.md` |
+| Laws on by default | `DEFAULT_LAWS` in `config.py` (file names in `knowledge/laws/`); the others are opt-in in *Settings → Knowledge base* |
+| Prompts | `prompts/system.md` (full rules), `prompts/system_structured.md` (structured: tone and guardrails), `prompts/system_minimal.md`, `prompts/system_no_rag.md`, `prompts/query_translation.md`, `prompts/judge.md`, `prompts/behaviour_judge.md` |
 | Knowledge base | TXT and PDF files in `knowledge/` (`agg.txt` + `c001.txt`–`c100.txt`, jura_bot's corpus), document types and languages in `knowledge/manifest.json`; nine related laws in `knowledge/laws/` (`LAWS_DIR`, own `manifest.json`); added cases and laws in `knowledge/uploads/` (gitignored) |
 | Embedding cache | `data/embeddings/<model>.npz` (`EMBEDDING_CACHE_DIR`, gitignored), one file per embedding model |
 | Saved sessions | JSON files in `sessions/` (gitignored, original text) |
 | Evaluation questions | `evaluation/questions_en.json`, `evaluation/questions_de.json` (not part of the knowledge base); system prompt behaviour checks in `evaluation/prompt_checks.json` |
 | Streamlit options | `.streamlit/config.toml` (no usage statistics, 5 MB uploads) |
 
-Adding a file to `knowledge/` or `knowledge/laws/` rebuilds the knowledge base on the next interaction: the
-cache key includes every file's modification time. A rebuild takes vectors of unchanged chunks from the
+Adding a file to `knowledge/` or `knowledge/laws/`, or changing the law selection, rebuilds the knowledge base
+on the next interaction: the cache key includes every file's modification time and the laws switched off. Only
+one knowledge base is kept in memory. A rebuild takes vectors of unchanged chunks from the
 embedding cache and embeds only new ones, in batches of 128. Documents added in the app (*Add cases*, *Add a
 law*, uploads in *Settings → Knowledge base*) are saved to `knowledge/uploads/` and embedded incrementally:
 only the new file is embedded, without a rebuild.
@@ -65,9 +69,14 @@ The repository contains a [Render blueprint](https://render.com/docs/blueprint-s
     - Its disk is ephemeral: saved sessions in `sessions/` (with their ratings), added documents in
       `knowledge/uploads/`, the embedding cache in `data/embeddings/` and logs are lost on redeploy or restart.
       Export sessions you want to keep; commit permanent documents to `knowledge/` instead.
-    - So the first visit after each restart embeds the whole knowledge base again: about 11,800 chunks, 2–3
-      minutes and about $0.02. The knowledge base needs about 160 MB of memory at its peak while building
-      (72 MB of float32 vectors), within the free plan's 512 MB.
+    - So the first visit after each restart embeds the knowledge base again. With the default laws it is
+      small (1,229 chunks, a peak of 17 MB of memory while building), so the first visit is fast. Every large
+      law switched on in *Settings → Knowledge base* costs time and memory on this small machine: with all laws
+      it is 11,797 chunks, about 1.5 minutes, $0.025 and a peak of 158 MB (72 MB of float32 vectors), within
+      the free plan's 512 MB but slow on its little CPU. The law selection is per browser session, so after a
+      restart the app starts again with the default laws.
+    - Case texts reach the model provider unmasked (pseudonymization is not offered in this version): tell
+      users to leave out names.
     - Adding a law needs outbound access to gesetze-im-internet.de.
     - The app has no login. Anyone with the URL can use your API key's credit, limited by the rate limit
       (30 questions per hour, `RATE_LIMIT` in `config.py`). Set a credit limit on the key at openrouter.ai.

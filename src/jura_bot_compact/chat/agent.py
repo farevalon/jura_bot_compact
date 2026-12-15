@@ -73,7 +73,7 @@ def run_agent(
         passages = "\n\n".join(ctx.cite(i)[1] for i in context)
         content = f"{question}\n\n{CONTEXT_INTRO}\n\n{passages}"
     messages: list[BaseMessage] = [
-        SystemMessage(system.format(today=date.today().isoformat(), canary=CANARY)),
+        SystemMessage(system.format(today=date.today().isoformat(), canary=CANARY, laws=laws_in(ctx))),
         *history_messages(history),
         HumanMessage(content),
     ]
@@ -107,6 +107,11 @@ def run_agent(
             reply = llm.invoke([*(m for m in messages if not _has_tool_calls(m)), final])
     answer = check_answer(str(reply.content).strip()) or "Sorry, I could not produce an answer."
     return AgentResult(answer, ctx.steps, ctx.sources, round(time.monotonic() - started, 1))
+
+
+def laws_in(ctx: ToolContext) -> str:
+    """The laws in the knowledge base, for the prompts' {laws} placeholder (prompts without it ignore it)."""
+    return ", ".join(sorted(set(ctx.kb.law_names().values()), key=str.lower)) or "none"
 
 
 def _has_tool_calls(message: BaseMessage) -> bool:
