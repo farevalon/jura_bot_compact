@@ -45,10 +45,14 @@ class Sample:
     tools: list[str] = field(default_factory=list)
 
 
+JUDGE_MAX_TOKENS = 4000  # RAGAS and DeepEval judges list every claim of an answer; 1,500 cut them off
+
+
 def judge_settings(settings: Settings) -> Settings:
-    """Settings for the judge: another vendor than the chat model, temperature 0 (as in the app)."""
+    """Settings for every judge (in the app and in tests/evals): another vendor than the chat model, temperature
+    0, no reasoning, and room for the long statement lists the RAGAS and DeepEval judges write."""
     model = JUDGE_MODEL if settings.model != JUDGE_MODEL else config.FALLBACK_JUDGE_MODEL
-    return replace(settings, model=model, temperature=0.0)
+    return replace(settings, model=model, temperature=0.0, max_tokens=JUDGE_MAX_TOKENS, reasoning=False)
 
 
 def reference_text(question: dict[str, Any]) -> str:

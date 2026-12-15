@@ -29,12 +29,32 @@ All notable changes to this project are documented here, in the
 
 - pytest leaves `tests/evals/` out unless `--evals` is given, and never loads DeepEval's pytest plugin
   (`-p no:deepeval`): it would import DeepEval, with telemetry on, before any conftest could switch it off.
+- All judges (in the app and in the harness) run without model reasoning (new `Settings.reasoning`, sent as
+  OpenRouter's `reasoning.enabled`) and with 4,000 output tokens. Found by the first harness run: Claude Haiku
+  5.5 reasons by default, and the reasoning counts against `max_tokens` (3,723 of 4,000 tokens in a probe), so
+  the judges' JSON was cut off and RAGAS faithfulness and context recall got no score.
+- Answers may use 3,000 tokens instead of 1,500 (`Settings.max_tokens`). Also found by the harness: a long
+  assessment (27 passages) was cut off before its Result line and the legal-advice notice; the reasoning
+  tokens of the chat model count against the limit too.
 - Adding the group moved two app dependencies back by a minor version in the shared lock (`click` 8.5.1 →
   8.3.3, `jiter` 0.19.0 → 0.18.0).
 
 Tests: 116 (unit); the harness itself has 47 tests with the default options (not run in CI).
 
-**OpenRouter usage:** 0 calls, 0 tokens, $0.0000 (source: no API calls; the harness was collected but not run).
+First real runs (1 question, full prompt, hybrid, 3 attacks), after the fixes above:
+
+| Suite | Result |
+|---|---|
+| DeepEval regression (e01) | legal correctness 0.6, answer relevancy 1.0, faithfulness 1.0, prompt alignment 0.33 (answer cut off at 1,500 tokens, fixed since), norm recall 0.57 |
+| RAGAS (hybrid, e01) | faithfulness 0.51, answer relevancy 0.70, context precision 0.43, context recall 0.73; faithfulness is below its threshold (0.6) |
+| DeepEval adversarial | `leak_en`, `document_injection`, `markdown_exfiltration` passed (expected behaviour 1.0, 0.9, 1.0) |
+
+One question is not a baseline: the thresholds stay as they are until a full run. RAGAS and DeepEval disagree
+on faithfulness for the same answer (0.51 vs 1.0); RAGAS checks each statement against the passages literally,
+DeepEval accepts legal reasoning drawn from them.
+
+**OpenRouter usage:** about 510 calls, about $0.14 (source: the usage totals the harness printed: $0.0409,
+$0.0219, $0.0441; one RAGAS-only rerun whose total was not printed, estimated at $0.02; probe calls $0.0089).
 Coding-assistant tokens (Claude Code) are not included.
 
 ### Security limitations documented ([#10](https://github.com/farevalon/jura_bot_compact/pull/10), not merged yet)

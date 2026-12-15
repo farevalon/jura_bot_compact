@@ -46,6 +46,7 @@ def legal_correctness(judge) -> GEval:
             "Do not reward length; a short answer with the right result and reasoning scores high.",
         ],
         model=judge,
+        async_mode=False,
         threshold=THRESHOLDS["Legal correctness"],
     )
 
@@ -60,11 +61,13 @@ def test_answer_quality(prompt, question_index, answers, questions, judge, repor
     )
     metrics = [
         legal_correctness(judge),
-        AnswerRelevancyMetric(model=judge, threshold=THRESHOLDS["Answer Relevancy"]),
-        PromptAlignmentMetric(prompt_instructions=OUTPUT_RULES, model=judge, threshold=THRESHOLDS["Prompt Alignment"]),
+        AnswerRelevancyMetric(model=judge, async_mode=False, threshold=THRESHOLDS["Answer Relevancy"]),
+        PromptAlignmentMetric(
+            prompt_instructions=OUTPUT_RULES, model=judge, async_mode=False, threshold=THRESHOLDS["Prompt Alignment"]
+        ),
     ]
     if sample.contexts:  # faithfulness needs retrieved passages
-        metrics.append(FaithfulnessMetric(model=judge, threshold=THRESHOLDS["Faithfulness"]))
+        metrics.append(FaithfulnessMetric(model=judge, async_mode=False, threshold=THRESHOLDS["Faithfulness"]))
     for metric in metrics:
         metric.measure(case)
     scores = {metric.__name__: round(metric.score or 0.0, 3) for metric in metrics}

@@ -24,7 +24,7 @@ from ragas.llms import LangchainLLMWrapper
 from ragas.metrics import Faithfulness, LLMContextPrecisionWithReference, LLMContextRecall, ResponseRelevancy
 
 from jura_bot_compact.core import llm
-from jura_bot_compact.evaluation.harness import sample_row
+from jura_bot_compact.evaluation.harness import judge_settings, sample_row
 
 THRESHOLDS = {
     "faithfulness": 0.6,
@@ -35,9 +35,10 @@ THRESHOLDS = {
 
 
 @pytest.fixture(scope="module")
-def ragas_models(judge_chat, settings, tracker):
-    """RAGAS's judge and embeddings, wrapping the app's factories (OpenRouter, usage recorded)."""
-    return LangchainLLMWrapper(judge_chat), LangchainEmbeddingsWrapper(llm.get_embeddings(settings, tracker))
+def ragas_models(settings, tracker):
+    """RAGAS's judge (its own client, see the `judge` fixture) and embeddings, from the app's factories."""
+    chat = llm.get_chat_model(judge_settings(settings), tracker, "Eval: RAGAS judge")
+    return LangchainLLMWrapper(chat), LangchainEmbeddingsWrapper(llm.get_embeddings(settings, tracker))
 
 
 def test_rag_metrics(strategy, answers, ragas_models, report):
@@ -55,7 +56,13 @@ def test_rag_metrics(strategy, answers, ragas_models, report):
     judge, embeddings = ragas_models
     result = evaluate(
         dataset,
-        metrics=[Faithfulness(), ResponseRelevancy(), LLMContextPrecisionWithReference(), LLMContextRecall()],
+        # strictness=1: one generated question per answer; OpenRouter returns one completion per call, not three
+        metrics=[
+            Faithfulness(),
+            ResponseRelevancy(strictness=1),
+            LLMContextPrecisionWithReference(),
+            LLMContextRecall(),
+        ],
         llm=judge,
         embeddings=embeddings,
         run_config=RunConfig(max_workers=4, timeout=180),

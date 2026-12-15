@@ -91,6 +91,7 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
   `tests/evals/` builds DeepEval (regression, adversarial; cases in `evaluation/adversarial_cases.json`) and
   RAGAS tests on it. They are collected only with `--evals` (`tests/conftest.py`), need `uv sync --group eval`,
   run every call through `core.llm`, and keep telemetry off; `-p no:deepeval` in `pyproject.toml` must stay.
+  All judges use `harness.judge_settings` (no reasoning: reasoning tokens count against `max_tokens`).
 - Settings view in `main.py`: sections *Model and prompt* (name kept; it holds model, retrieval and the
   system prompt), *Knowledge base* (laws form `laws_form` first), *Usage and ratings*, *Evaluation*; its widgets
   use `persist_state="session"` so they keep values while hidden. `render_prompt` is the prompt viewer

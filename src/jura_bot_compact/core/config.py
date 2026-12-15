@@ -79,7 +79,10 @@ class Settings:
     query_translation: bool = True
     top_k: int = 5
     temperature: float = 0.1
-    max_tokens: int = 1500
+    max_tokens: int = 3000  # incl. reasoning tokens; at 1,500 long assessments lost their Result line and notice
+    # Model reasoning (OpenRouter `reasoning.enabled`); None = the provider's default. Reasoning tokens count
+    # against max_tokens, so the judges turn it off: Claude Haiku 5.5 otherwise spent 3,723 of 4,000 on it.
+    reasoning: bool | None = None
     pseudonymize: bool = False  # off in this version (no setting in the UI); the pseudonymizer is kept
     system_prompt: str = "system"  # a key of SYSTEM_PROMPTS
 

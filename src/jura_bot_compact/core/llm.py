@@ -25,7 +25,8 @@ def get_chat_model(settings: Settings, tracker: UsageTracker, feature: str = "Ch
         max_tokens=settings.max_tokens,
         timeout=60,
         max_retries=2,
-        extra_body={"usage": {"include": True}},
+        extra_body={"usage": {"include": True}}
+        | ({"reasoning": {"enabled": settings.reasoning}} if settings.reasoning is not None else {}),
         default_headers={"X-Title": APP_TITLE},
         callbacks=[UsageCallback(tracker, settings.model, feature)],
     )

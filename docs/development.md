@@ -78,13 +78,19 @@ How it is built:
 - Every model call goes through the app's factories (`core.llm`): DeepEval gets the judge through a small
   `DeepEvalBaseLLM` adapter (`tests/evals/conftest.py`), RAGAS through its LangChain wrappers. So all calls use
   OpenRouter, and one `UsageTracker` records answers, judges and embeddings; the cost is printed at the end.
-- The judge is `config.JUDGE_MODEL` (another vendor than the default chat model), as in the app.
+- The judge is `config.JUDGE_MODEL` (another vendor than the default chat model), as in the app, with
+  `harness.judge_settings`: temperature 0, **no model reasoning** and 4,000 output tokens. Reasoning tokens count
+  against `max_tokens`; with reasoning on, Claude Haiku 5.5 used 3,723 of 4,000 tokens on it and the judges' JSON
+  was cut off. The app's own judge uses the same settings.
 - Answers are computed once per configuration, four at a time (`judge.run_parallel`), and reused by every metric.
 - Each run saves the scores and its usage in `evaluation/results/<suite>_<time>.json` (gitignored), without
   question or answer texts.
 - Privacy: DeepEval's and RAGAS's telemetry is switched off (`DEEPEVAL_TELEMETRY_OPT_OUT`, `RAGAS_DO_NOT_TRACK`),
   DeepEval's pytest plugin is not loaded (`-p no:deepeval` in `pyproject.toml`, because it imports DeepEval
   before any conftest could switch telemetry off) and nothing is uploaded to Confident AI.
+
+The first run (one question) already found two real problems, both fixed: the judges' output was cut off by
+reasoning tokens, and a long answer lost its Result line and notice at the old 1,500-token limit (now 3,000).
 
 A test fails when a score is below its threshold (`THRESHOLDS` at the top of each file). The thresholds are a
 first calibration: after a baseline run, set them just below the scores you accept, and change them only on

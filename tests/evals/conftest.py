@@ -109,13 +109,11 @@ def questions(request: pytest.FixtureRequest) -> list[dict[str, Any]]:
 
 
 @pytest.fixture(scope="session")
-def judge_chat(settings: Settings, tracker: UsageTracker) -> BaseChatModel:
-    return llm.get_chat_model(judge_settings(settings), tracker, "Eval: judge")
-
-
-@pytest.fixture(scope="session")
-def judge(settings: Settings, judge_chat: BaseChatModel) -> OpenRouterJudge:
-    return OpenRouterJudge(judge_chat, judge_settings(settings).model)
+def judge(settings: Settings, tracker: UsageTracker) -> OpenRouterJudge:
+    """DeepEval's judge, with its own client: RAGAS runs its calls in an event loop that it closes afterwards,
+    and a client shared with it would fail in DeepEval with "Event loop is closed"."""
+    chat = llm.get_chat_model(judge_settings(settings), tracker, "Eval: DeepEval judge")
+    return OpenRouterJudge(chat, judge_settings(settings).model)
 
 
 @pytest.fixture(scope="session")

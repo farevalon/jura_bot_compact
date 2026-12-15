@@ -176,6 +176,8 @@ def test_harness_answers_with_the_retrieved_passages(kb, embeddings, monkeypatch
     assert harness.judge_settings(settings).model == config.JUDGE_MODEL
     assert harness.judge_settings(Settings(model=config.JUDGE_MODEL)).model == config.FALLBACK_JUDGE_MODEL
     assert harness.judge_settings(settings).temperature == 0.0
+    assert harness.judge_settings(settings).max_tokens == harness.JUDGE_MAX_TOKENS > settings.max_tokens
+    assert harness.judge_settings(settings).reasoning is False and settings.reasoning is None
 
     row = harness.sample_row(sample, {"faithfulness": 0.9})
     assert row["contexts"] == len(sample.contexts) and "answer" not in row and "question" not in row
