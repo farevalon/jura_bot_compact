@@ -111,6 +111,8 @@ of jura_bot's data.
   `LicenseRef-amtliches-Werk`, `evaluation/prompt_checks.json` MIT.
 - Tests use `FakeEmbeddings` and `FakeToolModel` from `tests/conftest.py`; never call the network in tests.
 - Logs contain ids, counts and timings, never question, answer or document text.
+- `docs/security.md` lists the known security gaps of a public deployment (no login, no spending cap, ...);
+  update it when one is fixed or a new one appears.
 - Keep `docs/` (user guide, architecture, requirements map) and the README in step with behaviour changes;
   `CHANGELOG.md` needs an LLM-usage line per PR.
 - `.claude/skills/developing-with-streamlit` and `.agents/skills/...` are symlinks into the installed Streamlit;

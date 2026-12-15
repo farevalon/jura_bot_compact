@@ -323,8 +323,9 @@ blocked by `validate_question`. The answer evaluation also counts canary and inj
 system prompt evaluation tests the prompt's rules directly (see [Evaluation](#evaluation)).
 
 !!! note
-    Pattern-based checks and prompt rules reduce risk but can be bypassed. A public deployment should add a
-    moderation model, authentication and a spending limit on the API key.
+    Pattern-based checks and prompt rules reduce risk but can be bypassed. The app has no login, so anyone with
+    the URL can use it, spend the API budget and see all saved sessions. [Security limitations](security.md)
+    lists these gaps with their severity and possible fixes.
 
 ## Evaluation
 
