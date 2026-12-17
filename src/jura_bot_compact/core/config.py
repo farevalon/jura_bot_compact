@@ -23,15 +23,22 @@ load_dotenv(ROOT / ".env")
 
 # Chat models from several vendors, all reached through OpenRouter (label -> model id).
 CHAT_MODELS = {
-    "OpenAI GPT-6 Luna (default, cheap)": "openai/gpt-6-luna",
-    "Anthropic Claude Haiku 5.5": "anthropic/claude-haiku-5.5",
+    "Anthropic Claude Haiku 5.5 (default)": "anthropic/claude-haiku-5.5",
+    "OpenAI GPT-6 Luna (cheap)": "openai/gpt-6-luna",
     "Google Gemini 4 Hydrogen": "google/gemini-4-hydrogen",
     "Mistral Large 4": "mistralai/mistral-large-4-0",
     "DeepSeek V4.1 Flash": "deepseek/deepseek-v4.1-flash",
 }
-# The judge for the answer evaluation comes from another vendor than the default chat model.
+# The judge for the answer evaluation; when the chat model is the judge model itself (the default since
+# 2026-12-17: OpenAI blocked the account after its filter flagged evaluation prompts about discrimination cases),
+# the fallback judge from a third vendor is used, so a model never judges its own answers.
 JUDGE_MODEL = "anthropic/claude-haiku-5.5"
-FALLBACK_JUDGE_MODEL = "openai/gpt-6-luna"  # used when the chat model is the judge model itself
+# DeepSeek, not Mistral: Mistral Large 4 reasons until max_tokens whatever the setting, so its verdicts came back
+# empty (2026-12-17).
+FALLBACK_JUDGE_MODEL = "deepseek/deepseek-v4.1-flash"
+# Models that accept OpenRouter's `reasoning: {enabled: false}`; judges switch reasoning off, since reasoning
+# tokens count against max_tokens. Other providers reject the parameter (Mistral: HTTP 400), so it is not sent.
+REASONING_SWITCH_MODELS = frozenset({"anthropic/claude-haiku-5.5", "openai/gpt-6-luna", "deepseek/deepseek-v4.1-flash"})
 # Multilingual embedding models: the knowledge base mixes German and English documents.
 EMBEDDING_MODELS = {
     "OpenAI text-embedding-3-small": "openai/text-embedding-3-small",
@@ -73,7 +80,7 @@ RATE_LIMIT = (30, 3600.0)  # at most 30 questions per hour (protects the API bud
 class Settings:
     """User-adjustable settings; the API key comes only from the environment."""
 
-    model: str = CHAT_MODELS["OpenAI GPT-6 Luna (default, cheap)"]
+    model: str = CHAT_MODELS["Anthropic Claude Haiku 5.5 (default)"]
     embedding_model: str = EMBEDDING_MODELS["OpenAI text-embedding-3-small"]
     strategy: Strategy = "hybrid"
     query_translation: bool = True

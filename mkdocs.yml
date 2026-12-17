@@ -53,5 +53,6 @@ nav:
   - Security limitations: security.md
   - Development: development.md
   - Requirements map: requirements.md
+  - Evaluation report: evaluation-report.md
   - API reference: reference.md
   - Changelog: changelog.md

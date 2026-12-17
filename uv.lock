@@ -1242,6 +1242,7 @@ dev = [
 ]
 eval = [
     { name = "deepeval" },
+    { name = "portalocker" },
     { name = "ragas" },
 ]
 
@@ -1269,6 +1270,7 @@ dev = [
 ]
 eval = [
     { name = "deepeval", specifier = ">=4.3.7" },
+    { name = "portalocker", specifier = ">=4.4.2" },
     { name = "ragas", specifier = ">=0.4.4" },
 ]
 

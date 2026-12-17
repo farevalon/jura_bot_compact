@@ -23,6 +23,15 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     group.addoption("--eval-n", type=int, default=5, help="questions per configuration (1-20, default 5)")
     group.addoption("--eval-prompts", default="system,system_structured", help="system prompts to compare")
     group.addoption("--eval-strategies", default="hybrid,dense,keyword", help="retrieval strategies for RAGAS")
+    group.addoption(
+        "--eval-dataset",
+        default="curated",
+        choices=("curated", "synthetic", "all"),
+        help="goldens for test_rag.py: curated (.dataset.json), synthetic (synthetic_dataset.json) or all",
+    )
+    group.addoption(
+        "--eval-judge", default="", help="judge model for DeepEval (OpenRouter id); default: the app's judge"
+    )
 
 
 def pytest_ignore_collect(collection_path, config: pytest.Config) -> bool | None:

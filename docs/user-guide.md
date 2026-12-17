@@ -242,8 +242,8 @@ identifies a person: write "the applicant" or "my employer" instead. Sessions ar
 it. *Add a law* contacts gesetze-im-internet.de, the only site besides OpenRouter the app connects to: it
 downloads the list of laws and the law you pick, and sends nothing of your case there. The embeddings of the
 documents are kept in `data/embeddings/`; they hold no case text. Logs in
-`logs/` contain counts and timings, never your questions or answers. Cost depends on the model; the
-default model costs a fraction of a cent per assessment.
+`logs/` contain counts and timings, never your questions or answers. Cost depends on the model; with the
+default model (Claude Haiku 5.5) an assessment costs a few cents; OpenAI GPT-6 Luna is cheaper.
 
 ## FAQ
 

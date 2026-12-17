@@ -14,6 +14,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from langchain_core.callbacks import BaseCallbackHandler
+
 from jura_bot_compact.chat.agent import run_agent
 from jura_bot_compact.chat.tools import ToolContext
 from jura_bot_compact.core import config, llm
@@ -43,6 +45,7 @@ class Sample:
     config: dict[str, str] = field(default_factory=dict)  # strategy, prompt, model
     seconds: float = 0.0
     tools: list[str] = field(default_factory=list)
+    tool_calls: list[dict[str, Any]] = field(default_factory=list)  # {"tool", "args", "error"?} per call, in order
 
 
 JUDGE_MAX_TOKENS = 4000  # RAGAS and DeepEval judges list every claim of an answer; 1,500 cut them off
@@ -52,7 +55,8 @@ def judge_settings(settings: Settings) -> Settings:
     """Settings for every judge (in the app and in tests/evals): another vendor than the chat model, temperature
     0, no reasoning, and room for the long statement lists the RAGAS and DeepEval judges write."""
     model = JUDGE_MODEL if settings.model != JUDGE_MODEL else config.FALLBACK_JUDGE_MODEL
-    return replace(settings, model=model, temperature=0.0, max_tokens=JUDGE_MAX_TOKENS, reasoning=False)
+    reasoning = False if model in config.REASONING_SWITCH_MODELS else None  # None: the parameter is not sent
+    return replace(settings, model=model, temperature=0.0, max_tokens=JUDGE_MAX_TOKENS, reasoning=reasoning)
 
 
 def reference_text(question: dict[str, Any]) -> str:
@@ -70,9 +74,18 @@ def corpus_knowledge_base(settings: Settings, tracker: UsageTracker) -> kbm.Know
 
 
 def answer_question(
-    question: dict[str, Any], kb: kbm.KnowledgeBase, settings: Settings, tracker: UsageTracker
+    question: dict[str, Any],
+    kb: kbm.KnowledgeBase,
+    settings: Settings,
+    tracker: UsageTracker,
+    history: list[dict[str, Any]] | None = None,
+    callbacks: list[BaseCallbackHandler] | None = None,
 ) -> Sample:
-    """Run the agent on one evaluation question, as the app does (Evaluation → RAG comparison)."""
+    """Run the agent on one evaluation question, as the app does (Evaluation → RAG comparison).
+
+    `history` holds earlier turns ({"role", "content"}) for multi-turn evaluations; `callbacks` are LangChain
+    callback handlers, such as DeepEval's tracer, passed to every model and tool call.
+    """
     started = time.monotonic()
     ctx = ToolContext(
         kb=kb,
@@ -83,7 +96,9 @@ def answer_question(
         else None,
     )
     chat = llm.get_chat_model(settings, tracker, "Eval: answer")
-    result = run_agent(question["question"], [], chat, ctx, prompt=settings.prompt, rag=settings.rag)
+    result = run_agent(
+        question["question"], history or [], chat, ctx, prompt=settings.prompt, rag=settings.rag, callbacks=callbacks
+    )
     return Sample(
         id=question["id"],
         question=question["question"],
@@ -94,6 +109,11 @@ def answer_question(
         config={"strategy": settings.strategy, "prompt": settings.prompt, "model": settings.model},
         seconds=round(time.monotonic() - started, 1),
         tools=[step["tool"] for step in result.steps if "tool" in step],
+        tool_calls=[
+            {"tool": step["tool"], "args": step.get("args", {})} | ({"error": step["error"]} if "error" in step else {})
+            for step in result.steps
+            if "tool" in step
+        ],
     )
 
 
@@ -114,5 +134,6 @@ def write_report(folder: Path, name: str, rows: list[dict[str, Any]], tracker: U
 
 def sample_row(sample: Sample, scores: dict[str, float | None]) -> dict[str, Any]:
     """A report row: the configuration, the scores and the timing, without the long texts."""
-    keep = {k: v for k, v in asdict(sample).items() if k not in ("question", "answer", "contexts", "reference")}
+    texts = ("question", "answer", "contexts", "reference", "tool_calls")  # tool_calls hold the search queries
+    keep = {k: v for k, v in asdict(sample).items() if k not in texts}
     return {**keep, "contexts": len(sample.contexts), **scores}

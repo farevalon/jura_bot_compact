@@ -1,7 +1,12 @@
 """Fixtures of the LLM evaluation harness (DeepEval, RAGAS). Collected only with `--evals`; real API calls.
 
 Run:  uv sync --group eval
-      uv run --group eval python -m pytest tests/evals --evals [--eval-n 5] [--eval-prompts system,system_structured]
+      deepeval test run tests/evals --evals [--eval-n 5] [--eval-prompts system,system_structured]
+      (with DEEPEVAL_TELEMETRY_OPT_OUT=YES in the environment or .env: `deepeval` imports itself before this file)
+
+The DeepEval tests are traced: DeepEval's LangChain integration (CallbackHandler) records every model and tool
+call of the agent as a span, grouped into one trace per answer by `run_traced`; `assert_test(golden=...)`
+scores that trace. RAGAS (test_rag_ragas.py) runs on untraced answers.
 
 Every model call goes through the app's factories (`core.llm`), so the answers, the judges and their cost are
 recorded by one UsageTracker; the cost is printed at the end and saved with the scores in evaluation/results/.
@@ -9,13 +14,17 @@ recorded by one UsageTracker; the cost is printed at the end and saved with the 
 
 from __future__ import annotations
 
+import asyncio
+import json
 import os
+import re
 
 # Before DeepEval and RAGAS are imported: no telemetry, no upload of results (privacy).
 os.environ.setdefault("DEEPEVAL_TELEMETRY_OPT_OUT", "YES")
 os.environ.setdefault("DEEPEVAL_UPDATE_WARNING_OPT_IN", "NO")
 os.environ.setdefault("RAGAS_DO_NOT_TRACK", "true")
 os.environ.setdefault("DEEPEVAL_DISABLE_DOTENV", "1")  # the app's config reads .env itself
+os.environ.pop("CONFIDENT_API_KEY", None)  # no Confident AI: without a key DeepEval exports no traces or runs
 
 from dataclasses import replace
 from typing import Any
@@ -25,8 +34,12 @@ import pytest
 pytest.importorskip("deepeval", reason="needs the eval dependency group: uv sync --group eval")
 pytest.importorskip("ragas", reason="needs the eval dependency group: uv sync --group eval")
 
+from deepeval.integrations.langchain import CallbackHandler
 from deepeval.models import DeepEvalBaseLLM
+from deepeval.tracing import observe, update_current_trace
 from langchain_core.language_models import BaseChatModel
+from pydantic import BaseModel, ValidationError
+from ragas.llms import InstructorBaseRagasLLM
 
 from jura_bot_compact.core import llm
 from jura_bot_compact.core.config import ROOT, Settings
@@ -44,6 +57,7 @@ from jura_bot_compact.retrieval import knowledge_base as kbm
 
 RESULTS_DIR = ROOT / "evaluation" / "results"
 TRACKER = UsageTracker()  # one for the whole run, so the summary covers answers and judges
+SUMMARIES: dict[str, list[dict[str, Any]]] = {}  # report name -> means per system prompt, printed at the end
 
 
 class OpenRouterJudge(DeepEvalBaseLLM):
@@ -68,6 +82,35 @@ class OpenRouterJudge(DeepEvalBaseLLM):
 
     def get_model_name(self) -> str:
         return f"{self.name} via OpenRouter"
+
+
+class RagasJudge(InstructorBaseRagasLLM):
+    """RAGAS's LLM interface for the new-style metrics (DiscreteMetric) around the app's LangChain chat model.
+
+    RAGAS would otherwise build its own OpenAI client (`llm_factory`), outside core.llm, so its calls would not
+    be costed. The response model's JSON schema goes with the prompt; the reply is parsed and validated, with
+    one retry when it is not valid JSON.
+    """
+
+    JSON_RE = re.compile(r"\{.*\}", re.DOTALL)
+
+    def __init__(self, chat: BaseChatModel):
+        self.chat = chat
+
+    def generate(self, prompt: str, response_model: type[BaseModel]) -> BaseModel:
+        schema = json.dumps(response_model.model_json_schema())
+        request = f"{prompt}\n\nReply with one JSON object only, matching this JSON schema:\n{schema}"
+        for _ in range(2):
+            text = str(self.chat.invoke(request).content)
+            match = self.JSON_RE.search(text)
+            try:
+                return response_model.model_validate_json(match.group(0) if match else text)
+            except ValidationError:
+                request += "\n\nYour last reply was not valid JSON for the schema. Reply with the JSON object only."
+        raise ValueError(f"the judge returned no valid {response_model.__name__}; reply started: {text[:400]!r}")
+
+    async def agenerate(self, prompt: str, response_model: type[BaseModel]) -> BaseModel:
+        return await asyncio.to_thread(self.generate, prompt, response_model)
 
 
 def option_list(config: pytest.Config, name: str) -> list[str]:
@@ -109,11 +152,24 @@ def questions(request: pytest.FixtureRequest) -> list[dict[str, Any]]:
 
 
 @pytest.fixture(scope="session")
-def judge(settings: Settings, tracker: UsageTracker) -> OpenRouterJudge:
+def judge(settings: Settings, tracker: UsageTracker, request: pytest.FixtureRequest) -> OpenRouterJudge:
     """DeepEval's judge, with its own client: RAGAS runs its calls in an event loop that it closes afterwards,
-    and a client shared with it would fail in DeepEval with "Event loop is closed"."""
-    chat = llm.get_chat_model(judge_settings(settings), tracker, "Eval: DeepEval judge")
-    return OpenRouterJudge(chat, judge_settings(settings).model)
+    and a client shared with it would fail in DeepEval with "Event loop is closed". `--eval-judge` picks the
+    model; the default is the app's judge (another vendor than the chat model)."""
+    judged = judge_settings(settings)
+    if model := request.config.getoption("--eval-judge"):
+        judged = replace(judged, model=model)
+    chat = llm.get_chat_model(judged, tracker, "Eval: DeepEval judge")
+    return OpenRouterJudge(chat, judged.model)
+
+
+@pytest.fixture(scope="session")
+def ragas_judge(settings: Settings, tracker: UsageTracker, request: pytest.FixtureRequest) -> RagasJudge:
+    """The judge of the RAGAS DiscreteMetrics: same model choice as `judge` (`--eval-judge` or the app's)."""
+    judged = judge_settings(settings)
+    if model := request.config.getoption("--eval-judge"):
+        judged = replace(judged, model=model)
+    return RagasJudge(llm.get_chat_model(judged, tracker, "Eval: RAGAS DiscreteMetric judge"))
 
 
 @pytest.fixture(scope="session")
@@ -133,6 +189,28 @@ def answers(settings, kb, questions, tracker):
 
 
 @pytest.fixture(scope="session")
+def run_traced(kb, tracker):
+    """run_traced(question, settings, base=None, history=None) -> Sample, as one DeepEval trace.
+
+    The `@observe` root span groups the agent's several model and tool calls (spans from DeepEval's LangChain
+    CallbackHandler) into one trace; the trace gets the question, the answer and the retrieved passages, which
+    the trace-level metrics (faithfulness, task completion, ...) read.
+    """
+
+    @observe(type="agent", name="jura_bot")
+    def run(question: dict[str, Any], settings: Settings, base=None, history=None) -> Sample:
+        sample = answer_question(
+            question, base or kb, settings, tracker, history=history, callbacks=[CallbackHandler()]
+        )
+        update_current_trace(
+            input=question["question"], output=sample.answer, retrieval_context=sample.contexts or None
+        )
+        return sample
+
+    return run
+
+
+@pytest.fixture(scope="session")
 def report(tracker):
     """report(name) -> a list to append result rows to; each list is saved once, at the end of the run."""
     reports: dict[str, list[dict[str, Any]]] = {}
@@ -140,9 +218,30 @@ def report(tracker):
     for name, rows in reports.items():
         if rows:
             write_report(RESULTS_DIR, name, rows, tracker)
+            SUMMARIES[name] = summarize_by_prompt(rows)
+
+
+def summarize_by_prompt(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Per system prompt: the number of answers and the mean of every numeric or yes/no column (pass rates)."""
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for row in rows:
+        groups.setdefault(row.get("config", {}).get("prompt", "-"), []).append(row)
+    summary = []
+    for prompt, group in groups.items():
+        columns = {k for row in group for k, v in row.items() if isinstance(v, int | float) and k != "seconds"}
+        means = {}
+        for column in sorted(columns):
+            values = [float(row[column]) for row in group if isinstance(row.get(column), int | float)]
+            means[column] = round(sum(values) / len(values), 3) if values else None
+        summary.append({"prompt": prompt, "answers": len(group), **means})
+    return summary
 
 
 def pytest_terminal_summary(terminalreporter: Any) -> None:
+    for name, summary in SUMMARIES.items():
+        terminalreporter.write_sep("-", f"{name}: means per system prompt")
+        for row in summary:
+            terminalreporter.write_line(json.dumps(row, ensure_ascii=False))
     if TRACKER.records:
         terminalreporter.write_sep("-", "LLM evaluation usage")
         terminalreporter.write_line(

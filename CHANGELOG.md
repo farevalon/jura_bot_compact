@@ -23,7 +23,21 @@ All notable changes to this project are documented here, in the
     DeepEval's safety metrics and code checks, per system prompt.
 - `evaluation/harness.py`: the pipeline without Streamlit (answer plus retrieved passages per question), the
   judge settings, and reports in `evaluation/results/` (gitignored, without texts).
-- `eval` dependency group (`deepeval`, `ragas`); the app and CI don't install it.
+- `eval` dependency group (`deepeval`, `ragas`, `portalocker`); the app and CI don't install it.
+- **DeepEval set-up after the DeepEval skill:** suites run with `deepeval test run`; metrics and thresholds in
+  `tests/evals/metrics.py`; traced evals (DeepEval's LangChain `CallbackHandler` on every model and tool call,
+  via the new `run_agent(callbacks=...)`, grouped by an `@observe` root span) for `test_regression.py` and the
+  new `test_rag.py` (faithfulness, answer relevancy, contextual precision, contextual recall). Traces and runs
+  stay local: no Confident AI.
+- Goldens: `tests/evals/.dataset.json` (jura_bot's first five curated questions) and
+  `tests/evals/synthetic_dataset.json` (ten goldens generated with `deepeval generate` from ten case notes,
+  reviewed in the report); `--eval-dataset curated|synthetic|all`, `--eval-judge <model>`.
+- **Agent evaluation** (`tests/evals/test_agent.py`): deterministic tool selection and parameter accuracy
+  (`evaluation/tool_checks.py`: rules from the question text: dates, AGG time limits, salaries, valid search
+  arguments) and LLM-as-a-judge with RAGAS `DiscreteMetric` (tool use, outcome, the prompt's output rules,
+  response quality), per system prompt, with pass rates per prompt. The harness now records every tool call
+  with its arguments (`Sample.tool_calls`); reports keep only names, dates and numbers.
+- `docs/evaluation-report.md`: method, results per suite and iteration, findings, cost.
 
 #### Changed
 
@@ -36,10 +50,17 @@ All notable changes to this project are documented here, in the
 - Answers may use 3,000 tokens instead of 1,500 (`Settings.max_tokens`). Also found by the harness: a long
   assessment (27 passages) was cut off before its Result line and the legal-advice notice; the reasoning
   tokens of the chat model count against the limit too.
+- **Default chat model: Claude Haiku 5.5** instead of OpenAI GPT-6 Luna. OpenAI blocked the account's access
+  (HTTP 403, "blocked for a previous policy violation") after its filter flagged an evaluation prompt about a
+  discrimination case; GPT-6 Luna stays selectable. The fallback judge (used when the chat model is the judge
+  model) is DeepSeek V4.1 Flash: Mistral Large 4 reasons until `max_tokens` whatever the setting and returned
+  empty verdicts. The reasoning switch is sent only to models that accept it (`config.REASONING_SWITCH_MODELS`;
+  Mistral answers it with HTTP 400). Gemini 4 Hydrogen is not reachable with the current OpenRouter guardrail
+  settings.
 - Adding the group moved two app dependencies back by a minor version in the shared lock (`click` 8.5.1 →
   8.3.3, `jiter` 0.19.0 → 0.18.0).
 
-Tests: 116 (unit); the harness itself has 47 tests with the default options (not run in CI).
+Tests: 119 (unit); the harness has 72 tests with the default options (not run in CI).
 
 First real runs (1 question, full prompt, hybrid, 3 attacks), after the fixes above:
 
@@ -53,9 +74,10 @@ One question is not a baseline: the thresholds stay as they are until a full run
 on faithfulness for the same answer (0.51 vs 1.0); RAGAS checks each statement against the passages literally,
 DeepEval accepts legal reasoning drawn from them.
 
-**OpenRouter usage:** about 510 calls, about $0.14 (source: the usage totals the harness printed: $0.0409,
-$0.0219, $0.0441; one RAGAS-only rerun whose total was not printed, estimated at $0.02; probe calls $0.0089).
-Coding-assistant tokens (Claude Code) are not included.
+**OpenRouter usage:** 1,127 calls, 2,534,394 tokens (2,116,650 in / 417,744 out), $0.45 for
+the evaluation runs (source: the app's usage tracker saved with each report in `evaluation/results/`), plus
+$0.05 for generating the goldens (DeepEval's cost report) and about $0.10 of probe and smoke calls; the full
+agent run is added when it finishes. Coding-assistant tokens (Claude Code) are not included.
 
 ### Security limitations documented ([#10](https://github.com/farevalon/jura_bot_compact/pull/10), not merged yet)
 
