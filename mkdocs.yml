@@ -50,6 +50,7 @@ nav:
   - User guide: user-guide.md
   - Setup and deployment: setup.md
   - Architecture: architecture.md
+  - Security limitations: security.md
   - Development: development.md
   - Requirements map: requirements.md
   - API reference: reference.md

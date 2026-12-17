@@ -5,7 +5,28 @@ All notable changes to this project are documented here, in the
 
 ## [Unreleased]
 
-### Faster on Render: embeddings filled at build time, evaluations in parallel ([#9](https://github.com/farevalon/jura_bot_compact/pull/9), not merged yet)
+### Security limitations documented ([#10](https://github.com/farevalon/jura_bot_compact/pull/10), not merged yet)
+
+#### Added
+
+- `docs/security.md` (docs site: *Security limitations*): the gaps of a public deployment, ordered by
+  severity, each with a possible fix. They are: no authentication (anyone with the URL spends the API budget,
+  sees and deletes all saved sessions and uses *Settings*); no spending cap and one rate limit shared by all
+  visitors that leaves out evaluations, mode switches and embedding; data leaks through images and links in
+  answers; unbounded zip unpacking and PDF parsing; internal details in error messages; no dependency audit.
+  It also covers the limits of the existing defences, and the first step without code: a credit limit on the
+  OpenRouter key.
+
+#### Changed
+
+- Architecture → Security points to the new page; the README links it. The #9 section is marked merged.
+
+No code changes: the limitations are documented, not fixed.
+
+**OpenRouter usage:** 0 calls, 0 tokens, $0.0000 (source: no API calls; documentation only). Coding-assistant
+tokens (Claude Code) are not included.
+
+### Faster on Render: embeddings filled at build time, evaluations in parallel ([#9](https://github.com/farevalon/jura_bot_compact/pull/9), merged 2026-12-15)
 
 #### Added
 
