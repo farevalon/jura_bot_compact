@@ -85,7 +85,7 @@ suites on the native German drafts, $0.6511; the check of the privacy fix, 6 adv
 suite runs for the salary fix, $0.0597 and $0.1613). The tests use fake models; the app was checked headless without an API key.
 Coding-assistant tokens (Claude Code) are not included.
 
-### LLM evaluation harness: DeepEval and RAGAS in pytest ([#11](https://github.com/farevalon/jura_bot_compact/pull/11), not merged yet)
+### LLM evaluation harness: DeepEval and RAGAS in pytest ([#11](https://github.com/farevalon/jura_bot_compact/pull/11), merged 2026-12-17)
 
 #### Added
 
@@ -159,7 +159,7 @@ the evaluation runs (source: the app's usage tracker saved with each report in `
 $0.05 for generating the goldens (DeepEval's cost report), $0.35 for the full agent run (1,031 calls) and
 about $0.10 of probe and smoke calls: **about $0.95 in all**. Coding-assistant tokens (Claude Code) are not included.
 
-### Security limitations documented ([#10](https://github.com/farevalon/jura_bot_compact/pull/10), not merged yet)
+### Security limitations documented ([#10](https://github.com/farevalon/jura_bot_compact/pull/10), merged 2026-12-17)
 
 #### Added
 
