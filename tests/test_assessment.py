@@ -150,3 +150,13 @@ def test_add_and_remove_documents(tmp_path):
     kb.remove({"my_case.txt"})
     assert not kb.chunks and kb.bm25 is None and not (folder / "my_case.txt").exists()
     assert kbm.load_manifest(folder)["documents"] == []
+
+
+def test_sessions_are_searched_by_every_word():
+    first = {**sessions.new_session(), "title": "Age limit", "query": "A job ad asked for 25 to 35"}
+    second = {**sessions.new_session(), "title": "Flat", "query": "Vermieter",
+              "messages": [{"role": "assistant", "content": "Indiz nach § 22 AGG", "model": "m"}]}  # fmt: skip
+    found = sessions.search_sessions({first["id"]: first, second["id"]: second}, "agg  INDIZ")
+    assert list(found) == [second["id"]]
+    assert len(sessions.search_sessions({first["id"]: first}, "")) == 1
+    assert sessions.has_assessment(second) and not sessions.has_assessment(first)

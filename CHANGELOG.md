@@ -5,6 +5,40 @@ All notable changes to this project are documented here, in the
 
 ## [Unreleased]
 
+### New interface: language and appearance switches, Library, follow-up suggestions, copy and report (not merged yet)
+
+#### Added
+
+- **Top bar:** *EN / DE* switches the interface and the answers (`ui/i18n.py`, `run_agent(language=...)` with
+  `prompts/answer_language.md`; the Settings view stays English, the evaluations pass no language); a light/dark
+  switch (`themes.appearance_css`); a GitHub link. Language and appearance are kept in the URL.
+- **Sidebar:** *New session*, *Library*, a search over sessions and reports (`sessions.search_sessions`), the
+  session list in a collapsible expander (sessions with an assessment marked), *About* (a dialog) above
+  *Settings*.
+- **Library view:** tabs for the laws (with their text), the case notes, the reports and the sessions.
+- **Question box:** `st.chat_input` at the bottom with **+** to attach a TXT or PDF and the model selector
+  under it. Three examples picked at random from a pool of 15 bilingual cases (`ui/examples.py`) for every new
+  session; a picked one becomes an editable draft.
+- **Follow-up suggestions:** three questions after every answer (`chat/followups.py`, `prompts/followups.md`),
+  shown above the question box; one extra small model call per answer, which may fail without losing the answer.
+- **Attached documents for follow-ups:** a document goes with one question as context, wrapped like a passage
+  (`safety.wrap_document`), checked for injection, cut to 6,000 characters, not added to the knowledge base.
+- **Copy buttons** for the similar cases, the relevant laws and the assessment (`ui/clipboard.py`, a small inline
+  custom component: Streamlit has none).
+- **Report** button: one document with the case, similar cases, laws, assessment, follow-ups and suggestions, as
+  PDF, Markdown or Word (`ui/report.py`; new dependency `python-docx`).
+
+#### Changed
+
+- The case is sent from the question box instead of the *Find similar cases and laws* form button; the file
+  uploader moved into the box (**+**).
+
+Tests: 130 (unit and AppTest; new `tests/test_ui.py`: translations, example pool, report formats, dark mode,
+German interface, Library, search, About).
+
+**OpenRouter usage:** none: all tests use fake models, and the app was checked headless without an API key.
+Coding-assistant tokens (Claude Code) are not included.
+
 ### LLM evaluation harness: DeepEval and RAGAS in pytest ([#11](https://github.com/farevalon/jura_bot_compact/pull/11), not merged yet)
 
 #### Added

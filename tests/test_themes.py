@@ -44,4 +44,4 @@ def test_every_theme_renders(monkeypatch):
     for name in THEMES:
         at.selectbox(key="colour_theme").set_value(name).run()
         assert not at.exception
-        assert THEMES[name].accent in at.get("html")[0].proto.body  # the chosen theme's stylesheet is applied
+        assert any(THEMES[name].accent in h.proto.body for h in at.get("html"))  # the theme's stylesheet is applied

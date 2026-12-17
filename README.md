@@ -69,16 +69,16 @@ Deploy on [Render](https://render.com) with the included `render.yaml` blueprint
 | Tools | `search_legal_documents`, `calculate_deadline` (§ 15 (4) / § 21 (5) AGG, § 193 BGB), `calculate_compensation_frame` (§ 15 (2) AGG), `list_documents` |
 | Security | input/upload validation, prompt-injection detection, passages as data, system-prompt canary, rate limit, guardrails against speculation about protected characteristics (pseudonymization is not offered in this version) |
 | Design | compact, rounded layout for phones and desktops; colour themes in the sidebar: rainbow, orange, berry, light green, non-binary |
-| UI | sessions saved as JSON (sidebar list, reopen, delete), assessment and follow-up questions with live progress, tool-call steps, RAG visualisation, charts, sources, 1–5 star rating per answer, export (JSON/CSV/Markdown/PDF), help |
+| UI | English or German (interface and answers), light or dark; question box with a model selector and **+** to attach a document; three random examples from a pool of 15; sessions saved as JSON (searchable sidebar list that can be collapsed, reopen, delete); a Library (laws, cases, reports, sessions); assessment and follow-up questions with live progress and three suggested follow-ups; tool-call steps, RAG visualisation, charts, sources; copy buttons; a report as PDF, Markdown or Word; 1–5 star rating per answer; export (JSON/CSV/Markdown/PDF); help and About |
 | Settings | *Settings* button in the sidebar: 5 chat models from different vendors, 2 embedding models, retrieval and system prompt (with a prompt viewer); the laws in the knowledge base, uploads, removal of added documents and document preview (page by page); usage and cost; your ratings by setting |
 | Evaluation | on jura_bot's corpus and 20 questions (English or German): retrieval (hit@1/5/10, MRR); RAG keyword vs vector vs hybrid vs no RAG, graded by an LLM judge (outcome accuracy, reference coverage, cited §); system prompt behaviour checks (secrecy, domain, discrimination, injection, result line); your own star ratings compared with the judge |
 
 ## Structure
 
 ```text
-main.py                  Streamlit entry point (session view, Settings view, sessions sidebar)
+main.py                  Streamlit entry point (session, Library and Settings views, sidebar, top bar)
 prompts/                 system (full rules), system_structured, system_minimal, system_no_rag,
-                         query-translation, judge and behaviour_judge prompts
+                         query-translation, judge, behaviour_judge, followups and answer_language prompts
 knowledge/               agg.txt + c001–c100.txt + manifest.json (jura_bot's corpus, document types)
   laws/                  nine more laws (federal and NRW) + manifest.json, written by scripts/fetch_laws.py
 evaluation/              jura_bot's 20 questions (questions_en.json, questions_de.json), prompt_checks.json
@@ -91,10 +91,11 @@ src/jura_bot_compact/
   retrieval/             knowledge base, embedding cache, hybrid search
   assessment/            case-note parser, case and law matching, saved sessions
   evaluation/            retrieval metrics, LLM-as-judge, prompt behaviour checks, human ratings
-  chat/                  tools, tool-calling loop, safety checks
+  chat/                  tools, tool-calling loop, follow-up suggestions, safety checks
   privacy/               pseudonymizer (not used in this version)
-  ui/                    message and match-table rendering, colour themes, export
-tests/                   pytest + AppTest with fake models (116 tests); evals/: DeepEval + RAGAS
+  ui/                    rendering, English/German texts, examples, report (PDF/Markdown/Word), copy
+                         button, colour themes and light/dark, export
+tests/                   pytest + AppTest with fake models (130 tests); evals/: DeepEval + RAGAS
 docs/                    MkDocs site (GitHub Pages, Read the Docs theme)
 ```
 

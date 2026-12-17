@@ -44,6 +44,8 @@ Generated from the docstrings.
 
 ::: jura_bot_compact.chat.agent
 
+::: jura_bot_compact.chat.followups
+
 ::: jura_bot_compact.chat.safety
 
 ::: jura_bot_compact.privacy.pseudonymizer
@@ -53,3 +55,11 @@ Generated from the docstrings.
 ::: jura_bot_compact.ui.themes
 
 ::: jura_bot_compact.ui.export
+
+::: jura_bot_compact.ui.report
+
+::: jura_bot_compact.ui.i18n
+
+::: jura_bot_compact.ui.examples
+
+::: jura_bot_compact.ui.clipboard

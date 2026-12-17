@@ -9,8 +9,10 @@ project and the compact version of
 [jura_bot](https://github.com/farevalon/jura_bot). LangChain + OpenRouter (OpenAI-compatible `ChatOpenAI`),
 advanced RAG, four tools; rule-based pseudonymization exists but is not offered in this version. Deployed on Render via `render.yaml`.
 Keep it simple: no multi-user features, one session view (case → similar cases and laws → assessment →
-follow-ups, star ratings), one Settings view (sidebar *Settings* button, `ss.view == "settings"`), and a
-sidebar with the saved sessions.
+follow-ups with three suggestions, star ratings, copy buttons, report as PDF/Markdown/Word), a Library view
+(`ss.view == "library"`: laws, cases, reports, sessions), one Settings view (sidebar *Settings* button,
+`ss.view == "settings"`, English only), a sidebar (new session, library, search, collapsible sessions, colour
+theme, About, Settings) and a top bar (EN/DE, light/dark, GitHub).
 
 ## Commands
 
@@ -60,6 +62,14 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
   structured data to `ctx.steps` (rendered by `ui/views.py`). `ui/themes.py`: the sidebar colour themes, a
   stylesheet that only targets keyed elements (`jb_banner`, `jb_primary_*`, `jbcard_*`); keep those keys. Citations are numbered across searches in
   `ctx.sources` (`ToolContext.cite`).
+- UI texts: `ui/i18n.py` (`TEXTS["en"|"de"]`, same keys and placeholders, tested); `main.py` builds the top bar
+  first and uses `T = partial(t, language=lang)` everywhere below. Answers get the language through
+  `run_agent(language=...)` (`prompts/answer_language.md`); the evaluations pass none. `ui/examples.py`: 15
+  bilingual examples, 3 picked per session (`ss.example_picks`); a picked one is set as the chat input's draft
+  (`ss.case_input = text`). `chat/followups.py` + `prompts/followups.md`: 3 suggestions per answer
+  (`msg["followups"]`, a side task that may fail). `ui/report.py`: one Markdown report rendered to PDF and Word
+  (`python-docx`). `ui/clipboard.py`: copy button as an inline CCv2 component. Dark mode: `themes.appearance_css`
+  (a CSS invert filter; Streamlit's theme can't be switched from the script).
 - `chat/agent.py`: manual tool-calling loop (`bind_tools`, `ToolMessage`), capped at `MAX_TOOL_STEPS`;
   `run_agent(context=...)` adds pre-matched chunks as numbered passages to the question; `rag=False` (No RAG)
   keeps only the two calculators and uses `prompts/system_no_rag.md`. `laws_in(ctx)` fills the prompts'
@@ -108,7 +118,7 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
 Prompts are in `prompts/*.md` (`---HUMAN---` splits system/human): `system` (full rules, the default),
 `system_structured` (Markdown sections, tone, workflow with self-check, output format, guardrails),
 `system_minimal` (baseline without the safety rules), `system_no_rag`, `query_translation`, `judge`,
-`behaviour_judge`. `system` and `system_structured` take `{laws}`, `{today}`, `{canary}`;
+`behaviour_judge`, `followups`, `answer_language`. `system` and `system_structured` take `{laws}`, `{today}`, `{canary}`;
 `tests/test_core.py` checks the placeholders of all of them.
 
 Data: the top level of `knowledge/` is jura_bot's `agg_cases_v1` corpus, kept identical (101 documents, 343

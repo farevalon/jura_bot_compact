@@ -61,22 +61,27 @@ def run_agent(
     prompt: str = "system",
     rag: bool = True,
     callbacks: list[BaseCallbackHandler] | None = None,
+    language: str | None = None,
 ) -> AgentResult:
     """Answer one question with tool calling; `on_event` receives progress messages for the UI.
 
     `context` holds chunk indexes found beforehand (the matched cases and sections); they are numbered as
     sources and given with the question, so the model can cite them without searching first. `prompt` names
     the system prompt in prompts/; with `rag=False` there is no retrieval and the no-RAG prompt is used.
+    `language` (e.g. "German") sets the language of the answer (`prompts/answer_language.md`).
     """
     started = time.monotonic()
     tools = {t.name: t for t in build_tools(ctx) if rag or t.name not in RETRIEVAL_TOOLS}
     system, _ = load_prompt(prompt if rag else NO_RAG_PROMPT)
+    system = system.format(today=date.today().isoformat(), canary=CANARY, laws=laws_in(ctx))
+    if language:  # the language switch of the app; otherwise the model answers in the language of the question
+        system += "\n\n" + load_prompt("answer_language")[0].format(language=language)
     content = question
     if context and rag:
         passages = "\n\n".join(ctx.cite(i)[1] for i in context)
         content = f"{question}\n\n{CONTEXT_INTRO}\n\n{passages}"
     messages: list[BaseMessage] = [
-        SystemMessage(system.format(today=date.today().isoformat(), canary=CANARY, laws=laws_in(ctx))),
+        SystemMessage(system),
         *history_messages(history),
         HumanMessage(content),
     ]

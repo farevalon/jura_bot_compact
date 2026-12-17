@@ -40,10 +40,28 @@ answers in your language. You can add your own case notes and further German fed
 
 If the app is deployed on a server (for example on Render), you only need its web address.
 
+## The top bar
+
+Three controls sit at the top right of every page:
+
+- **EN / DE** switches the language of the interface and of the answers: in *DE* the assessment, the
+  follow-up questions and the report are written in German, whatever the language of your case. (The
+  *Settings* view stays in English.)
+- **Sun / moon** switches between a light and a dark page.
+- The **GitHub** icon opens the source code.
+
+Language and appearance are kept in the page address, so a reload or a bookmark keeps them.
+
 ## Sessions (sidebar)
 
-Each case is a **session**. *New session* in the sidebar starts an empty one; the list below it shows your
-saved sessions, newest first. Click one to open it again with its tables, assessment and follow-up questions.
+Each case is a **session**. *New session* at the top of the sidebar starts an empty one. Below it:
+
+- **Library** opens the [library](#library) in the main area (the button then reads *Close library*).
+- **Search** (the magnifier) filters the session list: it finds every session whose title, case, answers or
+  matched case numbers contain all the words you type.
+- **Sessions** lists your saved sessions, newest first; click the heading to hide or show the list. A page icon
+  marks sessions with an assessment, which can be downloaded as a report. Click one to open it again with its
+  tables, assessment and follow-up questions.
 Sessions are saved automatically as files in the `sessions/` folder on the computer or server running the app,
 with your original text. On Render's free plan this disk is wiped when the app restarts, so the sessions are
 lost there.
@@ -53,20 +71,23 @@ Berry (between red and lilac), Light green or Non-binary (the flag's yellow, whi
 choice is kept in the page address, so a reload or a bookmark keeps it. The layout is compact and rounded and
 works on a phone: open the sidebar with the arrow at the top left.
 
-**Settings.** Under *Colour theme* is the *Settings* button. It opens the [settings](#settings) in the main
-area; the button then reads *Close settings*.
+**About and Settings.** Under *Colour theme*, *About* opens a short description of the app (what it does,
+privacy, licence, links to the code and this documentation), and *Settings* opens the [settings](#settings) in
+the main area; the button then reads *Close settings*.
 
 ## A session
 
-1. **Describe the case.** Type or paste what happened, up to 6,000 characters, in English or German. You can
-   also drop a TXT or PDF file (5 MB at most): its text is added to what you typed. Before you start you can
-   click one of the examples.
+1. **Describe the case** in the box at the bottom of the page: type or paste what happened, up to 6,000
+   characters, in English or German, and press Enter or the arrow. The **+** in the box attaches a TXT or PDF
+   file (5 MB at most): its text is added to what you typed. Under the box you choose the **model** that writes
+   the assessment. Above it are three **examples**, picked at random from fifteen for every new session:
+   clicking one puts its text into the box, where you can change it before sending.
 
 2. **Choose the search.** *Semantic* (the default) compares the meaning of your text with the documents, also
    across German and English. *Keyword* compares the words. Switching later searches again. (With *No RAG* in
    the settings there is no search; see [No RAG](#no-rag-the-model-alone).)
 
-3. **Click *Find similar cases and laws*.** Two tables show the five best matches each:
+3. **Send the case.** Two tables show the five best matches each:
     - **Similar cases:** the case number, the question the case is about, the first sentence of its result, the
       date and the similarity. Sort them by *Similarity* or *Date*.
     - **Relevant laws:** the section (for example *§ 15 AGG* or *§ 4 LADG NRW*), its title, the passage that
@@ -83,7 +104,11 @@ area; the button then reads *Close settings*.
    or a compensation frame (with a chart of one, two and three monthly salaries).
 
 5. **Ask follow-up questions** in the box at the bottom (up to 1,000 characters). Jura Bot knows the case and
-   the earlier answers.
+   the earlier answers. After each answer, **three suggested questions** appear above the box: click one to ask
+   it. The **+** attaches a document (TXT or PDF) to this one question, for example a rejection letter or a
+   contract: Jura Bot reads it as context for that question (it is not added to the knowledge base, and long
+   documents are cut to 6,000 characters). Like a case, an attached document is checked for hidden
+   instructions to the AI.
 
 6. **Rate the answers.** Under each answer are five stars. Click one (1 = poor, 5 = very good). The rating is
    saved with the session, together with the model and settings that wrote the answer. *Settings → Usage and
@@ -106,8 +131,27 @@ rows of one search.
   If you pick a law that comes with the app but is switched off, Jura Bot tells you to switch it on in
   *Settings → Knowledge base* instead.
 
-**Other buttons.** *Export session* downloads the session as JSON, CSV, Markdown or PDF. *Delete session* removes
-it from the list and the disk. *How to use Jura Bot* at the top of the page opens a short help.
+**Copy and report.** The *Copy* button next to *Similar cases*, *Relevant laws* and *Assessment* copies that
+part as text (the assessment with its follow-up questions and answers). *Report* (under the assessment) opens a
+menu: **PDF**, **Markdown** or **Word** downloads one document with your case, the similar cases and laws, the
+assessment, the follow-up questions and answers, and the suggested questions, in the interface language.
+
+**Other buttons.** *Export session* downloads the raw conversation as JSON, CSV, Markdown or PDF. *Delete
+session* removes it from the list and the disk. *How to use Jura Bot* at the top of the page opens a short help.
+
+## Library
+
+*Library* in the sidebar shows four tabs:
+
+- **Laws:** every law in the knowledge base with its sections, whether it is in use (switch laws on and off in
+  *Settings → Knowledge base*) and whether you added it. Select a row to read the whole law.
+- **Cases:** all case notes, with title and date. Select a row to read the facts, the legal assessment and the
+  result.
+- **Reports:** every session with an assessment, with the report menu (PDF, Markdown, Word) and the formats
+  you downloaded before.
+- **Sessions:** all saved sessions with their date and number of answers, to open or delete.
+
+The sidebar search filters the *Reports* and *Sessions* tabs too.
 
 Good case descriptions say what happened, which characteristic was involved (age, sex, origin, religion,
 disability, sexual identity) and when: *"A job ad asked for applicants between 25 and 35. I am 52 and was

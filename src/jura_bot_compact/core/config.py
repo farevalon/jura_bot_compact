@@ -64,6 +64,8 @@ CHUNK_SIZE = 600
 CHUNK_OVERLAP = 100
 
 # Input limits (security): enforced in the widgets and again in chat/safety.py.
+REPO_URL = "https://github.com/farevalon/jura_bot_compact"
+DOCS_URL = "https://farevalon.github.io/jura_bot_compact/"
 MAX_QUESTION_CHARS = 1000  # chat and follow-up questions
 MAX_CASE_CHARS = 6000  # a case description, typed or extracted from a file
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024

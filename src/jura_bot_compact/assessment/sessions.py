@@ -34,7 +34,30 @@ def new_session() -> dict[str, Any]:
         "cases": [],
         "laws": [],
         "messages": [],  # the case description, the assessment and follow-ups, as chat messages
+        "reports": [],  # the report formats downloaded, with the time
     }
+
+
+def has_assessment(session: dict[str, Any]) -> bool:
+    """Whether the session has an answer of the model, so a report can be made from it."""
+    return any(m["role"] == "assistant" and m.get("model") for m in session.get("messages", []))
+
+
+def search_sessions(sessions: dict[str, dict[str, Any]], query: str) -> dict[str, dict[str, Any]]:
+    """The sessions whose title, case or messages contain every word of `query` (case-insensitive)."""
+    words = query.casefold().split()
+    if not words:
+        return sessions
+    found = {}
+    for sid, session in sessions.items():
+        text = " ".join(
+            [session.get("title", ""), session.get("query", "")]
+            + [m.get("content", "") for m in session.get("messages", [])]
+            + [c.get("case", "") for c in session.get("cases", [])]
+        ).casefold()
+        if all(word in text for word in words):
+            found[sid] = session
+    return found
 
 
 def title_for(text: str, limit: int = 60) -> str:

@@ -7,6 +7,11 @@ adds the stable class `st-key-<key>`), never Streamlit's internal class names:
 - `jb_primary_*`: the main buttons (accent colour, white text),
 - `jbcard_*`: the section cards (a coloured top edge).
 Accent colours keep white button text at a contrast of at least 4.5:1 (WCAG AA).
+
+The light/dark switch works the same way: Streamlit's appearance can only be changed in its own settings menu,
+so `appearance_css` turns the page dark (or light, when Streamlit is set to dark) by inverting its lightness
+(`invert` + `hue-rotate`, which keeps the hues), and inverts images back. The filter sits on the root element,
+which does not change the position of fixed elements such as the chat input.
 """
 
 from __future__ import annotations
@@ -66,4 +71,14 @@ def theme_css(name: str) -> str:
   background: {band} top / 100% 4px no-repeat;
   padding-top: 0.75rem;
 }}
+""".strip()
+
+
+def appearance_css(dark: bool, streamlit_dark: bool) -> str:
+    """The stylesheet for the light/dark switch: empty when Streamlit already shows the wanted appearance."""
+    if dark == streamlit_dark:
+        return ""
+    return """
+html { filter: invert(1) hue-rotate(180deg); background: #ffffff; }
+img, video { filter: invert(1) hue-rotate(180deg); }
 """.strip()
