@@ -35,8 +35,9 @@ MONTH_DAY_RE = re.compile(rf"\b({_MONTHS}) (\d{{1,2}})(?:st|nd|rd|th)?(?:,? (\d{
 ISO_RE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
 GERMAN_RE = re.compile(r"\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b")
 SALARY_RE = re.compile(
-    r"(?:EUR|€)\s?(\d[\d.,]*)[^.\n]{0,40}?(?:per month|a month|monthly|gross|brutto|monatlich)"
-    r"|(\d[\d.,]*)\s?(?:EUR|€|euros?)[^.\n]{0,40}?(?:per month|a month|monthly|gross|brutto|monatlich)"
+    # no digit between the amount and "gross"/"a month", so "claimed 40,000 euros; I earn 4,000 euros gross" finds 4,000
+    r"(?:EUR|€)\s?(\d[\d.,]*)[^.\n\d]{0,40}?(?:per month|a month|monthly|gross|brutto|monatlich)"
+    r"|(\d[\d.,]*)\s?(?:EUR|€|euros?)[^.\n\d]{0,40}?(?:per month|a month|monthly|gross|brutto|monatlich)"
     r"|(?:salary|Gehalt|earn(?:ed|s)?|verdien\w*)[^.\n]{0,40}?(?:EUR|€)?\s?(\d[\d.,]{2,})",
     re.IGNORECASE,
 )

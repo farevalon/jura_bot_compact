@@ -291,3 +291,10 @@ def test_structured_reply_validates_and_retries_once():
     assert structured_reply(ask, "Judge this.", Verdict) == Verdict(score=7, reason="ok")
     assert len(prompts) == 2 and "not valid JSON" in prompts[1]
     assert structured_reply(lambda _p: "no json", "Judge this.", Verdict) is None
+
+
+def test_question_salaries_does_not_take_a_claimed_sum_for_the_salary():
+    from jura_bot_compact.evaluation.tool_checks import question_salaries
+
+    text = "On 24 August 2025 I claimed 40,000 euros in writing; I earn 4,000 euros gross a month."
+    assert 4000 in question_salaries(text) and 40000 not in question_salaries(text)

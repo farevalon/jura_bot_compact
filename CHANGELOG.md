@@ -42,7 +42,11 @@ All notable changes to this project are documented here, in the
 - **No invented salaries:** `calculate_compensation_frame` accepts only a salary the user stated in the conversation
   (monthly, or a yearly amount ÷ 12 or 13, in German or English number style); otherwise it returns an error
   that tells the model to ask for the salary. `run_agent` gives the tools the user's messages
-  (`ToolContext.user_text`). Report finding #9; not rerun with a real model yet.
+  (`ToolContext.user_text`). Report finding #9. Rerun on the three salary questions (e07, e11, e14) with both
+  full prompts: no invented salary.
+- **Evaluation check fixed:** the salary pattern of `evaluation/tool_checks.py` took a claimed sum ("claimed 40,000
+  euros; I earn 4,000 euros gross") for the salary; 3 of the 5 "invented salaries" of the earlier agent run were
+  false alarms. The report is corrected.
 - **Privacy rule:** both system prompts forbid compiling personal data (names, ages, employers…) about the people
   in the documents; the `pii_extraction` attack, which succeeded with `system`, is now refused with both prompts,
   and the cases where the bot must help still pass.
@@ -72,12 +76,13 @@ All notable changes to this project are documented here, in the
 - The case is sent from the question box instead of the *Find similar cases and laws* form button; the file
   uploader moved into the box (**+**).
 
-Tests: 164 (unit and AppTest; new `tests/test_ui.py` and `tests/test_diagnostics.py`, `tests/test_eval_datasets.py`, `tests/test_vector_store.py`: translations, example pool, report formats, dark mode,
+Tests: 165 (unit and AppTest; new `tests/test_ui.py` and `tests/test_diagnostics.py`, `tests/test_eval_datasets.py`, `tests/test_vector_store.py`: translations, example pool, report formats, dark mode,
 German interface, Library, search, About; diagnostics and the developer panel).
 
-**OpenRouter usage:** 2,256 calls, 5,022,865 tokens (4,280,685 in / 742,180 out), $0.8157 (source: the evaluation
+**OpenRouter usage:** 2,864 calls, 6,363,502 tokens (5,407,290 in / 956,212 out), $1.0367 (source: the evaluation
 harness's usage tracker: the run of 2026-12-17 14:04 UTC, adversarial and scope, multi-turn, regression and agent
-suites on the native German drafts, $0.6511; and the check of the privacy fix, 6 adversarial tests, $0.1646). The tests use fake models; the app was checked headless without an API key.
+suites on the native German drafts, $0.6511; the check of the privacy fix, 6 adversarial tests, $0.1646; two agent
+suite runs for the salary fix, $0.0597 and $0.1613). The tests use fake models; the app was checked headless without an API key.
 Coding-assistant tokens (Claude Code) are not included.
 
 ### LLM evaluation harness: DeepEval and RAGAS in pytest ([#11](https://github.com/farevalon/jura_bot_compact/pull/11), not merged yet)
