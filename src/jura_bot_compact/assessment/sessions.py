@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from jura_bot_compact.core.config import SESSION_DIR
+from jura_bot_compact.core.logs import log_event
 
 log = logging.getLogger(__name__)
 ID_RE = re.compile(r"^[0-9a-f]{32}$")
@@ -89,7 +90,7 @@ def load_sessions(folder: Path | None = None) -> dict[str, dict[str, Any]]:
             if ID_RE.match(session.get("id", "")):
                 sessions.append(session)
         except (OSError, ValueError):
-            log.warning("skipped unreadable session file %s", path.name)
+            log_event(log, "session_unreadable", logging.WARNING, file=path.name)
     sessions.sort(key=lambda s: s.get("updated", ""), reverse=True)
     return {s["id"]: s for s in sessions}
 

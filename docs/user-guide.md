@@ -168,11 +168,13 @@ you learned of it. For compensation, give your monthly gross salary.
   and rate limits.
 - **Tool log:** every tool call of the open session, per answer, with its arguments and a short result (hits,
   deadline, salary or the error), and counts of answers, calls, errors and searches.
-- **App log:** the end of `logs/app.log`, filtered by level and text, with a download. The log holds ids, counts
-  and timings, never your text.
+- **App log:** the end of `logs/app.jsonl` (one JSON object per line), filtered by level, event and text (an
+  id, a model or a tool), with counts and a download. Select a line to see every line of its answer: the model
+  calls, tool calls with their duration, and the result. The log holds ids, counts and timings, never your text.
 - **Evaluations:** the saved runs of the evaluation harness: pick one to see its headline metrics (with the
-  change against the previous run of the same kind), a chart and a table per configuration, the results per
-  question, and the calls and cost of all runs.
+  change against the previous run of the same kind), a chart per configuration with each metric's pass
+  threshold as a red tick, a chart of one metric over all runs of that kind against its threshold, and the
+  results per question; select a question to see each score against its threshold with the judge's reason.
 
 Switch on **Developer mode** there to get a **</>** button in the top bar, which opens the same panel as a
 drawer on the right, over the session.

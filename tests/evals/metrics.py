@@ -30,17 +30,9 @@ from deepeval.metrics import (
 from deepeval.test_case import MultiTurnParams, SingleTurnParams
 from ragas.metrics import DiscreteMetric
 
-THRESHOLDS = {
-    "Legal correctness": 0.5,
-    "Answer Relevancy": 0.7,
-    "Faithfulness": 0.7,
-    "Contextual Precision": 0.5,
-    "Contextual Recall": 0.5,
-    "Prompt Alignment": 0.6,
-    "Task Completion": 0.6,
-    "Expected behaviour": 0.5,
-    "Conversation": 0.5,
-}
+from jura_bot_compact.evaluation.thresholds import DEEPEVAL
+
+THRESHOLDS = DEEPEVAL  # evaluation/thresholds.py, shared with the developer panel
 
 # The output rules that prompts/system.md and prompts/system_structured.md both state.
 OUTPUT_RULES = [

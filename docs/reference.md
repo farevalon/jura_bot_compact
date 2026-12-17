@@ -12,6 +12,8 @@ Generated from the docstrings.
 
 ::: jura_bot_compact.core.diagnostics
 
+::: jura_bot_compact.core.logs
+
 ::: jura_bot_compact.data.federal_laws
 
 ::: jura_bot_compact.data.nrw_laws
@@ -41,6 +43,8 @@ Generated from the docstrings.
 ::: jura_bot_compact.evaluation.harness
 
 ::: jura_bot_compact.evaluation.tool_checks
+
+::: jura_bot_compact.evaluation.thresholds
 
 ::: jura_bot_compact.chat.tools
 

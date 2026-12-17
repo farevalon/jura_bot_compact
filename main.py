@@ -49,6 +49,7 @@ from jura_bot_compact.core.config import (
     Settings,
 )
 from jura_bot_compact.core.llm import get_chat_model, get_embeddings
+from jura_bot_compact.core.logs import SESSION_ID, log_context, log_event, setup_logging
 from jura_bot_compact.core.prompts import load_prompt, prompt_profile
 from jura_bot_compact.core.usage import UsageTracker
 from jura_bot_compact.data import federal_laws
@@ -67,12 +68,7 @@ from jura_bot_compact.ui.views import render_case_matches, render_law_matches, r
 
 st.set_page_config(page_title="Jura Bot Compact", page_icon=":material/gavel:")
 
-config.LOG_DIR.mkdir(exist_ok=True)
-logging.basicConfig(  # logs carry ids, tool names, counts and timings, never question or document text
-    level=logging.INFO,
-    format="%(asctime)s %(levelname)s %(name)s %(message)s",
-    handlers=[logging.FileHandler(config.LOG_DIR / "app.log", encoding="utf-8"), logging.StreamHandler()],
-)
+setup_logging(config.LOG_DIR)  # JSON lines with ids, tool names, counts and timings, never question or document text
 log = logging.getLogger("jura_bot_compact.app")
 
 MODES = ("semantic", "keyword")
@@ -106,7 +102,7 @@ def load_knowledge_base(
     embeddings = get_embeddings(Settings(embedding_model=embedding_model), _tracker)
     cache = EmbeddingCache(config.EMBEDDING_CACHE_DIR, embedding_model)
     kb = kbm.build_knowledge_base(embeddings.embed_documents, cache=cache, skip=frozenset(excluded))
-    log.info("knowledge base built files=%d excluded=%d chunks=%d", len(files), len(excluded), len(kb.chunks))
+    log_event(log, "knowledge_base_built", files=len(files), excluded=len(excluded), chunks=len(kb.chunks))
     return kb
 
 
@@ -161,6 +157,7 @@ if ss.get("session_id") not in ss.sessions:
     fresh = new_session()
     ss.sessions = {fresh["id"]: fresh, **ss.sessions}
     ss.session_id = fresh["id"]
+SESSION_ID.set(ss.session_id)  # every log line of this run carries the open session's id
 
 # ---------- top bar: language, appearance, GitHub (first, so every text below is in the chosen language) ----------
 with st.container(horizontal=True, horizontal_alignment="right", vertical_alignment="center", key="jb_topbar"):
@@ -346,7 +343,7 @@ def add_to_knowledge_base(paths: list[tuple[Path, str, str | None]]) -> int:
     """Embed only the new files and add them to the cached knowledge base (no full rebuild)."""
     assert kb is not None
     n = kbm.add_files(kb, paths, get_embeddings(settings, tracker).embed_documents, pseudonymizer)
-    log.info("knowledge base updated files=%d chunks=%d", len(paths), n)
+    log_event(log, "knowledge_base_updated", files=len(paths), chunks=n)
     return n
 
 
@@ -433,7 +430,7 @@ def find_matches(session: dict[str, Any]) -> None:
     session["laws"] = [
         {**law, "citation": unmask(law["citation"])} for law in matching.match_laws(kb, scores, config.MATCHES_SHOWN)
     ]
-    log.info("matched mode=%s cases=%d laws=%d", session["mode"], len(session["cases"]), len(session["laws"]))
+    log_event(log, "matched", mode=session["mode"], cases=len(session["cases"]), laws=len(session["laws"]))
 
 
 def run_question(
@@ -471,7 +468,8 @@ def run_question(
 
 def answer(question: str, history: list[dict[str, Any]], feature: str, context: list[int] | None = None) -> dict:
     """Run the agent with live progress, suggest follow-up questions, and return the assistant message."""
-    with st.status(f":shimmer[{T('working')}]", type="compact") as status:
+    answer_id = uuid.uuid4().hex
+    with log_context(answer_id=answer_id), st.status(f":shimmer[{T('working')}]", type="compact") as status:
         result = run_question(question, history, status.write, feature, context, language=ANSWER_LANGUAGES[lang])
         followups: list[str] = []
         try:  # a side task: without suggestions the answer still stands
@@ -479,11 +477,14 @@ def answer(question: str, history: list[dict[str, Any]], feature: str, context: 
             llm = get_chat_model(settings, tracker, "Follow-up suggestions")
             followups = suggest_followups(llm, current()["query"], result.answer, ANSWER_LANGUAGES[lang])
         except Exception as exc:  # boundary: a failed suggestion call must not lose the answer
-            log.warning("follow-up suggestions failed: %s", type(exc).__name__)
+            log_event(log, "followups_failed", logging.WARNING, error=type(exc).__name__)
         status.update(label=T("done", seconds=result.seconds), state="complete")
-    log.info("answered tools=%d sources=%d seconds=%.1f", len(result.steps), len(result.sources), result.seconds)
+        log_event(
+            log, "answered", feature=feature, model=settings.model, strategy=settings.strategy,
+            tools=len(result.steps), sources=len(result.sources), followups=len(followups), seconds=result.seconds,
+        )  # fmt: skip
     return {
-        "id": uuid.uuid4().hex,
+        "id": answer_id,
         "role": "assistant",
         "content": result.answer,
         "steps": result.steps,
@@ -505,7 +506,7 @@ def safe_answer(session: dict[str, Any], question: str, feature: str, context: l
         try:
             session["messages"].append(answer(question, history, feature, context))
         except Exception as exc:  # boundary: show the error instead of crashing
-            log.warning("answer failed: %s", type(exc).__name__)
+            log_event(log, "answer_failed", logging.WARNING, feature=feature, error=type(exc).__name__)
             session["messages"].append(
                 {"id": uuid.uuid4().hex, "role": "assistant", "content": T("answer_failed", error=exc)}
             )
@@ -779,7 +780,7 @@ if ss.view == "session":
                     persist(session)
                     st.rerun()
                 except Exception as exc:  # boundary: API or network errors become a message
-                    log.warning("matching failed: %s", type(exc).__name__)
+                    log_event(log, "matching_failed", logging.WARNING, error=type(exc).__name__)
                     session.update(query="", messages=[])
                     st.error(T("search_failed", error=exc))
     else:
@@ -951,7 +952,7 @@ if ss.view == "session":
 
 def developer_panel(key: str) -> None:
     render_developer_panel(
-        diagnostics.parameters(settings, kb), current(), config.LOG_DIR / "app.log", config.EVAL_RESULTS_DIR, key
+        diagnostics.parameters(settings, kb), current(), config.LOG_DIR, config.EVAL_RESULTS_DIR, key
     )
 
 

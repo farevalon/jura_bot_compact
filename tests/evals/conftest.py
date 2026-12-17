@@ -44,7 +44,7 @@ from ragas.llms import InstructorBaseRagasLLM
 from jura_bot_compact.core import llm
 from jura_bot_compact.core.config import ROOT, Settings
 from jura_bot_compact.core.usage import UsageTracker
-from jura_bot_compact.evaluation import load_questions
+from jura_bot_compact.evaluation import load_questions, thresholds
 from jura_bot_compact.evaluation.harness import (
     Sample,
     answer_question,
@@ -217,7 +217,7 @@ def report(tracker):
     yield lambda name: reports.setdefault(name, [])
     for name, rows in reports.items():
         if rows:
-            write_report(RESULTS_DIR, name, rows, tracker)
+            write_report(RESULTS_DIR, name, rows, tracker, thresholds.for_columns(rows))
             SUMMARIES[name] = summarize_by_prompt(rows)
 
 

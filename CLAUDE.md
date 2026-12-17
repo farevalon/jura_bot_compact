@@ -70,7 +70,9 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
   (`msg["followups"]`, a side task that may fail). `ui/report.py`: one Markdown report rendered to PDF and Word
   (`python-docx`). `ui/clipboard.py`: copy button as an inline CCv2 component. Dark mode: `themes.appearance_css`
   (a CSS invert filter; Streamlit's theme can't be switched from the script).
-- Developer mode: `core/diagnostics.py` (parameters, per-session tool log, `logs/app.log` tail, runs in
+- Logging: `core/logs.py` writes JSON lines to `logs/app.jsonl` (`log_event(log, "event", **fields)`; the
+  session and answer ids come from context variables set in `main.py`). Fields are ids, counts, timings only.
+- Developer mode: `core/diagnostics.py` (parameters, per-session tool log, structured log reader, runs in
   `config.EVAL_RESULTS_DIR`) rendered by `ui/devtools.py` (tabs Parameters, Tool log, App log, Evaluations) in
   Settings → *Developer*; its toggle `dev_mode` adds the `developer_button` (top bar) that opens the same panel
   as a right-side drawer. English only, like Settings.
@@ -138,7 +140,9 @@ of jura_bot's data.
   `evaluation/` EUPL-1.2 (from jura_bot), `knowledge/agg.txt` and `knowledge/laws/**`
   `LicenseRef-amtliches-Werk`, `evaluation/prompt_checks.json` MIT.
 - Tests use `FakeEmbeddings` and `FakeToolModel` from `tests/conftest.py`; never call the network in tests.
-- Logs contain ids, counts and timings, never question, answer or document text.
+- Logs contain ids, counts and timings, never question, answer or document text. Evaluation reports
+  (`evaluation/results/`, gitignored) may hold the judges' reasons, which quote answers to the evaluation
+  questions (`EVAL_SAVE_REASONS=0` drops them); pass thresholds live in `evaluation/thresholds.py`.
 - `docs/security.md` lists the known security gaps of a public deployment (no login, no spending cap, ...);
   update it when one is fixed or a new one appears.
 - Keep `docs/` (user guide, architecture, requirements map) and the README in step with behaviour changes;

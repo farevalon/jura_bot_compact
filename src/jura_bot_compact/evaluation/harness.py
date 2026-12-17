@@ -8,6 +8,7 @@ passages the agent retrieved for it, which the RAG metrics (faithfulness, contex
 from __future__ import annotations
 
 import json
+import os
 import time
 from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, datetime
@@ -117,8 +118,18 @@ def answer_question(
     )
 
 
-def write_report(folder: Path, name: str, rows: list[dict[str, Any]], tracker: UsageTracker) -> Path:
-    """Save a run's scores and its API usage as JSON (folder is gitignored); returns the file."""
+def write_report(
+    folder: Path,
+    name: str,
+    rows: list[dict[str, Any]],
+    tracker: UsageTracker,
+    thresholds: dict[str, float] | None = None,
+) -> Path:
+    """Save a run's scores, pass thresholds and API usage as JSON (folder is gitignored); returns the file.
+
+    Rows may carry the judges' `reasons` (`EVAL_SAVE_REASONS=0` drops them): they quote the evaluation answers,
+    which come from the evaluation questions, never from users, and stay on this machine.
+    """
     folder.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     path = folder / f"{name}_{stamp}.json"
@@ -128,7 +139,10 @@ def write_report(folder: Path, name: str, rows: list[dict[str, Any]], tracker: U
         "output_tokens": sum(r.output_tokens for r in tracker.records),
         "cost": round(tracker.total_cost, 4),
     }
-    path.write_text(json.dumps({"name": name, "usage": usage, "rows": rows}, indent=2, ensure_ascii=False), "utf-8")
+    if os.getenv("EVAL_SAVE_REASONS", "1") == "0":
+        rows = [{k: v for k, v in row.items() if k != "reasons"} for row in rows]
+    report = {"name": name, "usage": usage, "thresholds": thresholds or {}, "rows": rows}
+    path.write_text(json.dumps(report, indent=2, ensure_ascii=False), "utf-8")
     return path
 
 

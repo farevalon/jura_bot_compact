@@ -26,6 +26,7 @@ from langchain_core.runnables import RunnableConfig
 from jura_bot_compact.chat.safety import CANARY, check_answer
 from jura_bot_compact.chat.tools import ToolContext, build_tools
 from jura_bot_compact.core.config import MAX_HISTORY_TURNS, MAX_TOOL_STEPS, NO_RAG_PROMPT
+from jura_bot_compact.core.logs import log_event
 from jura_bot_compact.core.prompts import load_prompt
 
 log = logging.getLogger(__name__)
@@ -95,15 +96,22 @@ def run_agent(
         messages.append(reply)
         for call in reply.tool_calls:
             on_event(f"Calling `{call['name']}`")
-            log.info("tool call name=%s", call["name"])
+            before, tool_started, error = len(ctx.steps), time.monotonic(), None
             if call["name"] not in tools:
                 output = f"Error: unknown tool {call['name']!r}. Available: {', '.join(tools)}."
+                error = "UnknownTool"
             else:
                 try:
                     output = str(tools[call["name"]].invoke(call["args"], config=config))
                 except Exception as exc:  # boundary: the model sees the error and can retry or explain
                     output = f"Error in {call['name']}: {exc}"
+                    error = type(exc).__name__
                     ctx.steps.append({"tool": call["name"], "args": call["args"], "error": str(exc)})
+            ms = round((time.monotonic() - tool_started) * 1000)
+            if len(ctx.steps) > before:
+                ctx.steps[-1]["ms"] = ms
+            log_event(log, "tool_call", logging.WARNING if error else logging.INFO, tool=call["name"], ms=ms,
+                      **({"error": error} if error else {}))  # fmt: skip
             messages.append(ToolMessage(output, tool_call_id=call["id"]))
         on_event("Writing the answer")
         reply = model.invoke(messages, config=config)

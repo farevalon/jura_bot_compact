@@ -10,6 +10,8 @@ from typing import Any
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.outputs import LLMResult
 
+from jura_bot_compact.core.logs import log_event
+
 log = logging.getLogger(__name__)
 
 
@@ -45,7 +47,10 @@ class UsageTracker:
             cost_reported=cost is not None,
         )
         self.records.append(rec)
-        log.info("usage feature=%s model=%s in=%d out=%d", feature, model, rec.input_tokens, rec.output_tokens)
+        log_event(
+            log, "llm_call", feature=feature, model=model, input_tokens=rec.input_tokens,
+            output_tokens=rec.output_tokens, cost=round(rec.cost, 6),
+        )  # fmt: skip
         return rec
 
     @property
@@ -71,4 +76,4 @@ class UsageCallback(BaseCallbackHandler):
         try:
             self.tracker.record(self.feature, self.model, usage)
         except Exception as exc:  # boundary: tracking must never break a request
-            log.warning("Could not record usage: %s", exc)
+            log_event(log, "usage_not_recorded", logging.WARNING, error=type(exc).__name__)

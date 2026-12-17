@@ -32,13 +32,20 @@ All notable changes to this project are documented here, in the
   (level and text filter, download) and the saved evaluation runs (headline metrics with the change against the
   previous run, a chart and table per configuration, per-question rows, cost of all runs). Its toggle adds a
   **</>** button to the top bar that opens the panel as a side drawer (`core/diagnostics.py`, `ui/devtools.py`).
+- **Structured logs:** `logs/app.jsonl` (replaces `logs/app.log`), one JSON object per line with event, level,
+  session and answer ids and the event's fields (`core/logs.py`); tool calls log their duration. The App log
+  tab filters by level, event and text and shows an answer's full trace when a line is selected.
+- **Evaluation charts:** pass thresholds as red ticks per configuration, each metric over all runs of a suite
+  with its threshold line (ECharts), and per-question drill-down with each judge's reason. The reports now
+  save their `thresholds` and the judges' `reasons` (`EVAL_SAVE_REASONS=0` drops them); thresholds moved to
+  `evaluation/thresholds.py`, shared by the suites and the panel.
 
 #### Changed
 
 - The case is sent from the question box instead of the *Find similar cases and laws* form button; the file
   uploader moved into the box (**+**).
 
-Tests: 135 (unit and AppTest; new `tests/test_ui.py` and `tests/test_diagnostics.py`: translations, example pool, report formats, dark mode,
+Tests: 140 (unit and AppTest; new `tests/test_ui.py` and `tests/test_diagnostics.py`: translations, example pool, report formats, dark mode,
 German interface, Library, search, About; diagnostics and the developer panel).
 
 **OpenRouter usage:** none: all tests use fake models, and the app was checked headless without an API key.

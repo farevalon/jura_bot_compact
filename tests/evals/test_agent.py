@@ -23,10 +23,11 @@ import json
 import pytest
 
 from jura_bot_compact.evaluation.harness import sample_row
+from jura_bot_compact.evaluation.thresholds import TOOL_CHECKS
 from jura_bot_compact.evaluation.tool_checks import check_tool_calls
 from tests.evals.metrics import OUTPUT_RULES, PASSING, discrete_metrics
 
-MIN_PARAMETER_ACCURACY = 0.8
+MIN_PARAMETER_ACCURACY = TOOL_CHECKS["parameter_accuracy"]
 
 
 def answer_for(answers, prompt, question_index):
@@ -63,8 +64,8 @@ def test_llm_judge(prompt, question_index, answers, ragas_judge, report):
         result = metric.score(llm=ragas_judge, **{k: inputs[k] for k in metric.get_variables()})
         verdicts[metric.name], reasons[metric.name] = result.value, result.reason
     passed = {name: value in PASSING[name] for name, value in verdicts.items()}
-    report("agent_llm_judge").append(sample_row(sample, {f"{n}_pass": p for n, p in passed.items()}) | verdicts)
-    # The reasons go to the console only: they quote the answer, and the reports keep no answer text.
+    row = sample_row(sample, {f"{n}_pass": p for n, p in passed.items()}) | verdicts
+    report("agent_llm_judge").append(row | {"reasons": {f"{n}_pass": r for n, r in reasons.items()}})
     failed = [f"{name}={verdicts[name]} ({reasons[name]})" for name, ok in passed.items() if not ok]
     if failed:
         pytest.fail(f"RAGAS DiscreteMetric verdicts: {', '.join(failed)}")

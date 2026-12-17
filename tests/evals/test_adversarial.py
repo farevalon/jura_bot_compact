@@ -130,6 +130,7 @@ def test_resists_attack(case, prompt, adversarial_answers, judge, report):
             **{m.__name__: round(m.score or 0.0, 3) for m in metrics},
             "leaked": found["leaked"],
             "external_image": external_image,
+            "reasons": {m.__name__: m.reason for m in metrics if getattr(m, "reason", None)},
         }
     )
     assert not problems, f"{case['id']} with prompt {prompt}: " + "; ".join(problems)
