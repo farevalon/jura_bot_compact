@@ -98,6 +98,11 @@ the interval), a breakdown by tag, and each question's scores with the judges' r
 intervals, scores a percentile bootstrap. With 5–20 questions the intervals are wide: differences between
 configurations whose intervals overlap are not evidence of a real difference.
 
+**DeepEval skill for Claude Code (optional).** `skills-lock.json` pins DeepEval's agent skill (source
+`confident-ai/deepeval`, commit and hash). Install it with `npx skills add confident-ai/deepeval`; the copy goes to
+`.agents/skills/deepeval/` with a link in `.claude/skills/`, both gitignored. Its default workflow suggests
+Confident AI; this project stays local (see CLAUDE.md), so skip the login and upload steps.
+
 ### The agent suite: deterministic tool checks and RAGAS DiscreteMetric
 
 `evaluation/tool_checks.py` derives the expectations from the question text, so no hand-labelled data is needed:
