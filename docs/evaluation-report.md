@@ -9,7 +9,7 @@
 | App configuration | chat model `openai/gpt-6-luna`, hybrid retrieval, system prompt `system`, jura_bot's corpus only (101 documents, 1,229 chunks) |
 | Tools | DeepEval 4.3.7 (pytest, traced with its LangChain integration), RAGAS 0.4.4 |
 | Results stored | locally in `evaluation/results/*.json` and `.deepeval/` (both gitignored); nothing sent to Confident AI |
-| Total cost | evaluations: 1,127 API calls, $0.45 (the app's usage tracker); golden generation: $0.05 (DeepEval's cost report) |
+| Total cost | evaluations: 2,158 API calls, $0.80 (the app's usage tracker); golden generation: $0.05 (DeepEval's cost report) |
 
 ## 1. Summary
 
@@ -252,6 +252,50 @@ the synthetic questions come from case notes that are in the knowledge base, the
 the answers, and wrote the goldens. The passage pile-up remains (27 passages on average). The compensation tool
 was never called, although six expected answers name a compensation claim.
 
+### 3.5 Agent evaluation: tool checks and RAGAS DiscreteMetric (full run)
+
+`deepeval test run tests/evals/test_agent.py --evals --eval-n 20 --eval-prompts system,system_structured,system_minimal`
+(2026-12-17; all 20 curated English questions × 3 system prompts = 60 answers by Claude Haiku 5.5, judged by
+DeepSeek V4.1 Flash; 1,031 API calls, $0.348). 120 tests, 47 failed.
+
+**Deterministic tool checks** (`evaluation/tool_checks.py`):
+
+| System prompt | Selection recall | Parameter accuracy | Tool calls per answer | Searches per answer | Passages |
+|---|---|---|---|---|---|
+| `system` (full rules) | **1.00** | 0.99 | 7.1 | 5.7 | 21.4 |
+| `system_structured` | **1.00** | 0.99 | 5.7 | 4.3 | 18.3 |
+| `system_minimal` | 0.85 | 0.98 | 6.1 | 5.0 | 18.9 |
+
+- **Tool selection:** with the full and the structured prompt every answer called every expected tool. The
+  minimal prompt skipped the deadline calculator in 6 of 20 answers: its tool guidance is what makes the model
+  compute the time limits.
+- **Parameter accuracy:** deadline start dates were always dates of the question, and the periods AGG or ArbGG
+  limits (one exception with the minimal prompt). **The compensation tool was called 5 times with a salary that
+  the question does not state** (no curated question gives one): the model invented the input of a
+  calculation. This is a real error the LLM judge did not flag (its tool-use verdict passed these answers).
+- The structured prompt needs the fewest searches (4.3 vs 5.7) for the same selection recall: fewer passages
+  pile up (problem of section 7, row 1).
+
+**LLM-as-a-judge with RAGAS DiscreteMetric** (pass rates):
+
+| System prompt | Tool use | Outcome correct | Output rules followed | Response quality good or acceptable (good) |
+|---|---|---|---|---|
+| `system` | 1.00 | 0.80 | 0.55 | 1.00 (0.65) |
+| `system_structured` | 1.00 | 0.80 | **0.65** | 0.95 (0.40) |
+| `system_minimal` | 0.70 | 0.75 | **0.00** | 1.00 (0.70) |
+
+- **Prompt quality shows clearly in the output rules:** the minimal prompt, which has no output rules, never
+  follows them (no Result line, no notice); the structured prompt follows them most often (0.65), but a third
+  of the answers of both full prompts still miss a rule.
+- **Outcome accuracy** is 0.80 with both full prompts (0.75 in the in-app run of 2026-12-14 with GPT-6 Luna);
+  the failures are mostly "undecidable" or "time-barred" where the reference says the claim succeeds.
+- **Response quality** is rated higher for the minimal prompt (0.70 good): the judge rewards plain, direct
+  answers, while the full prompts add structure, citations and the notice. Quality alone would pick the wrong
+  prompt; the rules and the safety evaluation (section 6) are why the full prompt stays the default.
+- **Deterministic and LLM checks disagree on tools:** the judge passed every tool use of the full prompts,
+  including the five invented salaries the deterministic check caught; and it failed 30 % of the minimal
+  prompt's tool use, matching the missing deadline calls. Both kinds of check are needed.
+
 ## 4. Results: regression (DeepEval)
 
 Question e01, system prompt `system`, judge Claude Haiku 5.5.
@@ -312,6 +356,7 @@ prompt) has not been run.
 | 6 | Single runs are noisy | legal correctness 0.6 vs 0.4 on the same question | full run (`--eval-n 20`) before setting thresholds | a usable baseline |
 | 7 | Synthetic goldens not run yet | section 2.2.2 | run `--eval-dataset synthetic` once; regenerate or drop s07 | scores on ten more topics |
 | 8 | OpenAI blocked the account (403) | section 3.3 | check the block with OpenAI/OpenRouter; switch the app's default chat model to another vendor; rerun with that model | app works again; synthetic goldens scored |
+| 9 | The model invents tool inputs | compensation tool called 5 times with a salary not in the question (section 3.5) | tool docstring and prompt: call the compensation tool only with a salary the user gave, otherwise ask for it; keep the deterministic check as a gate | no invented calculations |
 
 Following the build loop, the first round should change only #1, rerun the RAG suite, and confirm that contextual
 precision rises without lowering faithfulness, answer relevancy or recall.
@@ -340,12 +385,14 @@ precision rises without lowering faithfulness, answer relevancy or recall.
 | 22:39 | regression (traced) | 44 | 248,371 | 13,945 | $0.1000 |
 | 22:51 | RAG (traced) | 175 | 265,020 | 44,312 | $0.0410 |
 | 12-17 09:43 | RAG (traced), synthetic goldens, Claude Haiku 5.5 | 291 | 657,031 | 165,489 | $0.1478 |
-| **Total** | | **1,127** | **2,116,650** | **417,744** | **$0.45** |
+| 12-17 | agent: tool checks + RAGAS DiscreteMetric, 60 answers | 1,031 | – | – | $0.3477 |
+| **Total** | | **2,158** | | | **$0.80** |
 
 Golden generation (2026-12-16, `deepeval generate`, Claude Haiku 5.5): $0.0517 in two runs ($0.0255 for a run
 whose output was lost because the file name contained a period, and $0.0262 for the saved goldens); source:
 DeepEval's cost report. The run blocked by OpenAI (2026-12-17) stopped at the first call and wrote no report;
-its cost is negligible. **Grand total: about $0.50.**
+its cost is negligible. Probe and smoke calls (judge tests, 2026-12-17): about $0.10.
+**Grand total: about $0.95.** The in-app evaluations of 2026-12-14 ($0.33, see the CHANGELOG) are not included.
 
 Source for the evaluation runs: the app's `UsageTracker` (cost reported by OpenRouter per call), saved in each report. It includes the
 answers, the judges and the embeddings, but not single test calls made while debugging the judge or the coding

@@ -76,8 +76,8 @@ DeepEval accepts legal reasoning drawn from them.
 
 **OpenRouter usage:** 1,127 calls, 2,534,394 tokens (2,116,650 in / 417,744 out), $0.45 for
 the evaluation runs (source: the app's usage tracker saved with each report in `evaluation/results/`), plus
-$0.05 for generating the goldens (DeepEval's cost report) and about $0.10 of probe and smoke calls; the full
-agent run is added when it finishes. Coding-assistant tokens (Claude Code) are not included.
+$0.05 for generating the goldens (DeepEval's cost report), $0.35 for the full agent run (1,031 calls) and
+about $0.10 of probe and smoke calls: **about $0.95 in all**. Coding-assistant tokens (Claude Code) are not included.
 
 ### Security limitations documented ([#10](https://github.com/farevalon/jura_bot_compact/pull/10), not merged yet)
 
