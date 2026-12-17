@@ -6,7 +6,8 @@ follows the usual practice for its kind of data:
 - Tool log: one row per tool call, grouped by answer, with arguments, a short result and its duration.
 - App log: the structured log (`logs/app.jsonl`) filtered by level, event and text; selecting a line shows
   every line of its answer, i.e. the answer's trace.
-- Evaluations: pick a suite; each metric over its runs (95% interval band, pass threshold; click a point to
+- Evaluations: three views. *Baseline & re-runs* and *Production monitor* are in `ui/evaluation_panel.py`;
+  *All runs*: pick a suite; each metric over its runs (95% interval band, pass threshold; click a point to
   open that run); for the open run: headline metrics with the change against the previous run, a chart per
   configuration with the thresholds, 95% confidence intervals with a pass / fail / uncertain verdict, a
   breakdown by tag (protected ground, area, outcome, set...), and the per-question rows, where selecting one
@@ -22,9 +23,10 @@ from typing import Any
 import pandas as pd
 import streamlit as st
 
-from jura_bot_compact.core import diagnostics
+from jura_bot_compact.core import config, diagnostics
 from jura_bot_compact.core.logs import LOG_FILE
 from jura_bot_compact.evaluation import question_tags
+from jura_bot_compact.ui.evaluation_panel import render_baseline, render_production
 
 THRESHOLD_COLOR = "#d62728"
 
@@ -446,8 +448,34 @@ def render_eval_runs(folder: Path, key: str) -> None:
         )
 
 
+EVALUATION_VIEWS = {
+    "baseline": ":material/science: Baseline & re-runs",
+    "production": ":material/monitoring: Production monitor",
+    "runs": ":material/analytics: All runs",
+}
+
+
+def render_evaluations(results: Path, session: dict[str, Any], budget: float, key: str) -> None:
+    """Three views: the baseline experiments, the production monitor, and every saved run by suite."""
+    view = st.segmented_control(
+        "View", list(EVALUATION_VIEWS), format_func=EVALUATION_VIEWS.get, default="baseline", required=True,
+        key=f"eval_view_{key}", label_visibility="collapsed",
+    )  # fmt: skip
+    if view == "baseline":
+        render_baseline(results, key)
+    elif view == "production":
+        render_production(config.MONITOR_DIR, config.PRODUCTION_DIR, results, session.get("id", ""), budget, key)
+    else:
+        render_eval_runs(results, key)
+
+
 def render_developer_panel(
-    params: dict[str, dict[str, Any]], session: dict[str, Any], log_dir: Path, results: Path, key: str
+    params: dict[str, dict[str, Any]],
+    session: dict[str, Any],
+    log_dir: Path,
+    results: Path,
+    key: str,
+    budget: float = config.MONITOR_DAILY_BUDGET,
 ) -> None:
     """The four tabs; `key` keeps the widgets apart where the panel is shown twice (Settings, drawer)."""
     tabs = st.tabs(
@@ -462,4 +490,4 @@ def render_developer_panel(
     with tabs[2]:
         render_app_log(log_dir, key)
     with tabs[3]:
-        render_eval_runs(results, key)
+        render_evaluations(results, session, budget, key)

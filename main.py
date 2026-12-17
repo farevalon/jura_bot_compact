@@ -1023,7 +1023,7 @@ if ss.view == "session":
 
 def developer_panel(key: str) -> None:
     render_developer_panel(
-        diagnostics.parameters(settings, kb), current(), config.LOG_DIR, config.EVAL_RESULTS_DIR, key
+        diagnostics.parameters(settings, kb), current(), config.LOG_DIR, config.EVAL_RESULTS_DIR, key, prod.daily_budget
     )
 
 
