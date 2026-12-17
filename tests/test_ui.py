@@ -99,6 +99,10 @@ def test_library_lists_laws_cases_reports_and_sessions(monkeypatch):
     at.button(key="jb_primary_assess").click().run()
     sid = at.session_state["session_id"]
     assert any(b.key == f"report_pdf_{sid}" for b in at.get("download_button"))
+    at.download_button(key=f"report_pdf_{sid}").click().run()  # records the report in the session
+    assert not at.exception
+    reports = at.session_state["sessions"][sid]["reports"]
+    assert [r["format"] for r in reports] == ["pdf"] and "T" in reports[0]["created"]
     at.text_input(key="session_search").set_value("rejected").run()
     assert any(b.key == f"open_{sid}" for b in at.sidebar.button)
     at.text_input(key="session_search").set_value("no such words").run()

@@ -294,7 +294,7 @@ def fill_example(key: str) -> None:
 
 
 def record_report(session: dict[str, Any], fmt: str) -> None:
-    session.setdefault("reports", []).append({"format": fmt, "created": datetime.now().isoformat("seconds")})
+    session.setdefault("reports", []).append({"format": fmt, "created": datetime.now().isoformat(timespec="seconds")})
     persist(session)
 
 

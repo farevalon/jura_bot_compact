@@ -39,6 +39,8 @@ All notable changes to this project are documented here, in the
   with its threshold line (ECharts), and per-question drill-down with each judge's reason. The reports now
   save their `thresholds` and the judges' `reasons` (`EVAL_SAVE_REASONS=0` drops them); thresholds moved to
   `evaluation/thresholds.py`, shared by the suites and the panel.
+- **Fixed:** saving a report crashed with `TypeError: isoformat() argument 1 must be a unicode character`
+  (the PDF was built, but the report was not recorded in the session); a test now clicks the download.
 - **Evaluation over time and uncertainty:** per suite, each metric over all runs with its 95% confidence
   interval as a band and its pass threshold (click a point to open that run); per run, a table of intervals
   with a pass / fail / uncertain verdict (Wilson for pass rates, bootstrap for scores) and a breakdown by tag
