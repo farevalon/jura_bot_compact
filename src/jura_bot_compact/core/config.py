@@ -49,8 +49,8 @@ EMBEDDING_MODELS = {
 Strategy = Literal["hybrid", "dense", "keyword", "none"]  # "none": no retrieval, the model answers alone
 VectorStore = Literal["numpy", "chroma"]
 VECTOR_STORES: dict[str, VectorStore] = {
+    "Chroma (on disk)": "chroma",  # the default: persistent HNSW index, memory stays flat as the corpus grows
     "In memory (NumPy)": "numpy",  # every vector in RAM, exact search; simplest, fine up to some 10,000 chunks
-    "Chroma (on disk)": "chroma",  # persistent HNSW index with metadata filters; memory stays flat as the corpus grows
 }
 STRATEGIES: dict[str, str] = {"hybrid": "Hybrid", "dense": "Vector", "keyword": "Keyword", "none": "No RAG"}
 # System prompts in prompts/ that can be chosen and compared; "No RAG" always uses prompts/system_no_rag.md.
@@ -101,7 +101,7 @@ class Settings:
     reasoning: bool | None = None
     pseudonymize: bool = False  # off in this version (no setting in the UI); the pseudonymizer is kept
     system_prompt: str = "system"  # a key of SYSTEM_PROMPTS
-    vector_store: VectorStore = "numpy"
+    vector_store: VectorStore = "chroma"
 
     @property
     def rag(self) -> bool:

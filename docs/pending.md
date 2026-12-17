@@ -46,8 +46,8 @@ evaluation is done later; until then the English suites are the reference.
 ## Deployment and repository
 
 - [ ] Push `feature/ui-library` (and `feature/eval-harness`, `docs/security-limitations`) and open the PRs.
-- [ ] Render: `chromadb` is now a dependency (bigger build); sync the Blueprint after merging. On the free plan
-  Chroma is rebuilt from the vector cache after each restart.
+- [ ] Render: `chromadb` is now a dependency (bigger build); sync the Blueprint after merging. Chroma is now the
+  default and is filled in the build step; check the first start on Render (memory, start time).
 - [ ] Decide on the untracked DeepEval skill files (`.agents/skills/deepeval/`, `.claude/skills/deepeval/`,
   `skills-lock.json`): commit or ignore.
 - [ ] A look at the new screens in a browser (Library, developer panel, vector store setting).

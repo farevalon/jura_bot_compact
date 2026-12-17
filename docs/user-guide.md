@@ -254,16 +254,17 @@ later is quick, because the embeddings are kept.
 
 Where the vectors of the documents are kept and searched:
 
-- **In memory (NumPy)**, the default: all vectors in the computer's memory, exact search. Simple and fast while
-  the knowledge base is small to medium (the default 1,229 chunks need 7 MB; all laws about 72 MB).
-- **Chroma (on disk)**: the vectors stay in `data/chroma/` on this computer, and searches use Chroma's index
-  with filters for document type and language. Memory no longer grows with the knowledge base, so choose it when
-  you add many laws or documents. The results are the same in practice (tested: the same top 15 passages as the
-  exact search).
+- **Chroma (on disk)**, the default: the vectors stay in `data/chroma/` on this computer, and searches use
+  Chroma's index with filters for document type and language. Memory does not grow with the knowledge base, so it
+  suits a corpus that keeps growing with added laws and documents.
+- **In memory (NumPy)**: all vectors in the computer's memory, exact search. Simple and fast while the knowledge
+  base is small to medium (the default 1,229 chunks need 7 MB; all laws about 72 MB). The results are the same
+  in practice (tested: Chroma found the same top 15 passages as the exact search).
 
 Switching rebuilds the knowledge base from the saved vectors, so it embeds nothing again and costs nothing. A
 line under the choice shows which store is in use and how many vectors it holds. On Render's free plan the disk
-is reset on restart, so Chroma is rebuilt from the vector cache then (a few seconds).
+is reset on restart; the collection for the default laws is filled during the build, and laws switched on later
+are added from the vector cache (a few seconds).
 
 #### Documents
 

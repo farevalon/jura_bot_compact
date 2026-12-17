@@ -16,7 +16,7 @@ flowchart LR
   search <-->|embeddings| emb[("OpenRouter<br/>embeddings")]
   kb --- files[/"knowledge/agg.txt, c001–c100.txt,<br/>knowledge/laws/ + uploads"/]
   kb <-->|vectors by text hash| cache[/"data/embeddings/<br/>embedding_cache.py"/]
-  kb <-.->|optional: vectors and search| chroma[("data/chroma/<br/>vector_store.py")]
+  kb <-->|vectors and search| chroma[("data/chroma/<br/>vector_store.py")]
   ui -->|Add a law| laws["data/federal_laws.py"]
   laws <-->|XML| gii[("gesetze-im-internet.de")]
   laws --> files
@@ -79,8 +79,9 @@ split into pages (TXT files use `<!-- page -->` lines, PDFs their real pages). E
 so every chunk keeps `source`, `page`, `doc_type` and `language` metadata. The splitter
 (`RecursiveCharacterTextSplitter`, 600 characters, 100 overlap) prefers legal boundaries: blank lines, then
 lines starting with `§` or a clause number, then sentences. Chunks are embedded through OpenRouter in batches
-of 128; vectors are normalised and kept in a float32 NumPy matrix (about 72 MB for all laws and cases), or, when
-*Settings → Knowledge base → Vector store* is *Chroma*, in a persistent Chroma collection (see below). A BM25 index over the same chunks, built once, serves keyword
+of 128; vectors are normalised and kept in a persistent Chroma collection (the default, see below) or, when
+*Settings → Knowledge base → Vector store* is *In memory*, in a float32 NumPy matrix (about 72 MB for all laws and
+cases). A BM25 index over the same chunks, built once, serves keyword
 search. The knowledge base is cached in memory and rebuilt automatically when a shipped file or the law
 selection changes.
 
@@ -224,7 +225,7 @@ and $0.025 for all of them). Because the key is the chunk text, a changed chunki
 **Vector store** (`retrieval/vector_store.py`). Two stores behind the same `KnowledgeBase` methods
 (`dense_ranking`, `similarities`, `add`, `remove`, `subset`):
 
-| | In memory (NumPy, default) | Chroma (on disk) |
+| | In memory (NumPy) | Chroma (on disk, default) |
 |---|---|---|
 | Where | float32 matrix in RAM | `data/chroma/`, one collection per embedding model (cosine HNSW) |
 | Search | exact: all vectors × query | approximate nearest neighbours, `where` on the documents that pass the filters |
@@ -236,7 +237,9 @@ from the embedding cache when it has them, so switching stores costs nothing) an
 stale chunks. `similarities` (case and law matching) asks Chroma for the 300 nearest chunks per document type and
 query variant (`STORE_POOL`); chunks outside that pool score 0, which never changes the five matches shown. On
 the real corpus Chroma returned the same top 15 as exact search for 20 of 20 random queries (about 16 ms per
-query). Chroma's own embedding model is not used, and its telemetry is off.
+query). Chroma's own embedding model is not used, and its telemetry is off. `scripts/warm_cache.py` fills the
+collection in Render's build step, next to the embedding cache. The evaluations keep the in-memory store: exact
+search on jura_bot's corpus, so their results do not depend on the index.
 
 ## Case matching and sessions
 

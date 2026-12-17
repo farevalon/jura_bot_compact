@@ -2,7 +2,8 @@
 
 Render's free plan wipes files written while the app runs, but keeps those written during the build. Embedding
 here means the first visit after a restart or wake-up reads the vectors from data/embeddings/ instead of
-calling the API. Without OPENROUTER_API_KEY it does nothing and exits 0, so a build never fails because of it.
+calling the API; with the Chroma store (the default) the collection in data/chroma/ is filled too. Without
+OPENROUTER_API_KEY it does nothing and exits 0, so a build never fails because of it.
 
     uv run python scripts/warm_cache.py          # the laws that are on by default (config.DEFAULT_LAWS)
     uv run python scripts/warm_cache.py --all    # every law in knowledge/laws/ (about $0.025, 1-2 minutes)
@@ -20,6 +21,7 @@ from jura_bot_compact.core.config import DEFAULT_LAWS, Settings
 from jura_bot_compact.core.usage import UsageTracker
 from jura_bot_compact.retrieval import knowledge_base as kbm
 from jura_bot_compact.retrieval.embedding_cache import EmbeddingCache
+from jura_bot_compact.retrieval.vector_store import ChromaStore
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -36,10 +38,12 @@ def main(argv: list[str] | None = None) -> int:
     tracker = UsageTracker()
     started = time.monotonic()
     cache = EmbeddingCache(config.EMBEDDING_CACHE_DIR, settings.embedding_model)
-    kb = kbm.build_knowledge_base(llm.get_embeddings(settings, tracker).embed_documents, cache=cache, skip=skip)
+    store = ChromaStore(config.CHROMA_DIR, settings.embedding_model) if settings.vector_store == "chroma" else None
+    embed = llm.get_embeddings(settings, tracker).embed_documents
+    kb = kbm.build_knowledge_base(embed, cache=cache, skip=skip, store=store)
     print(
-        f"warm_cache: {len(kb.chunks)} chunks, {len(tracker.records)} API calls, ${tracker.total_cost:.4f}, "
-        f"{time.monotonic() - started:.0f} s"
+        f"warm_cache: {len(kb.chunks)} chunks ({kb.vector_store}), {len(tracker.records)} API calls, "
+        f"${tracker.total_cost:.4f}, {time.monotonic() - started:.0f} s"
     )
     return 0
 

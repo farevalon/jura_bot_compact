@@ -85,11 +85,11 @@ def test_collection_names_are_valid():
     assert collection_name("x") == "kb_x"
 
 
-def test_settings_switch_rebuilds_with_chroma(monkeypatch, tmp_path):
+def test_chroma_is_the_default_and_numpy_can_be_chosen(monkeypatch, tmp_path):
     fakes(monkeypatch, [])
     at = open_settings(AppTest.from_file(MAIN, default_timeout=60).run(), "knowledge")
-    assert any("In memory (NumPy)" in c.value for c in at.caption)
-    at.segmented_control(key="vector_store_label").set_value("Chroma (on disk)").run()
-    assert not at.exception
     assert any("Chroma (on disk)" in c.value and "vectors in the collection" in c.value for c in at.caption)
     assert (tmp_path / "chroma").exists()
+    at.segmented_control(key="vector_store_label").set_value("In memory (NumPy)").run()
+    assert not at.exception
+    assert any("In memory (NumPy)" in c.value and "vectors in the collection" not in c.value for c in at.caption)

@@ -207,6 +207,7 @@ def test_warm_cache_script_fills_the_cache(monkeypatch, tmp_path, embeddings, ca
     monkeypatch.setattr(kbm, "LAWS_DIR", tmp_path / "laws")
     monkeypatch.setattr(kbm, "UPLOAD_DIR", tmp_path / "uploads")
     monkeypatch.setattr(config, "EMBEDDING_CACHE_DIR", tmp_path / "embeddings")
+    monkeypatch.setattr(config, "CHROMA_DIR", tmp_path / "chroma")
 
     monkeypatch.setenv("OPENROUTER_API_KEY", "")
     assert script.main([]) == 0 and "skipped" in capsys.readouterr().out
@@ -214,5 +215,5 @@ def test_warm_cache_script_fills_the_cache(monkeypatch, tmp_path, embeddings, ca
 
     monkeypatch.setenv("OPENROUTER_API_KEY", "sk-test")
     monkeypatch.setattr(llm, "get_embeddings", lambda *a, **k: embeddings)
-    assert script.main(["--all"]) == 0 and "1 chunks" in capsys.readouterr().out
-    assert list((tmp_path / "embeddings").glob("*.npz"))
+    assert script.main(["--all"]) == 0 and "1 chunks (chroma)" in capsys.readouterr().out
+    assert list((tmp_path / "embeddings").glob("*.npz")) and (tmp_path / "chroma").exists()

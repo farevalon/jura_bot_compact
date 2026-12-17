@@ -56,8 +56,8 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
   `retrieval/embedding_cache.py`: `EmbeddingCache` in `data/embeddings/<model>.npz` (gitignored), keyed by
   SHA-256 of the chunk text; passed as `cache=` to `build_knowledge_base`/`add_files`, so switching a law on
   embeds that law only. 1,229 chunks by default, ~11,800 with all laws.
-  `retrieval/vector_store.py`: `ChromaStore` (optional, Settings → Knowledge base → *Vector store*,
-  `Settings.vector_store` = `numpy` | `chroma`): vectors in `data/chroma/` (gitignored), `KnowledgeBase.store`;
+  `retrieval/vector_store.py`: `ChromaStore` (the default; Settings → Knowledge base → *Vector store*,
+  `Settings.vector_store` = `chroma` | `numpy`; `warm_cache.py` fills it; the evaluations use NumPy): vectors in `data/chroma/` (gitignored), `KnowledgeBase.store`;
   with a store `kb.vectors` is empty, so use `kb.dense_ranking`/`kb.similarities`, never `kb.vectors`, outside
   `knowledge_base.py`. Tests point `config.CHROMA_DIR` at `tmp_path`.
 - `retrieval/search.py`: query translation → filters → dense and/or BM25 per variant → RRF; returns a

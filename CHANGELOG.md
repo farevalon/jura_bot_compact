@@ -45,7 +45,8 @@ All notable changes to this project are documented here, in the
   shared with the RAGAS judge); DeepEval's MisuseMetric is no longer applied to refusals it scored as failures.
 - **Chroma vector store** (*Settings → Knowledge base → Vector store*): keep and search the vectors in a
   persistent Chroma collection (`data/chroma/`, `retrieval/vector_store.py`) instead of memory, for a corpus
-  that keeps growing. In memory (NumPy) stays the default. Switching reuses the embedding cache (no new
+  that keeps growing. Chroma is the default; *In memory (NumPy)* remains selectable, and `scripts/warm_cache.py`
+  fills the collection in Render's build step. Switching reuses the embedding cache (no new
   embeddings); only new or changed chunks are embedded; the evaluations still use the in-memory store. New
   dependency `chromadb`.
 - **Fixed:** saving a report crashed with `TypeError: isoformat() argument 1 must be a unicode character`
