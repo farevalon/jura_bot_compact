@@ -250,6 +250,21 @@ Every law makes the start slower and needs memory, most of all the large ones. A
 Switching a law on embeds that law once (the large ones take a while and cost a little); switching it on again
 later is quick, because the embeddings are kept.
 
+#### Vector store
+
+Where the vectors of the documents are kept and searched:
+
+- **In memory (NumPy)**, the default: all vectors in the computer's memory, exact search. Simple and fast while
+  the knowledge base is small to medium (the default 1,229 chunks need 7 MB; all laws about 72 MB).
+- **Chroma (on disk)**: the vectors stay in `data/chroma/` on this computer, and searches use Chroma's index
+  with filters for document type and language. Memory no longer grows with the knowledge base, so choose it when
+  you add many laws or documents. The results are the same in practice (tested: the same top 15 passages as the
+  exact search).
+
+Switching rebuilds the knowledge base from the saved vectors, so it embeds nothing again and costs nothing. A
+line under the choice shows which store is in use and how many vectors it holds. On Render's free plan the disk
+is reset on restart, so Chroma is rebuilt from the vector cache then (a few seconds).
+
 #### Documents
 
 The table lists the documents. To add documents, choose PDF or TXT files (5 MB at most each), pick the

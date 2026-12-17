@@ -39,6 +39,11 @@ All notable changes to this project are documented here, in the
   with its threshold line (ECharts), and per-question drill-down with each judge's reason. The reports now
   save their `thresholds` and the judges' `reasons` (`EVAL_SAVE_REASONS=0` drops them); thresholds moved to
   `evaluation/thresholds.py`, shared by the suites and the panel.
+- **Chroma vector store** (*Settings → Knowledge base → Vector store*): keep and search the vectors in a
+  persistent Chroma collection (`data/chroma/`, `retrieval/vector_store.py`) instead of memory, for a corpus
+  that keeps growing. In memory (NumPy) stays the default. Switching reuses the embedding cache (no new
+  embeddings); only new or changed chunks are embedded; the evaluations still use the in-memory store. New
+  dependency `chromadb`.
 - **Fixed:** saving a report crashed with `TypeError: isoformat() argument 1 must be a unicode character`
   (the PDF was built, but the report was not recorded in the session); a test now clicks the download.
 - **Evaluation over time and uncertainty:** per suite, each metric over all runs with its 95% confidence
@@ -55,7 +60,7 @@ All notable changes to this project are documented here, in the
 - The case is sent from the question box instead of the *Find similar cases and laws* form button; the file
   uploader moved into the box (**+**).
 
-Tests: 152 (unit and AppTest; new `tests/test_ui.py` and `tests/test_diagnostics.py`, `tests/test_eval_datasets.py`: translations, example pool, report formats, dark mode,
+Tests: 158 (unit and AppTest; new `tests/test_ui.py` and `tests/test_diagnostics.py`, `tests/test_eval_datasets.py`, `tests/test_vector_store.py`: translations, example pool, report formats, dark mode,
 German interface, Library, search, About; diagnostics and the developer panel).
 
 **OpenRouter usage:** none: all tests use fake models, and the app was checked headless without an API key.

@@ -17,6 +17,7 @@ SESSION_DIR = ROOT / "sessions"  # gitignored; saved sessions (JSON), stored wit
 PROMPTS_DIR = ROOT / "prompts"
 LOG_DIR = ROOT / "logs"
 EMBEDDING_CACHE_DIR = ROOT / "data" / "embeddings"  # gitignored; vectors of unchanged chunks are reused
+CHROMA_DIR = ROOT / "data" / "chroma"  # gitignored; the Chroma vector store (Settings → Knowledge base)
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 
 load_dotenv(ROOT / ".env")
@@ -46,6 +47,11 @@ EMBEDDING_MODELS = {
 }
 
 Strategy = Literal["hybrid", "dense", "keyword", "none"]  # "none": no retrieval, the model answers alone
+VectorStore = Literal["numpy", "chroma"]
+VECTOR_STORES: dict[str, VectorStore] = {
+    "In memory (NumPy)": "numpy",  # every vector in RAM, exact search; simplest, fine up to some 10,000 chunks
+    "Chroma (on disk)": "chroma",  # persistent HNSW index with metadata filters; memory stays flat as the corpus grows
+}
 STRATEGIES: dict[str, str] = {"hybrid": "Hybrid", "dense": "Vector", "keyword": "Keyword", "none": "No RAG"}
 # System prompts in prompts/ that can be chosen and compared; "No RAG" always uses prompts/system_no_rag.md.
 SYSTEM_PROMPTS: dict[str, str] = {
@@ -95,6 +101,7 @@ class Settings:
     reasoning: bool | None = None
     pseudonymize: bool = False  # off in this version (no setting in the UI); the pseudonymizer is kept
     system_prompt: str = "system"  # a key of SYSTEM_PROMPTS
+    vector_store: VectorStore = "numpy"
 
     @property
     def rag(self) -> bool:

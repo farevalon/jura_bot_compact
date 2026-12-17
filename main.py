@@ -46,6 +46,7 @@ from jura_bot_compact.core.config import (
     EMBEDDING_MODELS,
     STRATEGIES,
     SYSTEM_PROMPTS,
+    VECTOR_STORES,
     Settings,
 )
 from jura_bot_compact.core.llm import get_chat_model, get_embeddings
@@ -59,6 +60,7 @@ from jura_bot_compact.evaluation.retrieval import evaluate
 from jura_bot_compact.privacy.pseudonymizer import Pseudonymizer
 from jura_bot_compact.retrieval import knowledge_base as kbm
 from jura_bot_compact.retrieval.embedding_cache import EmbeddingCache
+from jura_bot_compact.retrieval.vector_store import ChromaStore
 from jura_bot_compact.ui import examples, export, report
 from jura_bot_compact.ui.clipboard import copy_button
 from jura_bot_compact.ui.devtools import render_developer_panel
@@ -92,17 +94,23 @@ def app_state() -> tuple[UsageTracker, RateLimiter]:
 
 @st.cache_resource(show_spinner="Building the knowledge base: embedding the documents...", max_entries=1)
 def load_knowledge_base(
-    embedding_model: str, files: tuple, excluded: tuple[str, ...], _tracker: UsageTracker
+    embedding_model: str, files: tuple, excluded: tuple[str, ...], vector_store: str, _tracker: UsageTracker
 ) -> kbm.KnowledgeBase:
-    """Rebuilt when a shipped file or the law selection changes; added cases and laws go in incrementally.
+    """Rebuilt when a shipped file, the law selection or the vector store changes; added cases and laws go in
+    incrementally.
 
     Only one knowledge base is kept in memory (`max_entries=1`). The disk cache of vectors means only chunks it
-    has not seen are embedded, so switching a law on costs that law only.
+    has not seen are embedded, so switching a law on costs that law only. With Chroma the vectors live in
+    `data/chroma/` and are filled from the same cache, so switching the store embeds nothing new.
     """
     embeddings = get_embeddings(Settings(embedding_model=embedding_model), _tracker)
     cache = EmbeddingCache(config.EMBEDDING_CACHE_DIR, embedding_model)
-    kb = kbm.build_knowledge_base(embeddings.embed_documents, cache=cache, skip=frozenset(excluded))
-    log_event(log, "knowledge_base_built", files=len(files), excluded=len(excluded), chunks=len(kb.chunks))
+    store = ChromaStore(config.CHROMA_DIR, embedding_model) if vector_store == "chroma" else None
+    kb = kbm.build_knowledge_base(embeddings.embed_documents, cache=cache, skip=frozenset(excluded), store=store)
+    log_event(
+        log, "knowledge_base_built", files=len(files), excluded=len(excluded), chunks=len(kb.chunks),
+        vector_store=kb.vector_store,
+    )  # fmt: skip
     return kb
 
 
@@ -133,6 +141,7 @@ DEFAULTS: dict[str, Any] = {
     "model_label": next(iter(CHAT_MODELS)),
     "embedding_label": next(iter(EMBEDDING_MODELS)),
     "strategy": "hybrid",
+    "vector_store_label": next(iter(VECTOR_STORES)),
     "translate": True,
     "top_k": 5,
     "eval_language": "en",
@@ -208,6 +217,7 @@ settings = Settings(
     query_translation=ss.translate,
     top_k=ss.top_k,
     system_prompt=ss.system_prompt or "system",
+    vector_store=VECTOR_STORES[ss.vector_store_label],
 )
 tracker, limiter = app_state()
 if "excluded_laws" not in ss:  # the large laws are opt-in; laws added later are in until switched off
@@ -222,6 +232,7 @@ if settings.api_key:
             settings.embedding_model,
             kbm.fingerprint(kbm.shipped_folders()),
             tuple(sorted(ss.excluded_laws)),
+            settings.vector_store,
             tracker,
         )
     except Exception as exc:  # boundary: show the problem instead of crashing the app
@@ -1134,6 +1145,21 @@ if ss.view == "settings" and section == "knowledge":
         if st.form_submit_button("Apply to the knowledge base", icon=":material/sync:", disabled=kb is None):
             ss.excluded_laws = [name for name, on in chosen.items() if not on]
             st.rerun()
+
+    st.subheader("Vector store", anchor=False)
+    st.segmented_control(
+        "Where the vectors are stored and searched",
+        list(VECTOR_STORES),
+        key="vector_store_label",
+        required=True,
+        persist_state="session",
+        help="In memory: every vector in RAM, exact search, simplest. Chroma: vectors on disk in data/chroma/ with "
+        "an approximate nearest-neighbour index; memory stays flat as the knowledge base grows. Switching rebuilds "
+        "the knowledge base from the vector cache, without embedding again.",
+    )
+    if kb is not None:
+        count = f", {kb.store.count():,} vectors in the collection" if kb.store is not None else ""
+        st.caption(f"In use: **{ss.vector_store_label}**, {len(kb.chunks):,} chunks{count}.")
 
     st.subheader("Knowledge base", anchor=False)
     if kb is not None:

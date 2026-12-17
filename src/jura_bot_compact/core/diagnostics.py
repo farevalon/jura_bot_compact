@@ -42,6 +42,7 @@ def parameters(settings: Settings, kb: Any = None) -> dict[str, dict[str, Any]]:
         },
         "Embeddings and knowledge base": {
             "embedding model": settings.embedding_model,
+            "vector store": getattr(kb, "vector_store", settings.vector_store),
             "chunk size (characters)": config.CHUNK_SIZE,
             "chunk overlap (characters)": config.CHUNK_OVERLAP,
             "chunks": len(chunks) if kb is not None else "not loaded",

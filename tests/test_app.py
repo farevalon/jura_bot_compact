@@ -32,6 +32,7 @@ def isolated(monkeypatch, tmp_path):
     monkeypatch.setattr(kbm, "LAWS_DIR", tmp_path / "laws")  # no further laws: they would slow every run
     monkeypatch.setattr(kbm, "UPLOAD_DIR", tmp_path / "uploads")
     monkeypatch.setattr(config, "EMBEDDING_CACHE_DIR", tmp_path / "embeddings")  # never the real cache
+    monkeypatch.setattr(config, "CHROMA_DIR", tmp_path / "chroma")
     monkeypatch.setattr(sessions_module, "SESSION_DIR", tmp_path / "sessions")
 
 

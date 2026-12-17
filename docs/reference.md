@@ -22,6 +22,8 @@ Generated from the docstrings.
 
 ::: jura_bot_compact.retrieval.embedding_cache
 
+::: jura_bot_compact.retrieval.vector_store
+
 ::: jura_bot_compact.retrieval.search
 
 ::: jura_bot_compact.assessment.cases

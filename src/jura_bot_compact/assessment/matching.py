@@ -50,7 +50,7 @@ def score_chunks(
     if mode == "semantic":
         vectors = np.asarray(embeddings.embed_documents(variants), dtype=float)  # one request for all variants
         vectors /= np.clip(np.linalg.norm(vectors, axis=1, keepdims=True), 1e-12, None)
-        scores = (kb.vectors @ vectors.T).max(axis=1)
+        scores = kb.similarities(vectors)
     else:
         assert kb.bm25 is not None
         scores = np.max([kb.bm25.get_scores(tokenize(v)) for v in variants], axis=0)

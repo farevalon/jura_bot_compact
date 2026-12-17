@@ -92,7 +92,7 @@ def search(
     if strategy in ("hybrid", "dense"):
         vectors = embeddings.embed_documents(variants)  # all variants in one request
         for i, vec in enumerate(vectors):
-            rankings[f"dense q{i}"] = kb.dense_ranking(vec, allowed)[: top_k * 3]
+            rankings[f"dense q{i}"] = kb.dense_ranking(vec, allowed, limit=top_k * 3)
     if strategy in ("hybrid", "keyword"):
         for i, variant in enumerate(variants):
             rankings[f"bm25 q{i}"] = kb.keyword_ranking(variant, allowed)[: top_k * 3]
