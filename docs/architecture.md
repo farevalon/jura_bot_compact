@@ -488,3 +488,10 @@ now retrieve as well as German ones). Both runs cost $0.33 together, including a
 - Encrypted or per-user session storage, and persistent storage for added documents on the host.
 - Calibrate the similarity scale (for example against the gold pages of the evaluation questions).
 - Public holidays per German state in the deadline tool.
+- **Future work: legal sources through MCP.** Real court decisions are the largest gap (the case notes are
+  fictitious). The Open Legal Data Platform has an official MCP server (`de.openlegaldata.io/mcp`: German court
+  decisions and laws with cross-references); community servers cover EU law and CJEU case law (EUR-Lex) and the
+  federal laws. `langchain-mcp-adapters` turns their tools into LangChain tools for the existing loop. Needed:
+  MCP results treated as data (wrapped, capped, injection-checked), errors as text for the model, a separate
+  source type for court decisions in the citations, a setting to switch it on, a fake MCP server in the tests,
+  and a rule in `evaluation/tool_checks.py` plus a rerun of the agent suite to show it helps.

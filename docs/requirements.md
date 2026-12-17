@@ -81,5 +81,6 @@ sessions), and deployment on **Render** (`render.yaml`).
 | Behaviour checks are few (nine) and graded by an LLM; star ratings come from a single user; the prompt checklist is a keyword check, not a quality judgement | More checks per rule, several raters, compare judges |
 | Sessions are stored unencrypted on the local disk (lost on Render's free plan) | Encrypted, per-user storage with authentication |
 | The parser for added case notes is heuristic (first line = title, last date = date) | Let the user check the parsed fields, or extract them with the LLM |
+| Only fictitious case notes, no real court decisions | Future work: court decisions and EU law through MCP servers (Open Legal Data, EUR-Lex) as an optional tool; see [Architecture → Improvements](architecture.md#known-limitations) |
 
 More in [Architecture → Known limitations](architecture.md#known-limitations).
