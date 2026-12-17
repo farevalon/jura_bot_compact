@@ -21,6 +21,8 @@ def test_prompt_placeholders_match_code():
         assert placeholders(system) == {"today", "canary"} and human == "", variant
     system, human = load_prompt("behaviour_judge")
     assert placeholders(system) == set() and placeholders(human) == {"request", "expected", "answer"}
+    system, human = load_prompt("answer_quality_judge")
+    assert placeholders(system) == set() and placeholders(human) == {"question", "key_aspects", "answer"}
     system, human = load_prompt("followups")
     assert placeholders(system) == {"language"} and placeholders(human) == {"case", "answer"}
     system, human = load_prompt("answer_language")

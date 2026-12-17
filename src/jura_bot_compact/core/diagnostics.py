@@ -24,6 +24,7 @@ from jura_bot_compact.evaluation import thresholds
 
 RUN_FILE = re.compile(r"^(?P<suite>.+)_(?P<stamp>\d{8}T\d{6}Z)\.json$")
 LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR")
+BOOTSTRAP_RESAMPLES = 10_000
 
 
 def parameters(settings: Settings, kb: Any = None) -> dict[str, dict[str, Any]]:
@@ -257,7 +258,7 @@ def confidence(values: list[Any], seed: int = 0) -> dict[str, Any] | None:
         low = high = mean
     else:
         data = np.asarray(numbers)
-        means = np.random.default_rng(seed).choice(data, size=(2000, n), replace=True).mean(axis=1)
+        means = np.random.default_rng(seed).choice(data, size=(BOOTSTRAP_RESAMPLES, n), replace=True).mean(axis=1)
         low, high = (float(x) for x in np.percentile(means, [2.5, 97.5]))
     return {"n": n, "mean": round(mean, 3), "low": round(max(0.0, low), 3), "high": round(min(1.0, high), 3)}
 
@@ -366,3 +367,194 @@ def config_labels(configs: list[Any]) -> list[str]:
 def run_rows(path: Path) -> list[dict[str, Any]]:
     """The per-question rows of a run (scores, configuration, timings; judge reasons when saved)."""
     return json.loads(path.read_text(encoding="utf-8")).get("rows", [])
+
+
+# --- Baseline experiments: per-case tables, paired differences, history ----------------------------------------
+# A run of the new suites (answer_quality, rag_session, model_comparison, session_monitor) has rows with an `id`
+# (the case), a `condition` (the factor level: prompt, retrieval strategy or model) and a `repeat`. Repeats are
+# averaged per case first, so the bootstrap resamples cases, never repeats of the same case.
+
+
+def _numbers(values: list[Any]) -> list[float]:
+    return [float(v) for v in values if isinstance(v, int | float) and not (isinstance(v, float) and math.isnan(v))]
+
+
+def condition_of(row: dict[str, Any]) -> str:
+    """The factor level of a row: `condition` when saved, otherwise the configuration label."""
+    return str(row.get("condition") or config_label(row.get("config", "all")))
+
+
+def case_means(rows: list[dict[str, Any]], metric: str) -> dict[str, float]:
+    """Case id -> mean of the metric over the case's repeats (cases without a value are left out)."""
+    groups: dict[str, list[float]] = defaultdict(list)
+    for row in rows:
+        groups[str(row.get("id"))].extend(_numbers([row.get(metric)]))
+    return {case: sum(v) / len(v) for case, v in groups.items() if v}
+
+
+def describe(values: list[Any]) -> dict[str, Any] | None:
+    """n, mean, SD (n - 1), median and the 25th / 75th percentiles; None without numbers."""
+    numbers = _numbers(values)
+    if not numbers:
+        return None
+    data = np.asarray(numbers)
+    q1, median, q3 = (float(x) for x in np.percentile(data, [25, 50, 75]))
+    sd = float(data.std(ddof=1)) if len(data) > 1 else 0.0
+    return {
+        "n": len(data),
+        "mean": round(float(data.mean()), 3),
+        "sd": round(sd, 3),
+        "median": round(median, 3),
+        "q1": round(q1, 3),
+        "q3": round(q3, 3),
+    }
+
+
+def bootstrap_interval(values: list[Any], seed: int = 0) -> tuple[float, float] | None:
+    """95% percentile-bootstrap interval of the mean (2.5% and 97.5% quantiles of the resampled means), unclipped,
+    so it also serves differences. None with fewer than two values."""
+    numbers = _numbers(values)
+    if len(numbers) < 2:
+        return None
+    data = np.asarray(numbers)
+    means = np.random.default_rng(seed).choice(data, size=(BOOTSTRAP_RESAMPLES, len(data)), replace=True).mean(axis=1)
+    low, high = np.percentile(means, [2.5, 97.5])
+    return round(float(low), 3), round(float(high), 3)
+
+
+def paired_delta(base: list[dict[str, Any]], other: list[dict[str, Any]], metric: str) -> dict[str, Any] | None:
+    """Mean of the per-case differences other - base over the cases both have, with its 95% bootstrap interval;
+    `significant` when the interval excludes 0. None when no case has the metric in both."""
+    a, b = case_means(base, metric), case_means(other, metric)
+    common = sorted(a.keys() & b.keys())
+    if not common:
+        return None
+    deltas = [b[c] - a[c] for c in common]
+    interval = bootstrap_interval(deltas)
+    low, high = interval if interval else (None, None)
+    return {
+        "n": len(common),
+        "delta": round(sum(deltas) / len(deltas), 3),
+        "low": low,
+        "high": high,
+        "significant": interval is not None and (low > 0 or high < 0),
+    }
+
+
+def non_inferiority(delta: dict[str, Any] | None, margin: float) -> str:
+    """Re-run vs baseline: "non-inferior" when the interval's lower bound is above -margin, "regressed" when its
+    upper bound is below -margin, else "inconclusive"; "-" without a delta."""
+    if not delta or delta.get("low") is None:
+        return "-"
+    if delta["low"] > -margin:
+        return "non-inferior"
+    if delta["high"] < -margin:
+        return "regressed"
+    return "inconclusive"
+
+
+def _summary(stats: dict[str, Any] | None) -> tuple[str, str]:
+    if stats is None:
+        return "-", "-"
+    return f"{stats['mean']:.2f} ± {stats['sd']:.2f}", f"{stats['median']:.2f} [{stats['q1']:.2f}, {stats['q3']:.2f}]"
+
+
+def run_table(rows: list[dict[str, Any]], metrics: list[str]) -> list[dict[str, Any]]:
+    """Metrics x cases (repeats averaged), plus the summary columns `mean ± SD` and `median [IQR]` over the cases."""
+    cases = list(dict.fromkeys(str(r.get("id")) for r in rows))
+    table = []
+    for metric in metrics:
+        means = case_means(rows, metric)
+        if not means:
+            continue
+        mean_sd, median_iqr = _summary(describe(list(means.values())))
+        table.append(
+            {
+                "metric": metric,
+                **{c: round(means[c], 3) if c in means else None for c in cases},
+                "mean ± SD": mean_sd,
+                "median [IQR]": median_iqr,
+            }
+        )
+    return table
+
+
+def ablation_table(
+    rows: list[dict[str, Any]], metrics: list[str], reference: str | None = None
+) -> list[dict[str, Any]]:
+    """Condition x metric: mean ± SD over cases and the paired difference to the reference condition (the first
+    one by default) with its 95% interval and whether it excludes 0."""
+    groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for row in rows:
+        groups[condition_of(row)].append(row)
+    reference = reference if reference in groups else next(iter(groups), None)
+    table = []
+    for condition, members in groups.items():
+        for metric in metrics:
+            stats = describe(list(case_means(members, metric).values()))
+            if stats is None:
+                continue
+            delta = None if condition == reference else paired_delta(groups[reference], members, metric)
+            table.append(
+                {
+                    "condition": condition,
+                    "metric": metric,
+                    "n": stats["n"],
+                    "mean": stats["mean"],
+                    "sd": stats["sd"],
+                    "delta": delta["delta"] if delta else None,
+                    "low": delta["low"] if delta else None,
+                    "high": delta["high"] if delta else None,
+                    "significant": bool(delta and delta["significant"]),
+                }
+            )
+    return table
+
+
+def agreement(rows: list[dict[str, Any]], a: str, b: str) -> dict[str, Any] | None:
+    """How two measurements of the same thing agree: % agreement for pass/fail values, Spearman's rho for scores."""
+    pairs = [(r[a], r[b]) for r in rows if isinstance(r.get(a), int | float) and isinstance(r.get(b), int | float)]
+    if len(pairs) < 2:
+        return None
+    x, y = (np.asarray([float(p[i]) for p in pairs]) for i in (0, 1))
+    if set(x) <= {0.0, 1.0} and set(y) <= {0.0, 1.0}:
+        return {"n": len(pairs), "kind": "agreement", "value": round(float((x == y).mean()), 3)}
+    rx, ry = (np.argsort(np.argsort(v)).astype(float) for v in (x, y))
+    if rx.std() == 0 or ry.std() == 0:
+        return {"n": len(pairs), "kind": "spearman", "value": None}
+    return {"n": len(pairs), "kind": "spearman", "value": round(float(np.corrcoef(rx, ry)[0, 1]), 3)}
+
+
+def run_history(folder: Path, suite: str, metrics: list[str] | None = None) -> list[dict[str, Any]]:
+    """Per run of `suite`, oldest first, per condition and metric: the run's mean ± SD over cases, with the
+    run's dataset version and judge, so a trend only compares runs on the same data and judge."""
+    history = []
+    for run in reversed(eval_runs(folder)):
+        if run["suite"] != suite:
+            continue
+        try:
+            data = json.loads((folder / run["file"]).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        rows = data.get("rows", [])
+        names = metrics or [m for m in metric_columns(rows) if is_rate([r.get(m) for r in rows])]
+        groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        for row in rows:
+            groups[condition_of(row)].append(row)
+        for condition, members in groups.items():
+            for metric in names:
+                if stats := describe(list(case_means(members, metric).values())):
+                    history.append(
+                        {
+                            "time": run["time"],
+                            "file": run["file"],
+                            "dataset": data.get("dataset", ""),
+                            "judge": data.get("judge", ""),
+                            "condition": condition,
+                            "metric": metric,
+                            "mean": stats["mean"],
+                            "sd": stats["sd"],
+                            "n": stats["n"],
+                        }
+                    )
+    return history

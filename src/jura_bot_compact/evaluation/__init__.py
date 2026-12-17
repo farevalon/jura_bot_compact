@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+from pathlib import Path
 from typing import Any, Literal
 
 from jura_bot_compact.core.config import ROOT
 
 EVALUATION_DIR = ROOT / "evaluation"
 GOLDENS_DIR = ROOT / "tests" / "evals"
+RUBRIC_CASES = Path(__file__).with_name("rubric_cases.py")  # the TEST_CASES of the answer-quality experiment
 QuestionLanguage = Literal["en", "de", "de_native"]
 
 
@@ -57,10 +59,12 @@ def question_tags(folder=EVALUATION_DIR) -> dict[str, dict[str, str]]:
 
 
 def dataset_version(folders=(EVALUATION_DIR, GOLDENS_DIR)) -> str:
-    """A short hash of every evaluation dataset file, saved in each report so runs on other data stand out."""
+    """A short hash of every evaluation dataset file (the JSON files and rubric_cases.py), saved in each report so
+    runs on other data stand out."""
     digest = hashlib.sha256()
     for folder in folders:
         for path in sorted(folder.glob("*.json")) + sorted(folder.glob(".*.json")):
             digest.update(path.name.encode())
             digest.update(path.read_bytes())
+    digest.update(RUBRIC_CASES.read_bytes())
     return digest.hexdigest()[:12]

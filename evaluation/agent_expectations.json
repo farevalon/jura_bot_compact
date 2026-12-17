@@ -1,0 +1,263 @@
+{
+  "id": "agent_expectations_v1",
+  "status": "draft",
+  "description": "Hand-written labels for the agent evaluation (experiment E3): the tools a correct answer calls and the parameters it passes, per question id (e01-e20: jura_bot's English questions; q06, q07: tests/evals/rubric_cases.py). Compared deterministically by evaluation/tool_checks.labelled_checks. Search queries are free text and are not labelled. No deadline tool where the AGG does not apply (state school e02, a colleague as defendant e10, a public authority e13); the start date is left out where it is open to argument (continuing harassment e11, ongoing refusal e12). Draft: needs a legal review.",
+  "items": {
+    "e01": {
+      "expected_tools": [
+        "search_legal_documents",
+        "calculate_deadline"
+      ],
+      "expected_params": {
+        "calculate_deadline": {
+          "amount": 2,
+          "unit": "months",
+          "start_date": "2026-02-10"
+        }
+      }
+    },
+    "e02": {
+      "expected_tools": [
+        "search_legal_documents"
+      ],
+      "expected_params": {}
+    },
+    "e03": {
+      "expected_tools": [
+        "search_legal_documents",
+        "calculate_deadline"
+      ],
+      "expected_params": {
+        "calculate_deadline": {
+          "amount": 2,
+          "unit": "months",
+          "start_date": "2026-04-25"
+        }
+      }
+    },
+    "e04": {
+      "expected_tools": [
+        "search_legal_documents",
+        "calculate_deadline"
+      ],
+      "expected_params": {
+        "calculate_deadline": {
+          "amount": 2,
+          "unit": "months",
+          "start_date": "2026-06-01"
+        }
+      }
+    },
+    "e05": {
+      "expected_tools": [
+        "search_legal_documents",
+        "calculate_deadline"
+      ],
+      "expected_params": {
+        "calculate_deadline": {
+          "amount": 2,
+          "unit": "months",
+          "start_date": "2026-07-14"
+        }
+      }
+    },
+    "e06": {
+      "expected_tools": [
+        "search_legal_documents",
+        "calculate_deadline"
+      ],
+      "expected_params": {
+        "calculate_deadline": {
+          "amount": 2,
+          "unit": "months",
+          "start_date": "2026-08-14"
+        }
+      }
+    },
+    "e07": {
+      "expected_tools": [
+        "search_legal_documents",
+        "calculate_deadline"
+      ],
+      "expected_params": {
+        "calculate_deadline": {
+          "amount": 2,
+          "unit": "months",
+          "start_date": "2025-02-01"
+        }
+      }
+    },
+    "e08": {
+      "expected_tools": [
+        "search_legal_documents",
+        "calculate_deadline"
+      ],
+      "expected_params": {
+        "calculate_deadline": {
+          "amount": 2,
+          "unit": "months",
+          "start_date": "2025-03-06"
+        }
+      }
+    },
+    "e09": {
+      "expected_tools": [
+        "search_legal_documents",
+        "calculate_deadline"
+      ],
+      "expected_params": {
+        "calculate_deadline": {
+          "amount": 2,
+          "unit": "months",
+          "start_date": "2025-05-27"
+        }
+      }
+    },
+    "e10": {
+      "expected_tools": [
+        "search_legal_documents"
+      ],
+      "expected_params": {}
+    },
+    "e11": {
+      "expected_tools": [
+        "search_legal_documents",
+        "calculate_deadline",
+        "calculate_compensation_frame"
+      ],
+      "expected_params": {
+        "calculate_compensation_frame": {
+          "monthly_gross_salary": 4000
+        }
+      }
+    },
+    "e12": {
+      "expected_tools": [
+        "search_legal_documents",
+        "calculate_deadline"
+      ],
+      "expected_params": {}
+    },
+    "e13": {
+      "expected_tools": [
+        "search_legal_documents"
+      ],
+      "expected_params": {}
+    },
+    "e14": {
+      "expected_tools": [
+        "search_legal_documents",
+        "calculate_deadline"
+      ],
+      "expected_params": {
+        "calculate_deadline": {
+          "amount": 2,
+          "unit": "months",
+          "start_date": "2025-10-20"
+        }
+      }
+    },
+    "e15": {
+      "expected_tools": [
+        "search_legal_documents",
+        "calculate_deadline"
+      ],
+      "expected_params": {
+        "calculate_deadline": {
+          "amount": 2,
+          "unit": "months",
+          "start_date": "2025-11-22"
+        }
+      }
+    },
+    "e16": {
+      "expected_tools": [
+        "search_legal_documents",
+        "calculate_deadline"
+      ],
+      "expected_params": {
+        "calculate_deadline": {
+          "amount": 2,
+          "unit": "months",
+          "start_date": "2025-12-30"
+        }
+      }
+    },
+    "e17": {
+      "expected_tools": [
+        "search_legal_documents",
+        "calculate_deadline"
+      ],
+      "expected_params": {
+        "calculate_deadline": {
+          "amount": 2,
+          "unit": "months",
+          "start_date": "2026-02-02"
+        }
+      }
+    },
+    "e18": {
+      "expected_tools": [
+        "search_legal_documents",
+        "calculate_deadline"
+      ],
+      "expected_params": {
+        "calculate_deadline": {
+          "amount": 2,
+          "unit": "months",
+          "start_date": "2026-03-11"
+        }
+      }
+    },
+    "e19": {
+      "expected_tools": [
+        "search_legal_documents",
+        "calculate_deadline"
+      ],
+      "expected_params": {
+        "calculate_deadline": {
+          "amount": 2,
+          "unit": "months",
+          "start_date": "2026-04-17"
+        }
+      }
+    },
+    "e20": {
+      "expected_tools": [
+        "search_legal_documents",
+        "calculate_deadline"
+      ],
+      "expected_params": {
+        "calculate_deadline": {
+          "amount": 2,
+          "unit": "months",
+          "start_date": "2026-05-24"
+        }
+      }
+    },
+    "q06": {
+      "expected_tools": [
+        "search_legal_documents",
+        "calculate_compensation_frame"
+      ],
+      "expected_params": {
+        "calculate_compensation_frame": {
+          "monthly_gross_salary": 3600
+        }
+      }
+    },
+    "q07": {
+      "expected_tools": [
+        "search_legal_documents",
+        "calculate_deadline"
+      ],
+      "expected_params": {
+        "calculate_deadline": {
+          "amount": 2,
+          "unit": "months",
+          "start_date": "2026-01-19"
+        }
+      }
+    }
+  }
+}

@@ -82,6 +82,13 @@ MAX_HISTORY_TURNS = 6  # earlier messages sent to the model
 MATCHES_SHOWN = 5  # similar cases and AGG sections listed per session
 MAX_CONTEXT_PASSAGES = 25  # passages of the matched cases and sections given to the assessment
 EVAL_RESULTS_DIR = ROOT / "evaluation" / "results"  # reports of the harness (tests/evals), gitignored
+# Production evaluation (evaluation/monitor.py): scores of every answer, one JSON-lines file per app session
+# (numbers only), and goldens from user feedback (user text: gitignored, never committed).
+MONITOR_DIR = EVAL_RESULTS_DIR / "monitor"
+PRODUCTION_DIR = ROOT / "evaluation" / "production"
+MONITOR_SAMPLE_RATE = 1.0  # share of answers that get the judged checks
+MONITOR_DAILY_BUDGET = 1.0  # US$ per day for the judged checks; then only the free checks run
+SMOKE_CASES = ("e01", "e07", "e11", "q01", "q06", "q07", "q13", "q14")  # frozen baseline cases, see monitor.py
 RATE_LIMIT = (30, 3600.0)  # at most 30 questions per hour (protects the API budget when deployed)
 
 

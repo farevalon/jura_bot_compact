@@ -27,6 +27,7 @@ htmlcov/
 
 # LLM evaluation runs (tests/evals): reports, and DeepEval's local run data
 /evaluation/results/
+/evaluation/production/
 .deepeval/
 
 # Agent skills installed with `npx skills` (the source and version are pinned in skills-lock.json)

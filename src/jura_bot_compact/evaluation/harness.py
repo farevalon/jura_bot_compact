@@ -127,11 +127,14 @@ def write_report(
     rows: list[dict[str, Any]],
     tracker: UsageTracker,
     thresholds: dict[str, float] | None = None,
+    meta: dict[str, Any] | None = None,
 ) -> Path:
     """Save a run's scores, pass thresholds and API usage as JSON (folder is gitignored); returns the file.
 
-    Rows may carry the judges' `reasons` (`EVAL_SAVE_REASONS=0` drops them): they quote the evaluation answers,
-    which come from the evaluation questions, never from users, and stay on this machine.
+    Rows may carry the judges' `reasons` and the answer `texts` (`EVAL_SAVE_REASONS=0` drops both): they quote the
+    evaluation answers, which come from the evaluation questions, never from users, and stay on this machine.
+    `meta` adds run-level facts such as the judge model and the experiment's factor, so runs are only compared on
+    equal terms.
     """
     folder.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
@@ -143,10 +146,22 @@ def write_report(
         "cost": round(tracker.total_cost, 4),
     }
     if os.getenv("EVAL_SAVE_REASONS", "1") == "0":
-        rows = [{k: v for k, v in row.items() if k != "reasons"} for row in rows]
-    report = {"name": name, "dataset": dataset_version(), "usage": usage, "thresholds": thresholds or {}, "rows": rows}
+        rows = [{k: v for k, v in row.items() if k not in ("reasons", "texts")} for row in rows]
+    report = {
+        "name": name,
+        "dataset": dataset_version(),
+        **(meta or {}),
+        "usage": usage,
+        "thresholds": thresholds or {},
+        "rows": rows,
+    }
     path.write_text(json.dumps(report, indent=2, ensure_ascii=False), "utf-8")
     return path
+
+
+def sample_texts(sample: Sample, limit: int = 4000) -> dict[str, Any]:
+    """The answer and its tool calls for a report's detail view (evaluation questions only, never user text)."""
+    return {"answer": sample.answer[:limit], "tool_calls": sample.tool_calls}
 
 
 def sample_row(sample: Sample, scores: dict[str, float | None]) -> dict[str, Any]:

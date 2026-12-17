@@ -26,8 +26,9 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     group.addoption(
         "--eval-dataset",
         default="curated",
-        choices=("curated", "synthetic", "all"),
-        help="goldens for test_rag.py: curated (.dataset.json), synthetic (synthetic_dataset.json) or all",
+        choices=("curated", "synthetic", "statutes", "all"),
+        help="goldens for the RAG suites: curated (.dataset.json), synthetic (synthetic_dataset.json, from case "
+        "notes), statutes (synthetic_statutes.json) or all",
     )
     group.addoption(
         "--eval-questions",
@@ -38,6 +39,19 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     group.addoption(
         "--eval-judge", default="", help="judge model for DeepEval (OpenRouter id); default: the app's judge"
     )
+    group.addoption("--repeats", type=int, default=2, help="answers per case and condition in the experiments")
+    group.addoption(
+        "--eval-models",
+        default="anthropic/claude-haiku-5.5,google/gemini-4-hydrogen,mistralai/mistral-large-4-0,"
+        "deepseek/deepseek-v4.1-flash",
+        help="chat models for the model comparison (the first is the reference)",
+    )
+    group.addoption(
+        "--compare-baseline",
+        action="store_true",
+        help="compare the experiment with its frozen baseline run (evaluation/results/baseline.json)",
+    )
+    group.addoption("--freeze-baseline", action="store_true", help="record this run as the experiment's baseline")
 
 
 def pytest_ignore_collect(collection_path, config: pytest.Config) -> bool | None:
@@ -79,6 +93,34 @@ class FakeToolModel(FakeMessagesListChatModel):
 
 def tool_call(name: str, args: dict[str, Any], call_id: str = "call_1") -> AIMessage:
     return AIMessage(content="", tool_calls=[{"name": name, "args": args, "id": call_id, "type": "tool_call"}])
+
+
+class NoPool:
+    """Stands in for the production evaluation's thread pool: records the tasks instead of running them, so a test
+    never calls a model in the background (which would also take the fake models' scripted replies)."""
+
+    def __init__(self) -> None:
+        self.tasks: list[tuple[Any, ...]] = []
+
+    def submit(self, *args: Any, **kwargs: Any) -> None:
+        self.tasks.append(args)
+
+
+@pytest.fixture(autouse=True)
+def production_sandbox(request, monkeypatch, tmp_path_factory) -> NoPool | None:
+    """Production evaluation writes to temporary folders and starts no background task (not for --evals)."""
+    if request.config.getoption("--evals"):
+        return None
+    from jura_bot_compact.core import config
+    from jura_bot_compact.evaluation import production
+
+    folder = tmp_path_factory.mktemp("production")
+    monkeypatch.setattr(config, "MONITOR_DIR", folder / "monitor")
+    monkeypatch.setattr(config, "PRODUCTION_DIR", folder / "production")
+    monkeypatch.setattr(config, "EVAL_RESULTS_DIR", folder / "results")
+    pool = NoPool()
+    monkeypatch.setattr(production, "POOL", pool)
+    return pool
 
 
 @pytest.fixture

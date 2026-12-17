@@ -32,8 +32,8 @@ precedence = "override"
 SPDX-FileCopyrightText = "Bundesrepublik Deutschland and Land Nordrhein-Westfalen (official works, § 5 (1) UrhG)"
 SPDX-License-Identifier = "LicenseRef-amtliches-Werk"
 
-# The behaviour checks, adversarial and scope cases, native German questions, conversations and tags were
-# written for this project.
+# The behaviour checks, adversarial and scope cases, native German questions, conversations, tags, agent
+# expectations and the statute goldens were written (or generated) for this project.
 [[annotations]]
 path = [
     "evaluation/prompt_checks.json",
@@ -42,6 +42,8 @@ path = [
     "evaluation/questions_de_native.json",
     "evaluation/conversations.json",
     "evaluation/question_tags.json",
+    "evaluation/agent_expectations.json",
+    "tests/evals/synthetic_statutes.json",
 ]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 The jura_bot_compact contributors"

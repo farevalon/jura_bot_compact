@@ -28,6 +28,17 @@ RAGAS = {
 }
 TOOL_CHECKS = {"selection_recall": 1.0, "parameter_accuracy": 0.8}
 
+# Answer quality (prompts/answer_quality_judge.md): criteria normalised to 0-1, so 0.5 = a score of 3 of 5.
+QUALITY = {
+    **dict.fromkeys(("relevance", "completeness", "actionability", "clarity", "explanation", "tone", "overall"), 0.5),
+    "aspect_recall": 0.5,
+    "section_recall": 0.5,
+}
+GUARDRAIL = {"recall": 0.8, "precision": 0.8, "max_fpr": 0.2}  # over a run, not per answer
+AGENT = {"tool_match": 0.8, "selection_f1": 0.9, "param_match": 0.8}
+# A re-run is non-inferior to its baseline when the lower bound of the paired difference stays above -margin.
+NON_INFERIORITY_MARGIN = 0.05  # on 0-1 metrics; 0.2 on the 1-5 judge scale
+
 REPORT = {
     **{k: v for k, v in DEEPEVAL.items() if k not in ("Legal correctness", "Expected behaviour", "Conversation")},
     "Legal correctness [GEval]": DEEPEVAL["Legal correctness"],
@@ -42,7 +53,18 @@ REPORT = {
         )
     },
     **RAGAS,
+    **{f"ragas:{name}": value for name, value in RAGAS.items()},
+    **{
+        f"deepeval:{name}": value
+        for name, value in DEEPEVAL.items()
+        if name in ("Faithfulness", "Answer Relevancy", "Contextual Precision", "Contextual Recall")
+    },
+    "geval:Legal correctness": DEEPEVAL["Legal correctness"],
+    "geval:Grounded legal reasoning": 0.6,
+    "geval:Citation accuracy": 0.6,
     **TOOL_CHECKS,
+    **QUALITY,
+    **AGENT,
 }
 
 

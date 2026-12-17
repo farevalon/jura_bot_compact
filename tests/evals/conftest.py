@@ -40,10 +40,11 @@ from langchain_core.language_models import BaseChatModel
 from pydantic import BaseModel
 from ragas.llms import InstructorBaseRagasLLM
 
-from jura_bot_compact.core import llm
+from jura_bot_compact.core import diagnostics, llm
 from jura_bot_compact.core.config import ROOT, Settings
 from jura_bot_compact.core.usage import UsageTracker
-from jura_bot_compact.evaluation import load_questions, thresholds
+from jura_bot_compact.evaluation import baseline, dataset_version, load_questions, thresholds
+from jura_bot_compact.evaluation.experiments import compare_with_baseline
 from jura_bot_compact.evaluation.harness import (
     Sample,
     answer_question,
@@ -57,6 +58,7 @@ from jura_bot_compact.retrieval import knowledge_base as kbm
 RESULTS_DIR = ROOT / "evaluation" / "results"
 TRACKER = UsageTracker()  # one for the whole run, so the summary covers answers and judges
 SUMMARIES: dict[str, list[dict[str, Any]]] = {}  # report name -> means per system prompt, printed at the end
+EXPERIMENTS: dict[str, list[dict[str, Any]] | str] = {}  # experiment -> ablation table (and baseline comparison)
 
 
 class OpenRouterJudge(DeepEvalBaseLLM):
@@ -226,6 +228,40 @@ def report(tracker):
             SUMMARIES[name] = summarize_by_prompt(rows)
 
 
+@pytest.fixture(scope="session")
+def experiment(tracker, judge, request):
+    """experiment(name, factor, metrics) -> the list to append the experiment's rows to.
+
+    At the end of the run the rows are saved with the judge, the factor and the number of repeats (so runs are
+    compared on equal terms only), the ablation table is printed, and with `--compare-baseline` the run is
+    paired with the experiment's frozen baseline; `--freeze-baseline` then makes this run the new baseline.
+    """
+    runs: dict[str, dict[str, Any]] = {}
+
+    def get(name: str, factor: str, metrics: list[str]) -> list[dict[str, Any]]:
+        return runs.setdefault(name, {"factor": factor, "metrics": metrics, "rows": []})["rows"]
+
+    yield get
+    config = request.config
+    for name, run in runs.items():
+        rows = run["rows"]
+        if not rows:
+            continue
+        meta = {
+            "experiment": name,
+            "factor": run["factor"],
+            "judge": judge.name,
+            "repeats": config.getoption("--repeats"),
+        }
+        path = write_report(RESULTS_DIR, name, rows, tracker, thresholds.for_columns(rows), meta)
+        EXPERIMENTS[name] = diagnostics.ablation_table(rows, run["metrics"])
+        if config.getoption("--compare-baseline"):
+            base_rows, why = baseline.baseline_rows(RESULTS_DIR, name, dataset_version(), judge.name)
+            EXPERIMENTS[f"{name} vs baseline"] = why or compare_with_baseline(rows, base_rows, run["metrics"])
+        if config.getoption("--freeze-baseline"):
+            baseline.freeze(RESULTS_DIR, name, path)
+
+
 def summarize_by_prompt(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Per system prompt: the number of answers and the mean of every numeric or yes/no column (pass rates)."""
     groups: dict[str, list[dict[str, Any]]] = {}
@@ -243,6 +279,16 @@ def summarize_by_prompt(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def pytest_terminal_summary(terminalreporter: Any) -> None:
+    for name, table in EXPERIMENTS.items():
+        terminalreporter.write_sep("-", f"{name}: mean ± SD per condition, paired delta [95% interval]")
+        if isinstance(table, str):
+            terminalreporter.write_line(table)
+            continue
+        for row in table:
+            delta = "" if row.get("delta") is None else f"  delta {row['delta']:+.3f} [{row['low']}, {row['high']}]"
+            verdict = f"  {row['verdict']}" if "verdict" in row else ("  *" if row.get("significant") else "")
+            mean = f"{row['mean']:.3f} ± {row['sd']:.3f}" if "mean" in row else ""
+            terminalreporter.write_line(f"{row['condition']:<40} {row['metric']:<32} {mean}{delta}{verdict}")
     for name, summary in SUMMARIES.items():
         terminalreporter.write_sep("-", f"{name}: means per system prompt")
         for row in summary:

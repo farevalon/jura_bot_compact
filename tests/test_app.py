@@ -190,6 +190,40 @@ def test_rating_is_saved_with_the_answer(monkeypatch):
     assert any(set(t.value.get("stars", [])) == {4} for t in at.dataframe)
 
 
+def test_answers_are_checked_and_feedback_becomes_a_candidate_golden(monkeypatch, production_sandbox):
+    from jura_bot_compact.core import config
+    from jura_bot_compact.evaluation import feedback, monitor, production
+
+    def judged(kind):
+        return [t for t in production_sandbox.tasks if t[0] is production._judged and t[-1] == kind]
+
+    at, sid = assessed_session(monkeypatch, [AIMessage("variant"), AIMessage("Indication [1].\nResult: partly")])
+    answer = at.session_state["sessions"][sid]["messages"][1]
+    rows = monitor.answers(config.MONITOR_DIR, sid)
+    assert len(rows) == 1 and rows[0]["answer_id"] == answer["id"] and rows[0]["result_line"]
+    assert rows[0]["citation_integrity"] == 1.0 and "content" not in rows[0]  # numbers only, no text
+    assert len(judged("judged")) == 1  # the judged checks went to the background pool
+    assert len(production_sandbox.tasks) == 2  # and the smoke test of the new configuration, once
+
+    at.text_area(key=f"fb_correct_{answer['id']}").set_value("The claim succeeds: the ad is an indication.")
+    at.button(key=f"FormSubmitter:fb_form_{answer['id']}-{'Send feedback'}").click().run()
+    assert not at.exception
+    assert at.session_state["sessions"][sid]["messages"][1]["feedback"] == "recorded"  # no consent: no golden
+    assert feedback.candidates(config.PRODUCTION_DIR) == []
+
+    at.session_state["sessions"][sid]["messages"][1].pop("feedback")
+    at.run()
+    at.text_area(key=f"fb_correct_{answer['id']}").set_value("The claim succeeds: the ad is an indication.")
+    at.checkbox(key=f"fb_consent_{answer['id']}").check()
+    at.button(key=f"FormSubmitter:fb_form_{answer['id']}-{'Send feedback'}").click().run()
+    assert not at.exception
+    assert at.session_state["sessions"][sid]["messages"][1]["feedback"] == "candidate"
+    [item] = feedback.candidates(config.PRODUCTION_DIR)
+    assert item["source"] == "correction" and item["expected_output"].startswith("The claim succeeds")
+    assert len(judged("referenced")) == 1  # scored against the correction in the background
+    assert monitor.answers(config.MONITOR_DIR, sid)[0]["consent"] is True
+
+
 def test_no_rag_skips_retrieval(monkeypatch):
     fakes(monkeypatch, [AIMessage("Without sources: an indication under § 22 AGG.\nResult: undecidable")])
     at = open_settings(AppTest.from_file(MAIN, default_timeout=APP_TIMEOUT).run(), "model")

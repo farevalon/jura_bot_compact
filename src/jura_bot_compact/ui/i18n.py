@@ -172,6 +172,17 @@ TEXTS: dict[str, dict[str, str]] = {
         "copy_cases": "Copy the similar cases",
         "copy_laws": "Copy the relevant laws",
         "copy_assessment": "Copy the assessment",
+        # feedback on an answer (production evaluation)
+        "feedback": "Feedback on this answer",
+        "feedback_wrong": "What was wrong or missing? (optional)",
+        "feedback_correct": "What would the correct answer be? (optional)",
+        "feedback_consent": "Use this question and my feedback to evaluate and improve the assistant",
+        "feedback_consent_help": "Saved on this server only and reviewed by a person before use. Leave unticked if "
+        "the question contains personal data you do not want kept.",
+        "feedback_send": "Send feedback",
+        "feedback_recorded": "Thank you, your feedback was recorded.",
+        "feedback_candidate": "Thank you: your feedback was saved for review and will help to evaluate the assistant.",
+        "feedback_failure": "Thank you. The answer was marked for a closer look.",
         # report and export
         "report": "Report",
         "report_help": "The question, similar cases and laws, the assessment and the follow-up questions",
@@ -313,6 +324,18 @@ TEXTS: dict[str, dict[str, str]] = {
         "copy_cases": "Ähnliche Fälle kopieren",
         "copy_laws": "Relevante Gesetze kopieren",
         "copy_assessment": "Bewertung kopieren",
+        # feedback on an answer (production evaluation)
+        "feedback": "Rückmeldung zu dieser Antwort",
+        "feedback_wrong": "Was war falsch oder fehlte? (optional)",
+        "feedback_correct": "Wie wäre die richtige Antwort? (optional)",
+        "feedback_consent": "Diese Frage und meine Rückmeldung zur Bewertung und Verbesserung des Assistenten nutzen",
+        "feedback_consent_help": "Wird nur auf diesem Server gespeichert und vor der Nutzung von einer Person "
+        "geprüft. Nicht ankreuzen, wenn die Frage persönliche Daten enthält, die nicht gespeichert werden sollen.",
+        "feedback_send": "Rückmeldung senden",
+        "feedback_recorded": "Danke, Ihre Rückmeldung wurde gespeichert.",
+        "feedback_candidate": "Danke: Ihre Rückmeldung wurde zur Prüfung gespeichert und hilft, den Assistenten zu "
+        "bewerten.",
+        "feedback_failure": "Danke. Die Antwort wurde zur genaueren Prüfung markiert.",
         "report": "Bericht",
         "report_help": "Die Frage, ähnliche Fälle und Gesetze, die Bewertung und die Anschlussfragen",
         "export": "Sitzung exportieren",

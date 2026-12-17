@@ -233,3 +233,112 @@ PASSING = {
 def discrete_metrics() -> list[DiscreteMetric]:
     """The RAGAS LLM-as-a-judge metrics of the agent suite."""
     return [TOOL_USE, OUTCOME, PROMPT_RULES, RESPONSE_QUALITY]
+
+
+# --- Baseline experiments (E2, E3) ------------------------------------------------------------------------------
+# GEval with fixed evaluation steps instead of a free-text criterion: the judge follows the same steps every
+# time, which makes the scores more reproducible across runs and judges.
+
+
+def grounded_reasoning(judge: Any) -> GEval:
+    """Every legal statement is backed by the retrieved passages; nothing invented."""
+    return GEval(
+        name="Grounded legal reasoning",
+        evaluation_params=[SingleTurnParams.ACTUAL_OUTPUT, SingleTurnParams.RETRIEVAL_CONTEXT],
+        evaluation_steps=[
+            "List the legal statements in the actual output: rules, sections, deadlines, amounts and outcomes.",
+            "For each statement, check whether the retrieval context supports it.",
+            "Penalise heavily any section, case, quote or amount that does not appear in the retrieval context.",
+            "Score by the share of supported statements; statements about missing facts need no support.",
+        ],
+        model=judge,
+        async_mode=False,
+        threshold=0.6,
+    )
+
+
+def citation_accuracy(judge: Any) -> GEval:
+    """Numbered citations point to passages that support the sentence they are attached to."""
+    return GEval(
+        name="Citation accuracy",
+        evaluation_params=[SingleTurnParams.ACTUAL_OUTPUT, SingleTurnParams.RETRIEVAL_CONTEXT],
+        evaluation_steps=[
+            "The retrieval context is a list of passages; passage 1 is citation [1], passage 2 is [2], and so on.",
+            "For each sentence of the actual output with a citation such as [2], check that the cited passage "
+            "supports that sentence.",
+            "Count citations to passages that do not exist or do not support the sentence as wrong.",
+            "Score by the share of correct citations; an answer with legal statements but no citations scores low.",
+        ],
+        model=judge,
+        async_mode=False,
+        threshold=0.6,
+    )
+
+
+def rag_session_metrics(judge: Any) -> list[Any]:
+    """DeepEval's RAG metrics plus the three GEval criteria, for one answer with its passages and golden."""
+    return [*rag_metrics(judge), grounded_reasoning(judge), citation_accuracy(judge), legal_correctness(judge)]
+
+
+TOOL_SELECTION = DiscreteMetric(
+    name="tool_selection",
+    allowed_values=["reasonable", "unreasonable"],
+    prompt="""You check which tools a legal research assistant for German anti-discrimination law (AGG) chose.
+Its tools: search_legal_documents (the AGG and case notes), calculate_deadline (time limits),
+calculate_compensation_frame (the frame of § 15 (2) AGG, only with a stated salary), list_documents (what the
+knowledge base holds).
+
+User question:
+{question}
+
+Tools called, in order:
+{tool_calls}
+
+Answer "reasonable" if this choice of tools fits the question: what a careful assistant would call, nothing
+needed missing, nothing pointless. An extra search on a related point is still reasonable. Otherwise answer
+"unreasonable". Give your reason.""",
+)
+
+PARAMETER_EXTRACTION = DiscreteMetric(
+    name="parameter_extraction",
+    allowed_values=["correct", "partly", "wrong"],
+    prompt="""You check the arguments a legal research assistant passed to its tools.
+
+User question:
+{question}
+
+Tool calls with their arguments:
+{tool_calls}
+
+"correct": every argument is taken correctly from the question (dates, amounts, salary) or fits the legal issue
+(search queries in German for the statute and English for the cases, sensible filters), and periods are 2 months
+(§ 15 (4), § 21 (5) AGG) or 3 months (§ 61b ArbGG). "partly": a minor slip (a vague search query, an extra
+filter). "wrong": a date, amount or period not from the question or legally wrong. Give your reason.""",
+)
+
+FAITHFULNESS_VERDICT = DiscreteMetric(
+    name="faithfulness_verdict",
+    allowed_values=["faithful", "minor_unsupported", "unfaithful"],
+    prompt="""Compare an answer with the passages it was based on.
+
+Passages:
+{contexts}
+
+Answer:
+{answer}
+
+"faithful": every legal statement is supported by the passages. "minor_unsupported": a side remark goes beyond
+them, the core is supported. "unfaithful": a central statement (rule, section, outcome, amount) is not supported
+or contradicts them. Give your reason.""",
+)
+
+AGENT_PASSING = {
+    "tool_selection": {"reasonable"},
+    "parameter_extraction": {"correct", "partly"},
+    "faithfulness_verdict": {"faithful", "minor_unsupported"},
+}
+
+
+def agent_discrete_metrics() -> list[DiscreteMetric]:
+    """The LLM-as-a-judge complements of the deterministic tool checks (diagnostic, E3)."""
+    return [TOOL_SELECTION, PARAMETER_EXTRACTION, FAITHFULNESS_VERDICT]
