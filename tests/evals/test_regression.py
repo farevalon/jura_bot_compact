@@ -29,4 +29,5 @@ def test_answer_quality(prompt, question_index, questions, settings, run_traced,
     finally:
         scores = {m.__name__: None if m.score is None else round(m.score, 3) for m in metrics}
         scores["norm_recall"] = round(norm_recall(sample.answer, question.get("norms", [])), 3)
-        report("deepeval_regression").append(sample_row(sample, scores))
+        reasons = {m.__name__: m.reason for m in metrics if getattr(m, "reason", None)}
+        report("deepeval_regression").append(sample_row(sample, scores) | {"reasons": reasons})

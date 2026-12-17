@@ -17,6 +17,7 @@ SESSION_DIR = ROOT / "sessions"  # gitignored; saved sessions (JSON), stored wit
 PROMPTS_DIR = ROOT / "prompts"
 LOG_DIR = ROOT / "logs"
 EMBEDDING_CACHE_DIR = ROOT / "data" / "embeddings"  # gitignored; vectors of unchanged chunks are reused
+CHROMA_DIR = ROOT / "data" / "chroma"  # gitignored; the Chroma vector store (Settings → Knowledge base)
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 
 load_dotenv(ROOT / ".env")
@@ -46,6 +47,11 @@ EMBEDDING_MODELS = {
 }
 
 Strategy = Literal["hybrid", "dense", "keyword", "none"]  # "none": no retrieval, the model answers alone
+VectorStore = Literal["numpy", "chroma"]
+VECTOR_STORES: dict[str, VectorStore] = {
+    "Chroma (on disk)": "chroma",  # the default: persistent HNSW index, memory stays flat as the corpus grows
+    "In memory (NumPy)": "numpy",  # every vector in RAM, exact search; simplest, fine up to some 10,000 chunks
+}
 STRATEGIES: dict[str, str] = {"hybrid": "Hybrid", "dense": "Vector", "keyword": "Keyword", "none": "No RAG"}
 # System prompts in prompts/ that can be chosen and compared; "No RAG" always uses prompts/system_no_rag.md.
 SYSTEM_PROMPTS: dict[str, str] = {
@@ -64,6 +70,8 @@ CHUNK_SIZE = 600
 CHUNK_OVERLAP = 100
 
 # Input limits (security): enforced in the widgets and again in chat/safety.py.
+REPO_URL = "https://github.com/farevalon/jura_bot_compact"
+DOCS_URL = "https://farevalon.github.io/jura_bot_compact/"
 MAX_QUESTION_CHARS = 1000  # chat and follow-up questions
 MAX_CASE_CHARS = 6000  # a case description, typed or extracted from a file
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
@@ -73,6 +81,7 @@ EVAL_WORKERS = 4  # evaluation answers at the same time: they wait for the API, 
 MAX_HISTORY_TURNS = 6  # earlier messages sent to the model
 MATCHES_SHOWN = 5  # similar cases and AGG sections listed per session
 MAX_CONTEXT_PASSAGES = 25  # passages of the matched cases and sections given to the assessment
+EVAL_RESULTS_DIR = ROOT / "evaluation" / "results"  # reports of the harness (tests/evals), gitignored
 RATE_LIMIT = (30, 3600.0)  # at most 30 questions per hour (protects the API budget when deployed)
 
 
@@ -92,6 +101,7 @@ class Settings:
     reasoning: bool | None = None
     pseudonymize: bool = False  # off in this version (no setting in the UI); the pseudonymizer is kept
     system_prompt: str = "system"  # a key of SYSTEM_PROMPTS
+    vector_store: VectorStore = "chroma"
 
     @property
     def rag(self) -> bool:

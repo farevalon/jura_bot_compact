@@ -1,18 +1,22 @@
 """Jura Bot Compact, the Streamlit entry point: `uv run streamlit run main.py`.
 
-Sidebar: a "New session" button, the saved sessions, the colour theme and a "Settings" button. Session view: a
-case description (typed, pasted or from a file) -> similar cases and laws by similarity -> the LLM's assessment
-(rated with stars) -> follow-up questions. Settings view: model, retrieval (or no RAG) and system prompt, privacy,
-knowledge base, usage and ratings, evaluation. Business logic lives in src/jura_bot_compact; this file only wires
-the UI.
+Top bar: language (English/German, for the interface and the answers), light or dark appearance, the GitHub
+repository. Sidebar: "New session", "Library", a search over sessions and reports, the saved sessions (can be
+collapsed), the colour theme, "About" and "Settings". Session view: a case description (typed or pasted, a file
+attached with +; three random examples) -> similar cases and laws by similarity -> the LLM's assessment (rated
+with stars, three suggested follow-up questions) -> follow-ups (with an attached document as context). Each part
+has a copy button; the report button downloads everything as PDF, Markdown or Word. Library view: laws, cases,
+reports, sessions. Settings view: model, retrieval (or no RAG) and system prompt, knowledge base, usage and
+ratings, evaluation. Business logic lives in src/jura_bot_compact; this file only wires the UI.
 """
 
 from __future__ import annotations
 
+import functools
 import logging
 import uuid
 from dataclasses import replace
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -21,11 +25,20 @@ import streamlit as st
 
 from jura_bot_compact.assessment import matching
 from jura_bot_compact.assessment.cases import CaseNote, load_case_notes
-from jura_bot_compact.assessment.sessions import delete_session, load_sessions, new_session, save_session, title_for
+from jura_bot_compact.assessment.sessions import (
+    delete_session,
+    has_assessment,
+    load_sessions,
+    new_session,
+    save_session,
+    search_sessions,
+    title_for,
+)
 from jura_bot_compact.chat.agent import AgentResult, run_agent
-from jura_bot_compact.chat.safety import RateLimiter, validate_question, validate_upload
+from jura_bot_compact.chat.followups import suggest_followups
+from jura_bot_compact.chat.safety import RateLimiter, validate_question, validate_upload, wrap_document
 from jura_bot_compact.chat.tools import ToolContext
-from jura_bot_compact.core import config
+from jura_bot_compact.core import config, diagnostics
 from jura_bot_compact.core.config import (
     CHAT_MODELS,
     DEFAULT_LAWS,
@@ -33,9 +46,11 @@ from jura_bot_compact.core.config import (
     EMBEDDING_MODELS,
     STRATEGIES,
     SYSTEM_PROMPTS,
+    VECTOR_STORES,
     Settings,
 )
 from jura_bot_compact.core.llm import get_chat_model, get_embeddings
+from jura_bot_compact.core.logs import SESSION_ID, log_context, log_event, setup_logging
 from jura_bot_compact.core.prompts import load_prompt, prompt_profile
 from jura_bot_compact.core.usage import UsageTracker
 from jura_bot_compact.data import federal_laws
@@ -45,50 +60,30 @@ from jura_bot_compact.evaluation.retrieval import evaluate
 from jura_bot_compact.privacy.pseudonymizer import Pseudonymizer
 from jura_bot_compact.retrieval import knowledge_base as kbm
 from jura_bot_compact.retrieval.embedding_cache import EmbeddingCache
-from jura_bot_compact.ui import export
-from jura_bot_compact.ui.themes import DEFAULT_THEME, THEMES, theme_css
+from jura_bot_compact.retrieval.vector_store import ChromaStore
+from jura_bot_compact.ui import examples, export, report
+from jura_bot_compact.ui.clipboard import copy_button
+from jura_bot_compact.ui.devtools import render_developer_panel
+from jura_bot_compact.ui.i18n import ANSWER_LANGUAGES, DEFAULT_LANGUAGE, LANGUAGES, t
+from jura_bot_compact.ui.themes import DEFAULT_THEME, THEMES, appearance_css, theme_css
 from jura_bot_compact.ui.views import render_case_matches, render_law_matches, render_message
 
 st.set_page_config(page_title="Jura Bot Compact", page_icon=":material/gavel:")
 
-config.LOG_DIR.mkdir(exist_ok=True)
-logging.basicConfig(  # logs carry ids, tool names, counts and timings, never question or document text
-    level=logging.INFO,
-    format="%(asctime)s %(levelname)s %(name)s %(message)s",
-    handlers=[logging.FileHandler(config.LOG_DIR / "app.log", encoding="utf-8"), logging.StreamHandler()],
-)
+setup_logging(config.LOG_DIR)  # JSON lines with ids, tool names, counts and timings, never question or document text
 log = logging.getLogger("jura_bot_compact.app")
 
-EXAMPLES = {
-    ":material/work: Age limit in a job ad": "A job ad asked for applicants 'between 25 and 35'. I am 52 and was "
-    "rejected on 2026-03-02. Is this discrimination, how much compensation is possible with a salary of 4,000 "
-    "euros, and until when must I claim?",
-    ":material/home: Flat refused because of origin": "Ein Vermieter mit 40 Wohnungen hat meine Bewerbung "
-    "abgelehnt und am Telefon gesagt, er vermiete nicht an Ausländer. Welche Ansprüche habe ich?",
-    ":material/accessible: Wheelchair user at a gym": "A gym refused me a membership because I use a wheelchair, "
-    "saying the insurance would not cover it. Can I do something about it?",
-}
-HELP = """
-**What it does.** Describe a discrimination case: type or paste it, or drop a TXT or PDF file. Jura Bot compares
-it with the case notes and the laws in its knowledge base (the German General Act on Equal Treatment, AGG, the
-related laws chosen in Settings, such as the ArbGG, SBGG and the NRW anti-discrimination act LADG NRW, and 100
-fictitious case notes of an anti-discrimination advice centre) and lists the most similar ones with their
-similarity. Then the language model assesses your case from these sources and cites them as [1], [2], ... Rate
-each answer with the stars below it.
-
-**Search.** *Semantic* compares meaning with embeddings (works across German and English); *keyword* compares
-words (BM25), and its percentages are relative to the best match. Click a row to read the case or section.
-
-**More sources.** *Add cases* adds your own case notes; *Add a law* adds a German federal law by name. Both are
-embedded and searchable right away. **Settings** (sidebar) holds the model, the retrieval strategy (or *No RAG*:
-the model answers without the knowledge base), privacy, the knowledge base, usage and the evaluations.
-
-**Tips.** Say what happened, which characteristic (age, sex, origin, religion, disability, sexual identity), when
-you were rejected or learned of it, and your salary for compensation questions. Answers are AI-generated research
-support, not legal advice; the Federal Anti-Discrimination Agency offers free counselling.
-"""
-MODES = {"semantic": "Semantic", "keyword": "Keyword"}
-SORTS = {"similarity": "Similarity", "date": "Date"}
+MODES = ("semantic", "keyword")
+SORTS = {"similarity": "by_similarity", "date": "by_date"}
+GITHUB_SVG = (  # the GitHub mark (no Material Symbol exists for it); `currentColor` follows the theme
+    '<svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 '
+    "3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23"
+    "-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-"
+    "1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-"
+    ".27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-"
+    "3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-"
+    '8z"/></svg>'
+)
 
 
 # ---------- shared state (single user) ----------
@@ -99,17 +94,23 @@ def app_state() -> tuple[UsageTracker, RateLimiter]:
 
 @st.cache_resource(show_spinner="Building the knowledge base: embedding the documents...", max_entries=1)
 def load_knowledge_base(
-    embedding_model: str, files: tuple, excluded: tuple[str, ...], _tracker: UsageTracker
+    embedding_model: str, files: tuple, excluded: tuple[str, ...], vector_store: str, _tracker: UsageTracker
 ) -> kbm.KnowledgeBase:
-    """Rebuilt when a shipped file or the law selection changes; added cases and laws go in incrementally.
+    """Rebuilt when a shipped file, the law selection or the vector store changes; added cases and laws go in
+    incrementally.
 
     Only one knowledge base is kept in memory (`max_entries=1`). The disk cache of vectors means only chunks it
-    has not seen are embedded, so switching a law on costs that law only.
+    has not seen are embedded, so switching a law on costs that law only. With Chroma the vectors live in
+    `data/chroma/` and are filled from the same cache, so switching the store embeds nothing new.
     """
     embeddings = get_embeddings(Settings(embedding_model=embedding_model), _tracker)
     cache = EmbeddingCache(config.EMBEDDING_CACHE_DIR, embedding_model)
-    kb = kbm.build_knowledge_base(embeddings.embed_documents, cache=cache, skip=frozenset(excluded))
-    log.info("knowledge base built files=%d excluded=%d chunks=%d", len(files), len(excluded), len(kb.chunks))
+    store = ChromaStore(config.CHROMA_DIR, embedding_model) if vector_store == "chroma" else None
+    kb = kbm.build_knowledge_base(embeddings.embed_documents, cache=cache, skip=frozenset(excluded), store=store)
+    log_event(
+        log, "knowledge_base_built", files=len(files), excluded=len(excluded), chunks=len(kb.chunks),
+        vector_store=kb.vector_store,
+    )  # fmt: skip
     return kb
 
 
@@ -117,6 +118,12 @@ def load_knowledge_base(
 def law_options(files: tuple) -> list[dict[str, Any]]:
     """The laws that can be switched on and off, re-read when a knowledge file changes (`files`)."""
     return kbm.law_files()
+
+
+@st.cache_data(show_spinner=False)
+def library_laws(files: tuple) -> list[dict[str, Any]]:
+    """Every statute for the Library, the AGG first, re-read when a knowledge file changes (`files`)."""
+    return kbm.law_files((kbm.KNOWLEDGE_DIR, kbm.LAWS_DIR, kbm.UPLOAD_DIR))
 
 
 @st.cache_data(show_spinner=False)
@@ -134,6 +141,7 @@ DEFAULTS: dict[str, Any] = {
     "model_label": next(iter(CHAT_MODELS)),
     "embedding_label": next(iter(EMBEDDING_MODELS)),
     "strategy": "hybrid",
+    "vector_store_label": next(iter(VECTOR_STORES)),
     "translate": True,
     "top_k": 5,
     "eval_language": "en",
@@ -144,9 +152,11 @@ DEFAULTS: dict[str, Any] = {
     "settings_section": "model",
     "rag_configs": list(STRATEGIES),
     "prompt_configs": list(SYSTEM_PROMPTS),
+    "example_picks": {},  # session id -> the indexes of the three examples shown
+    "dev_mode": False,  # Settings → Developer: the developer button in the top bar
 }
 SECTIONS = {"model": "Model and prompt", "knowledge": "Knowledge base", "usage": "Usage and ratings",
-            "evaluation": "Evaluation"}  # fmt: skip
+            "evaluation": "Evaluation", "developer": "Developer"}  # fmt: skip
 for name, value in DEFAULTS.items():
     st.session_state.setdefault(name, value)
 ss = st.session_state
@@ -156,6 +166,49 @@ if ss.get("session_id") not in ss.sessions:
     fresh = new_session()
     ss.sessions = {fresh["id"]: fresh, **ss.sessions}
     ss.session_id = fresh["id"]
+SESSION_ID.set(ss.session_id)  # every log line of this run carries the open session's id
+
+# ---------- top bar: language, appearance, GitHub (first, so every text below is in the chosen language) ----------
+with st.container(horizontal=True, horizontal_alignment="right", vertical_alignment="center", key="jb_topbar"):
+    lang = (
+        st.segmented_control(
+            "Language / Sprache",
+            list(LANGUAGES),
+            default=DEFAULT_LANGUAGE,
+            format_func=lambda code: code.upper(),
+            required=True,
+            key="language",
+            bind="query-params",  # kept in the URL, so a reload keeps the language
+            label_visibility="collapsed",
+            help="English / Deutsch",
+        )
+        or DEFAULT_LANGUAGE
+    )
+    T = functools.partial(t, language=lang)  # the interface text in the chosen language
+    appearance = (
+        st.segmented_control(
+            T("appearance"),
+            ["light", "dark"],
+            default="light",
+            format_func=lambda mode: f":material/{mode}_mode:",
+            required=True,
+            key="appearance",
+            bind="query-params",
+            label_visibility="collapsed",
+            help=f"{T('appearance')}: {T('light')} / {T('dark')}",
+        )
+        or "light"
+    )
+    open_developer = ss.dev_mode and st.button(
+        "", icon=":material/code:", key="developer_button", help="Developer: parameters, tool log, app log, evaluations"
+    )
+    st.html(
+        f'<a href="{config.REPO_URL}" target="_blank" rel="noopener" title="{T("github")}" '
+        f'aria-label="{T("github")}" style="color: inherit; display: inline-flex">{GITHUB_SVG}</a>',
+        width="content",
+    )
+if css := appearance_css(appearance == "dark", (st.context.theme.type or "light") == "dark"):
+    st.html(f"<style>{css}</style>")
 
 settings = Settings(
     model=CHAT_MODELS[ss.model_label],
@@ -164,6 +217,7 @@ settings = Settings(
     query_translation=ss.translate,
     top_k=ss.top_k,
     system_prompt=ss.system_prompt or "system",
+    vector_store=VECTOR_STORES[ss.vector_store_label],
 )
 tracker, limiter = app_state()
 if "excluded_laws" not in ss:  # the large laws are opt-in; laws added later are in until switched off
@@ -178,10 +232,11 @@ if settings.api_key:
             settings.embedding_model,
             kbm.fingerprint(kbm.shipped_folders()),
             tuple(sorted(ss.excluded_laws)),
+            settings.vector_store,
             tracker,
         )
     except Exception as exc:  # boundary: show the problem instead of crashing the app
-        kb_error = f"Could not build the knowledge base: {exc}"
+        kb_error = T("kb_error", error=exc)
 
 
 def mask(text: str) -> str:
@@ -210,8 +265,12 @@ def open_session(session_id: str) -> None:
         ss.search_mode = ss.sessions[session_id]["mode"]
 
 
+def toggle_view(view: str) -> None:
+    ss.view = "session" if ss.view == view else view
+
+
 def toggle_settings() -> None:
-    ss.view = "session" if ss.view == "settings" else "settings"
+    toggle_view("settings")
 
 
 def rate(session: dict[str, Any], message_id: str) -> None:
@@ -229,18 +288,65 @@ def start_new_session() -> None:
         fresh = new_session()
         ss.sessions = {fresh["id"]: fresh, **ss.sessions}
         ss.session_id = fresh["id"]
-    ss.case_text = ""
+    ss.pop("case_input", None)
 
 
 def remove_session(session_id: str) -> None:
     delete_session(session_id)
     ss.sessions.pop(session_id, None)
-    ss.pop("session_id", None)
+    if ss.get("session_id") == session_id:
+        ss.pop("session_id", None)
 
 
 def fill_example(key: str) -> None:
-    if picked := ss.get(key):
-        ss.case_text = EXAMPLES[picked]
+    """Put the picked example into the question box, where it can be edited before it is sent."""
+    if (picked := ss.get(key)) is not None:
+        ss.case_input = examples.POOL[picked].text[lang]
+
+
+def record_report(session: dict[str, Any], fmt: str) -> None:
+    session.setdefault("reports", []).append({"format": fmt, "created": datetime.now().isoformat(timespec="seconds")})
+    persist(session)
+
+
+def report_menu(session: dict[str, Any], key: str) -> None:
+    """The report button: a menu of the three formats, each a download made when it is clicked."""
+    with st.popover(T("report"), icon=":material/description:", help=T("report_help")):
+        stamp = date.today().isoformat()
+        for fmt, (label, mime) in report.FORMATS.items():
+            st.download_button(
+                label,
+                data=functools.partial(report.render, session, lang, fmt),
+                file_name=f"jura-bot-report-{stamp}.{fmt}",
+                mime=mime,
+                icon=":material/download:",
+                width="stretch",
+                key=f"report_{fmt}_{key}",
+                on_click=record_report,
+                args=(session, fmt),
+            )
+
+
+def chat_text(value: Any) -> tuple[str, list[Any]]:
+    """The text and files of a chat input value (a plain string when nothing was attached)."""
+    if value is None:
+        return "", []
+    if isinstance(value, str):
+        return value, []
+    return value.text or "", list(value.files or [])
+
+
+def read_attachment(files: list[Any]) -> tuple[str, str | None, str | None]:
+    """(text, file name, problem) of the first attached file; the size and type are checked first."""
+    if not files:
+        return "", None, None
+    upload = files[0]
+    if problem := validate_upload(upload.name, upload.size):
+        return "", upload.name, problem
+    try:
+        return "\n".join(kbm.read_pages(upload.name, upload.getvalue())), upload.name, None
+    except Exception as exc:  # boundary: an unreadable PDF becomes a message
+        return "", upload.name, T("upload_failed", name=upload.name, error=exc)
 
 
 # ---------- knowledge base updates ----------
@@ -248,7 +354,7 @@ def add_to_knowledge_base(paths: list[tuple[Path, str, str | None]]) -> int:
     """Embed only the new files and add them to the cached knowledge base (no full rebuild)."""
     assert kb is not None
     n = kbm.add_files(kb, paths, get_embeddings(settings, tracker).embed_documents, pseudonymizer)
-    log.info("knowledge base updated files=%d chunks=%d", len(paths), n)
+    log_event(log, "knowledge_base_updated", files=len(paths), chunks=n)
     return n
 
 
@@ -260,62 +366,65 @@ def add_uploads(files: list[Any], doc_type: str) -> None:
         try:
             path = kbm.save_upload(f.name, f.getvalue(), doc_type)
             n = add_to_knowledge_base([(path, doc_type, None)])
-            st.toast(f"Added {f.name} ({n} chunks).", icon=":material/check_circle:")
+            st.toast(T("added_file", name=f.name, n=n), icon=":material/check_circle:")
         except Exception as exc:  # boundary: one bad file must not stop the others
-            st.error(f"{f.name}: could not be added ({exc}).")
+            st.error(T("file_failed", name=f.name, error=exc))
 
 
 def in_knowledge_base(file_name: str) -> bool:
     return any((folder / file_name).exists() for folder in kbm.default_folders())
 
 
-@st.dialog("Add cases")
-def add_cases_dialog() -> None:
-    st.caption("Case notes as TXT or PDF, up to 5 MB each. They are embedded and listed with the similar cases.")
+def add_cases_body() -> None:
+    st.caption(T("add_cases_caption"))
     files = st.file_uploader(
-        "Case notes", type=list(config.UPLOAD_TYPES), accept_multiple_files=True, max_upload_size=5
+        T("case_files"), type=list(config.UPLOAD_TYPES), accept_multiple_files=True, max_upload_size=5
     )
-    if st.button("Add to knowledge base", type="primary", icon=":material/upload:", disabled=not files):
-        with st.spinner("Embedding the case notes..."):
+    if st.button(T("add_to_kb"), type="primary", icon=":material/upload:", disabled=not files):
+        with st.spinner(T("embedding_cases")):
             add_uploads(files or [], "case")
         st.rerun()
 
 
-@st.dialog("Add a law")
-def add_law_dialog() -> None:
-    st.caption(
-        "German federal laws from gesetze-im-internet.de, the official texts of the Federal Ministry of Justice."
-    )
-    query = st.text_input(
-        "Name or abbreviation of the law", placeholder="e.g. ArbGG or Arbeitsgerichtsgesetz", max_chars=100
-    )
+def add_law_body() -> None:
+    st.caption(T("add_law_caption"))
+    query = st.text_input(T("law_name"), placeholder=T("law_placeholder"), max_chars=100)
     if not query.strip():
         return
     try:
         found = federal_laws.search_laws(query, law_index())
     except Exception as exc:  # boundary: the site may be unreachable
-        st.error(f"The list of laws could not be loaded ({exc}).")
+        st.error(T("law_index_failed", error=exc))
         return
     if not found:
-        st.info("No law matches this name. Try the abbreviation or another word of the title.")
+        st.info(T("no_law"))
         return
     titles = {entry.slug: entry.title for entry in found}
-    slug = st.radio("Matching laws", list(titles), format_func=lambda s: f"{titles[s]} ({s})")
+    slug = st.radio(T("matching_laws"), list(titles), format_func=lambda s: f"{titles[s]} ({s})")
     if slug and f"{slug}.txt" in ss.excluded_laws:
-        st.info("This law comes with the app: switch it on in Settings → Knowledge base.")
+        st.info(T("law_shipped"))
     elif slug and in_knowledge_base(f"{slug}.txt"):
-        st.info("This law is already in the knowledge base.")
-    elif slug and st.button(f"Confirm: add {titles[slug]}", type="primary", icon=":material/add_circle:"):
+        st.info(T("law_present"))
+    elif slug and st.button(T("confirm_law", title=titles[slug]), type="primary", icon=":material/add_circle:"):
         try:
-            with st.spinner("Downloading and embedding the law..."):
+            with st.spinner(T("downloading_law")):
                 law = federal_laws.download_law(slug)
                 path = kbm.save_upload(law.file_name, federal_laws.to_text(law).encode("utf-8"), "statute")
                 n = add_to_knowledge_base([(path, "statute", "de")])
         except Exception as exc:  # boundary: network errors and unusual files become a message
-            st.error(f"The law could not be added ({exc}).")
+            st.error(T("law_failed", error=exc))
             return
-        st.toast(f"Added the {law.abbreviation}: {len(law.sections)} sections, {n} chunks.", icon=":material/check:")
+        st.toast(
+            T("law_added", abbreviation=law.abbreviation, sections=len(law.sections), n=n), icon=":material/check:"
+        )
         st.rerun()
+
+
+def about_body() -> None:
+    st.markdown(T("about_body"))
+    with st.container(horizontal=True):
+        st.link_button("GitHub", config.REPO_URL, icon=":material/code:")
+        st.link_button(T("docs"), config.DOCS_URL, icon=":material/menu_book:")
 
 
 # ---------- matching and assessment ----------
@@ -332,7 +441,7 @@ def find_matches(session: dict[str, Any]) -> None:
     session["laws"] = [
         {**law, "citation": unmask(law["citation"])} for law in matching.match_laws(kb, scores, config.MATCHES_SHOWN)
     ]
-    log.info("matched mode=%s cases=%d laws=%d", session["mode"], len(session["cases"]), len(session["laws"]))
+    log_event(log, "matched", mode=session["mode"], cases=len(session["cases"]), laws=len(session["laws"]))
 
 
 def run_question(
@@ -343,10 +452,12 @@ def run_question(
     context: list[int] | None = None,
     run_settings: Settings | None = None,
     base: kbm.KnowledgeBase | None = None,
+    language: str | None = None,
 ) -> AgentResult:
     """Pseudonymize (if enabled), run the agent, and re-identify the answer and sources for display.
 
-    The evaluations pass other settings (strategy, system prompt) and jura_bot's corpus as `base`.
+    The evaluations pass other settings (strategy, system prompt) and jura_bot's corpus as `base`, and no
+    `language`, so their answers follow the question's language as in every earlier run.
     """
     assert kb is not None
     s = run_settings or settings
@@ -358,29 +469,44 @@ def run_question(
     )
     masked_history = [{"role": m["role"], "content": mask(m["content"])} for m in history]
     llm = get_chat_model(s, tracker, feature)
-    result = run_agent(mask(question), masked_history, llm, ctx, on_event, context, prompt=s.prompt, rag=s.rag)
+    result = run_agent(
+        mask(question), masked_history, llm, ctx, on_event, context, prompt=s.prompt, rag=s.rag, language=language
+    )
     result.answer = unmask(result.answer)
     result.sources = [{**s, "text": unmask(s["text"])} for s in result.sources]
     return result
 
 
 def answer(question: str, history: list[dict[str, Any]], feature: str, context: list[int] | None = None) -> dict:
-    """Run the agent with live progress and return the assistant message for the session."""
-    with st.status(":shimmer[Working on it]", type="compact") as status:
-        result = run_question(question, history, on_event=status.write, feature=feature, context=context)
-        status.update(label=f"Done in {result.seconds} s", state="complete")
-    log.info("answered tools=%d sources=%d seconds=%.1f", len(result.steps), len(result.sources), result.seconds)
+    """Run the agent with live progress, suggest follow-up questions, and return the assistant message."""
+    answer_id = uuid.uuid4().hex
+    with log_context(answer_id=answer_id), st.status(f":shimmer[{T('working')}]", type="compact") as status:
+        result = run_question(question, history, status.write, feature, context, language=ANSWER_LANGUAGES[lang])
+        followups: list[str] = []
+        try:  # a side task: without suggestions the answer still stands
+            status.write(T("suggestions"))
+            llm = get_chat_model(settings, tracker, "Follow-up suggestions")
+            followups = suggest_followups(llm, current()["query"], result.answer, ANSWER_LANGUAGES[lang])
+        except Exception as exc:  # boundary: a failed suggestion call must not lose the answer
+            log_event(log, "followups_failed", logging.WARNING, error=type(exc).__name__)
+        status.update(label=T("done", seconds=result.seconds), state="complete")
+        log_event(
+            log, "answered", feature=feature, model=settings.model, strategy=settings.strategy,
+            tools=len(result.steps), sources=len(result.sources), followups=len(followups), seconds=result.seconds,
+        )  # fmt: skip
     return {
-        "id": uuid.uuid4().hex,
+        "id": answer_id,
         "role": "assistant",
         "content": result.answer,
         "steps": result.steps,
         "sources": result.sources,
         "seconds": result.seconds,
+        "followups": followups,
         "feature": feature,  # the configuration, so the user's rating can be compared across settings
         "model": settings.model,
         "strategy": settings.strategy,
         "prompt": settings.prompt,
+        "language": lang,
     }
 
 
@@ -391,9 +517,9 @@ def safe_answer(session: dict[str, Any], question: str, feature: str, context: l
         try:
             session["messages"].append(answer(question, history, feature, context))
         except Exception as exc:  # boundary: show the error instead of crashing
-            log.warning("answer failed: %s", type(exc).__name__)
+            log_event(log, "answer_failed", logging.WARNING, feature=feature, error=type(exc).__name__)
             session["messages"].append(
-                {"id": uuid.uuid4().hex, "role": "assistant", "content": f"Sorry, something went wrong: {exc}"}
+                {"id": uuid.uuid4().hex, "role": "assistant", "content": T("answer_failed", error=exc)}
             )
     persist(session)
 
@@ -407,36 +533,88 @@ def document_page(source: str, page: int) -> str:
     return ""
 
 
+def document_text(file_name: str) -> str:
+    """The whole original text of a knowledge document."""
+    for folder in (kbm.KNOWLEDGE_DIR, *kbm.default_folders()):
+        if (path := folder / file_name).exists():
+            return "\n\n".join(p.strip() for p in kbm.read_pages(path.name, path.read_bytes()))
+    return ""
+
+
+def render_case_note(note: CaseNote) -> None:
+    with st.container(border=True):
+        st.markdown(f"**{note.number}**: {note.title}")
+        st.caption(f"{note.date or T('no_date')} · {T('added_by_you') if note.added else T('jura_bot_note')}")
+        for label, part in ((T("facts"), note.facts), (T("legal_assessment"), note.assessment)):
+            if part:
+                with st.expander(label):
+                    st.markdown(part)
+        if note.result:
+            st.markdown(f"**{T('result')}.** {note.result}")
+
+
+def followups_text(session: dict[str, Any]) -> str:
+    """The assessment and the follow-ups as Markdown, for the copy button."""
+    parts = []
+    for i, msg in enumerate(session["messages"][1:]):
+        parts.append(f"### {msg['content']}" if msg["role"] == "user" and i else msg["content"])
+    return "\n\n".join(p for p in parts if p)
+
+
 # ---------- sidebar ----------
 with st.sidebar:
     st.button(
-        "New session", icon=":material/edit_square:", width="stretch", on_click=start_new_session, key="jb_primary_new"
+        T("new_session"), icon=":material/edit_square:", width="stretch", on_click=start_new_session,
+        key="jb_primary_new",
+    )  # fmt: skip
+    st.button(
+        T("close_library") if ss.view == "library" else T("library"),
+        icon=":material/close:" if ss.view == "library" else ":material/local_library:",
+        type="tertiary",
+        width="stretch",
+        on_click=toggle_view,
+        args=("library",),
+        key="library_button",
     )
-    st.caption("Sessions")
-    with st.container(gap=None):
-        for sid, s in ss.sessions.items():
-            if not s["query"]:
-                continue
-            st.button(
-                f"**{s['title']}**" if sid == ss.session_id else s["title"],
-                type="tertiary",
-                wrap=False,
-                key=f"open_{sid}",
-                help=f"{s['created'][:16].replace('T', ' ')} · "
-                + (f"{MODES[s['mode']]} search" if s["mode"] in MODES else "No RAG"),
-                on_click=open_session,
-                args=(sid,),
-            )
-    st.caption("Sessions are saved on this computer in the `sessions/` folder, with the original text.")
+    search = st.text_input(
+        T("search"),
+        key="session_search",
+        icon=":material/search:",
+        placeholder=T("search_placeholder"),
+        max_chars=100,
+        label_visibility="collapsed",
+    )
+    saved = {sid: s for sid, s in ss.sessions.items() if s["query"]}
+    shown = search_sessions(saved, search)
+    with st.expander(T("sessions"), expanded=True, icon=":material/history:", key="sessions_list"):
+        with st.container(gap=None):
+            for sid, s in shown.items():
+                st.button(
+                    f"**{s['title']}**" if sid == ss.session_id else s["title"],
+                    type="tertiary",
+                    wrap=False,
+                    icon=":material/description:" if has_assessment(s) else ":material/chat_bubble:",
+                    key=f"open_{sid}",
+                    help=f"{s['created'][:16].replace('T', ' ')} · "
+                    + (f"{T(s['mode'])} · {T('search_mode')}" if s["mode"] in MODES else "No RAG")
+                    + (f" · {T('has_report')}" if has_assessment(s) else ""),
+                    on_click=open_session,
+                    args=(sid,),
+                )
+            if search and not shown:
+                st.caption(T("no_match", query=search))
+        st.caption(T("sessions_saved"))
     theme = st.selectbox(
-        "Colour theme",
+        T("colour_theme"),
         list(THEMES),
         format_func=lambda name: THEMES[name].label,
         key="colour_theme",
         bind="query-params",  # kept in the URL, so a reload keeps the theme
     )
+    if st.button(T("about"), icon=":material/info:", width="stretch", key="about_button"):
+        st.dialog(T("about_title"), width="medium")(about_body)()
     st.button(
-        "Close settings" if ss.view == "settings" else "Settings",
+        T("close_settings") if ss.view == "settings" else T("settings"),
         icon=":material/close:" if ss.view == "settings" else ":material/settings:",
         width="stretch",
         key="settings_button",
@@ -444,148 +622,232 @@ with st.sidebar:
     )
 st.html(f"<style>{theme_css(theme or DEFAULT_THEME)}</style>")
 
+# ---------- Library ----------
+if ss.view == "library":
+    st.title(f":material/local_library: {T('library')}", anchor=False)
+    laws_tab, cases_tab, reports_tab, sessions_tab = st.tabs(
+        [
+            f":material/gavel: {T('tab_laws')}",
+            f":material/folder_open: {T('tab_cases')}",
+            f":material/description: {T('tab_reports')}",
+            f":material/history: {T('tab_sessions')}",
+        ],
+        key="library_tabs",
+    )
+    with laws_tab:
+        st.caption(T("laws_intro"))
+        rows = library_laws(kbm.fingerprint())
+        frame = pd.DataFrame(rows, columns=["abbreviation", "title", "sections", "file", "added"])
+        frame["in_use"] = [row["file"] not in ss.excluded_laws for row in rows]
+        event = st.dataframe(
+            frame[["abbreviation", "title", "sections", "in_use", "added"]],
+            hide_index=True,
+            on_select="rerun",
+            selection_mode="single-row",
+            key="library_laws",
+            alt="The laws in the knowledge base with their sections and whether they are in use",
+            column_config={
+                "abbreviation": st.column_config.TextColumn(T("col_law"), width="small"),
+                "title": st.column_config.TextColumn(T("col_title"), width="large"),
+                "sections": st.column_config.NumberColumn(T("col_sections"), width="small"),
+                "in_use": st.column_config.CheckboxColumn(T("col_status"), width="small"),
+                "added": st.column_config.CheckboxColumn(T("col_added"), width="small"),
+            },
+        )
+        if event.selection.rows:
+            row = rows[event.selection.rows[0]]
+            with st.container(height=420, border=True):
+                st.markdown(document_text(row["file"]))
+    with cases_tab:
+        notes = case_notes(kbm.fingerprint())
+        st.caption(T("cases_intro", n=len(notes)))
+        sources = list(notes)
+        frame = pd.DataFrame(
+            [{"case": n.number, "title": n.title, "date": n.date, "added": n.added} for n in notes.values()],
+            columns=["case", "title", "date", "added"],
+        )
+        event = st.dataframe(
+            frame,
+            hide_index=True,
+            on_select="rerun",
+            selection_mode="single-row",
+            key="library_cases",
+            alt="All case notes with their title and date; select a row to read it",
+            column_config={
+                "case": st.column_config.TextColumn(T("col_case"), width="small"),
+                "title": st.column_config.TextColumn(T("col_title"), width="large"),
+                "date": st.column_config.DateColumn(T("col_date"), format="YYYY-MM-DD", width="small"),
+                "added": st.column_config.CheckboxColumn(T("col_added"), width="small"),
+            },
+        )
+        if event.selection.rows:
+            render_case_note(notes[sources[event.selection.rows[0]]])
+    with reports_tab:
+        st.caption(T("reports_intro"))
+        assessed = {sid: s for sid, s in shown.items() if has_assessment(s)}
+        if not assessed:
+            st.info(T("no_reports"), icon=":material/description:")
+        for sid, s in assessed.items():
+            with st.container(border=True, horizontal=True, vertical_alignment="center"):
+                with st.container(gap="xsmall"):
+                    st.markdown(f"**{s['title']}**")
+                    formats = sorted({r["format"] for r in s.get("reports", [])})
+                    st.caption(
+                        s["created"][:16].replace("T", " ")
+                        + (f" · {T('generated', formats=', '.join(f.upper() for f in formats))}" if formats else "")
+                    )
+                report_menu(s, f"lib_{sid}")
+    with sessions_tab:
+        st.caption(T("sessions_intro", n=len(saved)) if saved else T("no_sessions"))
+        for sid, s in shown.items():
+            with st.container(border=True, horizontal=True, vertical_alignment="center"):
+                with st.container(gap="xsmall"):
+                    st.markdown(f"**{s['title']}**")
+                    answers = sum(1 for m in s["messages"] if m["role"] == "assistant")
+                    st.caption(f"{s['created'][:16].replace('T', ' ')} · {T('answers', n=answers)}")
+                st.button(
+                    T("open"), icon=":material/open_in_new:", key=f"lib_open_{sid}", on_click=open_session, args=(sid,)
+                )
+                st.button(
+                    "", icon=":material/delete:", key=f"lib_delete_{sid}", help=T("delete"),
+                    on_click=remove_session, args=(sid,),
+                )  # fmt: skip
+
 # ---------- Session ----------
-if ss.view != "settings":
+if ss.view == "session":
     with st.container(key="jb_banner"):
         st.title(":material/gavel: Jura Bot Compact", anchor=False)
-        st.caption("Anti-discrimination law assistant (AGG). Assessments are AI-generated and not legal advice.")
-    with st.expander(":material/help: How to use Jura Bot"):
-        st.markdown(HELP)
+        st.caption(T("subtitle"))
+    with st.expander(f":material/help: {T('how_to')}"):
+        st.markdown(T("help"))
     if not settings.api_key:
-        st.error("OPENROUTER_API_KEY is not set. Add it to `.env` (or the host's environment).")
+        st.error(T("no_key"))
     if kb_error:
         st.error(kb_error)
 
     session = current()
     if settings.rag:
         search_mode = st.segmented_control(
-            "Search",
+            T("search_mode"),
             list(MODES),
             key="search_mode",
             persist_state="session",
-            format_func=MODES.get,
-            help="Semantic compares meaning with embeddings; keyword compares words (BM25).",
+            format_func=T,
+            help=T("search_help"),
         )
     else:
         search_mode = "none"
-        st.info(
-            "Retrieval is off (*No RAG* in Settings): the model assesses the case from its own knowledge, without "
-            "similar cases, laws or citations.",
-            icon=":material/search_off:",
-        )
+        st.info(T("no_rag"), icon=":material/search_off:")
+
+    bottom = st.bottom.container()  # the question box, the follow-up suggestions above it, the model below it
 
     if not session["query"]:
+        picks = ss.example_picks.setdefault(session["id"], examples.pick())
         st.pills(
-            "Examples",
-            list(EXAMPLES),
-            key=f"example_{session['id']}",
+            T("examples"),
+            picks,
+            format_func=lambda i: f"{examples.POOL[i].icon} {examples.POOL[i].label[lang]}",
+            key=f"example_{session['id']}_{lang}",
             on_change=fill_example,
-            args=(f"example_{session['id']}",),
+            args=(f"example_{session['id']}_{lang}",),
         )
-        with st.container(border=True, key="jbcard_input"):
-            with st.form("case_form", border=False):
-                text = st.text_area(
-                    "Describe the case or paste the question",
-                    key="case_text",
-                    persist_state="session",
-                    height=150,
-                    max_chars=config.MAX_CASE_CHARS,
-                    placeholder="What happened, when, and which characteristic was involved?",
-                )
-                upload = st.file_uploader(
-                    "Or drop a file with the case (TXT or PDF)", type=list(config.UPLOAD_TYPES), max_upload_size=5
-                )
-                submitted = st.form_submit_button(
-                    "Find similar cases and laws" if settings.rag else "Continue without retrieval",
-                    type="primary",
-                    icon=":material/search:",
-                    disabled=kb is None,
-                    key="jb_primary_find",
-                )
-        upload_problem = validate_upload(upload.name, upload.size) if submitted and upload is not None else None
-        if upload_problem:
-            st.error(upload_problem)
-        elif submitted and kb is not None:
-            parts = [text or ""]
-            if upload is not None:  # the file's text is added to what was typed
-                parts.append("\n".join(kbm.read_pages(upload.name, upload.getvalue())))
-            joined = "\n\n".join(p.strip() for p in parts if p.strip())
+        with bottom:
+            submitted = st.chat_input(
+                T("case_placeholder"),
+                key="case_input",
+                max_chars=config.MAX_CASE_CHARS,
+                accept_file=True,
+                file_type=list(config.UPLOAD_TYPES),
+                max_upload_size=5,
+                disabled=kb is None,
+            )
+            st.selectbox(
+                T("model"), list(CHAT_MODELS), key="model_label", persist_state="session",
+                label_visibility="collapsed",
+            )  # fmt: skip
+        text, files = chat_text(submitted)
+        attached, file_name, problem = read_attachment(files)
+        if problem:
+            st.error(problem)
+        elif submitted is not None and kb is not None:
+            joined = "\n\n".join(p.strip() for p in (text, attached) if p.strip())  # the file's text is added
             case_text, error = validate_question(joined, config.MAX_CASE_CHARS)
             if error:
                 st.warning(error, icon=":material/block:")
             elif not limiter.allow():
-                st.warning("Too many requests in the last hour. Please wait a little.", icon=":material/timer:")
+                st.warning(T("rate_limited"), icon=":material/timer:")
             else:
                 session.update(
                     query=case_text,
                     title=title_for(case_text),
-                    file_name=upload.name if upload is not None else None,
+                    file_name=file_name,
                     mode=search_mode or "semantic",
                     messages=[{"id": uuid.uuid4().hex, "role": "user", "content": case_text}],
                 )
                 try:
                     if settings.rag:
-                        with st.spinner("Comparing your case with the cases and laws..."):
+                        with st.spinner(T("matching")):
                             find_matches(session)
                     persist(session)
                     st.rerun()
                 except Exception as exc:  # boundary: API or network errors become a message
-                    log.warning("matching failed: %s", type(exc).__name__)
+                    log_event(log, "matching_failed", logging.WARNING, error=type(exc).__name__)
                     session.update(query="", messages=[])
-                    st.error(f"Sorry, the search failed: {exc}")
+                    st.error(T("search_failed", error=exc))
     else:
         with st.chat_message("user"):
             text = session["query"]
             st.markdown(text if len(text) <= 600 else text[:600] + " …")
             if len(text) > 600:
-                with st.expander("Full text"):
+                with st.expander(T("full_text")):
                     st.text(text)
             if session["file_name"]:
-                st.caption(f":material/attach_file: From {session['file_name']}")
+                st.caption(f":material/attach_file: {T('from_file', name=session['file_name'])}")
 
         if settings.rag and search_mode and search_mode != session["mode"] and kb is not None:
             session["mode"] = search_mode
-            with st.spinner("Searching again..."):
+            with st.spinner(T("searching_again")):
                 find_matches(session)
             persist(session)
 
         if settings.rag:
             with st.container(border=True, key="jbcard_cases"):
                 with st.container(horizontal=True, vertical_alignment="bottom"):
-                    st.subheader("Similar cases", anchor=False)
+                    st.subheader(T("similar_cases"), anchor=False)
                     st.space("stretch")
                     sort_by = st.segmented_control(
-                        "Sort by", list(SORTS), key="sort_by", persist_state="session", format_func=SORTS.get
+                        T("sort_by"),
+                        list(SORTS),
+                        key="sort_by",
+                        persist_state="session",
+                        format_func=lambda key: T(SORTS[key]),
                     )
-                    if st.button("Add cases", icon=":material/note_add:", disabled=kb is None):
-                        add_cases_dialog()
+                    copy_button(
+                        report.cases_text(session["cases"], lang),
+                        label=T("copy"), done=T("copied"), help=T("copy_cases"), key=f"copy_cases_{session['id']}",
+                    )  # fmt: skip
+                    if st.button(T("add_cases"), icon=":material/note_add:", disabled=kb is None):
+                        st.dialog(T("add_cases_title"))(add_cases_body)()
                 cases = matching.sort_cases(session["cases"], sort_by or "similarity")
                 if cases:
                     picked = render_case_matches(cases, key=f"cases_{session['id']}_{sort_by}")
                     if picked is not None:
                         note = case_notes(kbm.fingerprint()).get(cases[picked]["source"])
                         if note:
-                            with st.container(border=True):
-                                st.markdown(f"**{note.number}**: {note.title}")
-                                st.caption(
-                                    f"{note.date or 'no date'} · "
-                                    f"{'added by you' if note.added else 'jura_bot case note'}"
-                                )
-                                for label, part in (("Facts", note.facts), ("Legal assessment", note.assessment)):
-                                    if part:
-                                        with st.expander(label):
-                                            st.markdown(part)
-                                if note.result:
-                                    st.markdown(f"**Result.** {note.result}")
+                            render_case_note(note)
                 else:
-                    st.caption("No case notes in the knowledge base.")
+                    st.caption(T("no_cases"))
 
             with st.container(border=True, key="jbcard_laws"):
                 with st.container(horizontal=True, vertical_alignment="bottom"):
-                    st.subheader("Relevant laws", anchor=False)
+                    st.subheader(T("relevant_laws"), anchor=False)
                     st.space("stretch")
-                    if st.button("Add a law", icon=":material/library_add:", disabled=kb is None):
-                        add_law_dialog()
+                    copy_button(
+                        report.laws_text(session["laws"], lang),
+                        label=T("copy"), done=T("copied"), help=T("copy_laws"), key=f"copy_laws_{session['id']}",
+                    )  # fmt: skip
+                    if st.button(T("add_law"), icon=":material/library_add:", disabled=kb is None):
+                        st.dialog(T("add_law_title"))(add_law_body)()
                 if session["laws"]:
                     picked = render_law_matches(session["laws"], key=f"laws_{session['id']}")
                     if picked is not None:
@@ -593,13 +855,21 @@ if ss.view != "settings":
                         with st.container(border=True):
                             st.markdown(document_page(law["source"], law["page"]) or law["citation"])
                 if session["mode"] == "keyword":
-                    st.caption("Keyword similarity is relative to the best match (100 %).")
+                    st.caption(T("keyword_relative"))
                 if len(session["variants"]) > 1:
-                    with st.expander(f"Compared using {len(session['variants'])} versions of your text"):
+                    with st.expander(T("variants", n=len(session["variants"]))):
                         st.markdown("\n".join(f"{i}. {v}" for i, v in enumerate(session["variants"])))
 
         with st.container(border=True, key="jbcard_assessment"):
-            st.subheader("Assessment", anchor=False)
+            with st.container(horizontal=True, vertical_alignment="bottom"):
+                st.subheader(T("assessment"), anchor=False)
+                st.space("stretch")
+                if len(session["messages"]) > 1:
+                    copy_button(
+                        followups_text(session),
+                        label=T("copy"), done=T("copied"), help=T("copy_assessment"),
+                        key=f"copy_assessment_{session['id']}",
+                    )  # fmt: skip
             for msg in session["messages"][1:]:
                 render_message(msg)
                 if msg["role"] == "assistant" and msg.get("model"):  # not for error messages
@@ -612,14 +882,14 @@ if ss.view != "settings":
                     )
             if len(session["messages"]) == 1:
                 if st.button(
-                    "Assess the case",
+                    T("assess"),
                     type="primary",
                     icon=":material/balance:",
                     disabled=kb is None,
                     key="jb_primary_assess",
                 ):
                     if not limiter.allow():
-                        st.warning("Too many requests in the last hour. Please wait a little.", icon=":material/timer:")
+                        st.warning(T("rate_limited"), icon=":material/timer:")
                     elif kb is not None:
                         context = (
                             matching.context_chunks(kb, session["cases"], session["laws"], config.MAX_CONTEXT_PASSAGES)
@@ -629,32 +899,76 @@ if ss.view != "settings":
                         safe_answer(session, session["query"], "Assessment", context)
                         st.rerun()
             else:
-                follow_up = st.chat_input(
-                    "Ask a follow-up question",
-                    max_chars=config.MAX_QUESTION_CHARS,
-                    disabled=kb is None,
-                    key="follow_up",
-                )
-                if follow_up and kb is not None:
-                    question, error = validate_question(follow_up)
-                    if error:
-                        st.warning(error, icon=":material/block:")
-                    elif not limiter.allow():
-                        st.warning("Too many requests in the last hour. Please wait a little.", icon=":material/timer:")
+                last = session["messages"][-1]
+                with bottom:
+                    suggestion_slot = st.empty()
+                    submitted = st.chat_input(
+                        T("follow_up"),
+                        max_chars=config.MAX_QUESTION_CHARS,
+                        accept_file=True,
+                        file_type=list(config.UPLOAD_TYPES),
+                        max_upload_size=5,
+                        disabled=kb is None,
+                        key="follow_up",
+                    )
+                    st.selectbox(
+                        T("model"), list(CHAT_MODELS), key="model_label", persist_state="session",
+                        label_visibility="collapsed",
+                    )  # fmt: skip
+                question_text, files = chat_text(submitted)
+                suggested = last.get("followups") or []
+                if submitted is None and suggested:
+                    key = f"suggest_{last['id']}"
+                    if (picked := ss.get(key)) is not None:
+                        question_text, files, submitted = suggested[picked], [], suggested[picked]
                     else:
-                        session["messages"].append({"id": uuid.uuid4().hex, "role": "user", "content": question})
-                        render_message(session["messages"][-1])
-                        safe_answer(session, question, "Follow-up")
+                        with suggestion_slot.container():
+                            st.pills(
+                                T("suggestions"),
+                                range(len(suggested)),
+                                format_func=lambda i: suggested[i],
+                                key=key,
+                                label_visibility="collapsed",
+                            )
+                if submitted is not None and kb is not None:
+                    question, error = validate_question(question_text)
+                    attached, file_name, problem = read_attachment(files)
+                    if not problem and attached:  # a long document is cut to the length of a case description
+                        attached, problem = validate_question(attached[: config.MAX_CASE_CHARS], config.MAX_CASE_CHARS)
+                    if error or problem:
+                        st.warning(error or problem, icon=":material/block:")
+                    elif not limiter.allow():
+                        st.warning(T("rate_limited"), icon=":material/timer:")
+                    else:
+                        message: dict[str, Any] = {"id": uuid.uuid4().hex, "role": "user", "content": question}
+                        if file_name:  # a document as context for this question only
+                            message["attachment"] = {"name": file_name, "text": attached}
+                        session["messages"].append(message)
+                        render_message(message)
+                        full = f"{question}\n\n{wrap_document(file_name, attached)}" if file_name else question
+                        safe_answer(session, full, "Follow-up")
                         st.rerun()
 
         with st.container(horizontal=True):
-            with st.popover("Export session", icon=":material/download:"):
+            if has_assessment(session):
+                report_menu(session, session["id"])
+            with st.popover(T("export"), icon=":material/download:"):
                 messages = session["messages"]
                 st.download_button("JSON", export.to_json(messages), "session.json", "application/json")
                 st.download_button("CSV", export.to_csv(messages), "session.csv", "text/csv")
                 st.download_button("Markdown", export.to_markdown(messages), "session.md", "text/markdown")
                 st.download_button("PDF", export.to_pdf(messages), "session.pdf", "application/pdf")
-            st.button("Delete session", icon=":material/delete:", on_click=remove_session, args=(session["id"],))
+            st.button(T("delete"), icon=":material/delete:", on_click=remove_session, args=(session["id"],))
+
+
+def developer_panel(key: str) -> None:
+    render_developer_panel(
+        diagnostics.parameters(settings, kb), current(), config.LOG_DIR, config.EVAL_RESULTS_DIR, key
+    )
+
+
+if open_developer:  # the side drawer of developer mode, over any view
+    st.dialog("Developer", width="large", position="right", icon=":material/code:")(developer_panel)("drawer")
 
 
 # ---------- Settings ----------
@@ -832,6 +1146,21 @@ if ss.view == "settings" and section == "knowledge":
             ss.excluded_laws = [name for name, on in chosen.items() if not on]
             st.rerun()
 
+    st.subheader("Vector store", anchor=False)
+    st.segmented_control(
+        "Where the vectors are stored and searched",
+        list(VECTOR_STORES),
+        key="vector_store_label",
+        required=True,
+        persist_state="session",
+        help="In memory: every vector in RAM, exact search, simplest. Chroma: vectors on disk in data/chroma/ with "
+        "an approximate nearest-neighbour index; memory stays flat as the knowledge base grows. Switching rebuilds "
+        "the knowledge base from the vector cache, without embedding again.",
+    )
+    if kb is not None:
+        count = f", {kb.store.count():,} vectors in the collection" if kb.store is not None else ""
+        st.caption(f"In use: **{ss.vector_store_label}**, {len(kb.chunks):,} chunks{count}.")
+
     st.subheader("Knowledge base", anchor=False)
     if kb is not None:
         st.dataframe(
@@ -919,6 +1248,19 @@ if ss.view == "settings" and section == "usage":
         st.download_button("Download ratings CSV", pd.DataFrame(rated).to_csv(index=False), "ratings.csv", "text/csv")
     else:
         st.caption("No ratings yet: rate an answer with the stars below it.")
+
+if ss.view == "settings" and section == "developer":
+    st.subheader("Developer", anchor=False)
+    st.toggle(
+        "Developer mode",
+        key="dev_mode",
+        persist_state="session",
+        help="Adds a developer button (</>) to the top bar: this panel as a side drawer over the session.",
+    )
+    st.caption(
+        "The parameters in effect, the tool calls of the open session, the app log and the saved evaluation runs."
+    )
+    developer_panel("settings")
 
 if ss.view == "settings" and section == "evaluation":
     st.caption(

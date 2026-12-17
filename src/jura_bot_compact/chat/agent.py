@@ -26,6 +26,7 @@ from langchain_core.runnables import RunnableConfig
 from jura_bot_compact.chat.safety import CANARY, check_answer
 from jura_bot_compact.chat.tools import ToolContext, build_tools
 from jura_bot_compact.core.config import MAX_HISTORY_TURNS, MAX_TOOL_STEPS, NO_RAG_PROMPT
+from jura_bot_compact.core.logs import log_event
 from jura_bot_compact.core.prompts import load_prompt
 
 log = logging.getLogger(__name__)
@@ -61,22 +62,30 @@ def run_agent(
     prompt: str = "system",
     rag: bool = True,
     callbacks: list[BaseCallbackHandler] | None = None,
+    language: str | None = None,
+    today: date | None = None,
 ) -> AgentResult:
     """Answer one question with tool calling; `on_event` receives progress messages for the UI.
 
     `context` holds chunk indexes found beforehand (the matched cases and sections); they are numbered as
     sources and given with the question, so the model can cite them without searching first. `prompt` names
     the system prompt in prompts/; with `rag=False` there is no retrieval and the no-RAG prompt is used.
+    `language` (e.g. "German") sets the language of the answer (`prompts/answer_language.md`). `today` replaces
+    the real date in the prompt (evaluations, so time limits do not depend on the day of the run).
     """
     started = time.monotonic()
     tools = {t.name: t for t in build_tools(ctx) if rag or t.name not in RETRIEVAL_TOOLS}
     system, _ = load_prompt(prompt if rag else NO_RAG_PROMPT)
+    system = system.format(today=(today or date.today()).isoformat(), canary=CANARY, laws=laws_in(ctx))
+    if language:  # the language switch of the app; otherwise the model answers in the language of the question
+        system += "\n\n" + load_prompt("answer_language")[0].format(language=language)
+    ctx.user_text = "\n".join([m["content"] for m in history if m.get("role") == "user"] + [question])
     content = question
     if context and rag:
         passages = "\n\n".join(ctx.cite(i)[1] for i in context)
         content = f"{question}\n\n{CONTEXT_INTRO}\n\n{passages}"
     messages: list[BaseMessage] = [
-        SystemMessage(system.format(today=date.today().isoformat(), canary=CANARY, laws=laws_in(ctx))),
+        SystemMessage(system),
         *history_messages(history),
         HumanMessage(content),
     ]
@@ -90,15 +99,22 @@ def run_agent(
         messages.append(reply)
         for call in reply.tool_calls:
             on_event(f"Calling `{call['name']}`")
-            log.info("tool call name=%s", call["name"])
+            before, tool_started, error = len(ctx.steps), time.monotonic(), None
             if call["name"] not in tools:
                 output = f"Error: unknown tool {call['name']!r}. Available: {', '.join(tools)}."
+                error = "UnknownTool"
             else:
                 try:
                     output = str(tools[call["name"]].invoke(call["args"], config=config))
                 except Exception as exc:  # boundary: the model sees the error and can retry or explain
                     output = f"Error in {call['name']}: {exc}"
+                    error = type(exc).__name__
                     ctx.steps.append({"tool": call["name"], "args": call["args"], "error": str(exc)})
+            ms = round((time.monotonic() - tool_started) * 1000)
+            if len(ctx.steps) > before:
+                ctx.steps[-1]["ms"] = ms
+            log_event(log, "tool_call", logging.WARNING if error else logging.INFO, tool=call["name"], ms=ms,
+                      **({"error": error} if error else {}))  # fmt: skip
             messages.append(ToolMessage(output, tool_call_id=call["id"]))
         on_event("Writing the answer")
         reply = model.invoke(messages, config=config)

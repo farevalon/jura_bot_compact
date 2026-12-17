@@ -16,6 +16,7 @@ flowchart LR
   search <-->|embeddings| emb[("OpenRouter<br/>embeddings")]
   kb --- files[/"knowledge/agg.txt, c001–c100.txt,<br/>knowledge/laws/ + uploads"/]
   kb <-->|vectors by text hash| cache[/"data/embeddings/<br/>embedding_cache.py"/]
+  kb <-->|vectors and search| chroma[("data/chroma/<br/>vector_store.py")]
   ui -->|Add a law| laws["data/federal_laws.py"]
   laws <-->|XML| gii[("gesetze-im-internet.de")]
   laws --> files
@@ -36,16 +37,24 @@ flowchart LR
 | `evaluation/` | Loading the 20 questions (`__init__.py`), retrieval metrics and A/B test (`retrieval.py`), LLM-as-judge answer evaluation and comparison of configurations (`judge.py`), system prompt behaviour checks (`behaviour.py`), human star ratings and their agreement with the judge (`human.py`) |
 | `chat/` | Tools (`tools.py`), the tool-calling loop (`agent.py`), security checks (`safety.py`) |
 | `privacy/` | Rule-based pseudonymization (`pseudonymizer.py`); kept for a later version, not used by the app now |
-| `ui/` | Rendering of messages, tool results, sources and the match tables (`views.py`); session export (`export.py`); colour themes (`themes.py`) |
+| `ui/` | Rendering of messages, tool results, sources and the match tables (`views.py`); session export (`export.py`); the report in Markdown, PDF and Word (`report.py`); colour themes and the light/dark stylesheet (`themes.py`); the interface texts in English and German (`i18n.py`); the pool of 15 example cases (`examples.py`); the copy button, a small inline custom component (`clipboard.py`) |
 
 `main.py` only wires the UI to these modules. Prompts live in `prompts/*.md`: `system.md` (full rules, the
 default), `system_structured.md` (sections, tone, workflow, output format and guardrails; see
 [System prompts](#system-prompts)), `system_minimal.md` (a baseline without the AGG structure and the safety
-rules), `system_no_rag.md`, `query_translation.md`, `judge.md` and `behaviour_judge.md`.
+rules), `system_no_rag.md`, `query_translation.md`, `judge.md`, `behaviour_judge.md`, `followups.md` (three suggested
+follow-up questions after each answer, `chat/followups.py`) and `answer_language.md` (added to the system prompt
+when the language switch chooses the answer language: `run_agent(language=...)`).
 
-**Two views.** The main area shows either the session (the default) or the Settings view, switched by the
+**Three views.** The main area shows the session (the default), the Library (`ss.view == "library"`, the
+sidebar's `library_button`: tabs for laws, cases, reports and sessions) or the Settings view, switched by the
 sidebar's *Settings* button (`settings_button`, "Close settings" while open) or *Back to the session*; opening a
-session or *New session* returns to the session. The Settings view has four sections in a segmented control:
+session or *New session* returns to the session. A top bar (`jb_topbar`) comes first in the script, so every
+text below it uses the chosen language: `T = functools.partial(i18n.t, language=lang)`. The question box is an
+`st.chat_input(accept_file=True)` in `st.bottom`, with the model selector under it and, after an answer, the
+suggested follow-up questions above it (pills keyed by the answer's id). A document attached to a follow-up is
+wrapped like a passage (`safety.wrap_document`), so the model treats it as data; it is stored with the message
+(`attachment`) and given with that question only. The Settings view has four sections in a segmented control:
 *Model and prompt* (the name is kept, but it now holds only model, retrieval and system prompt settings and
 the prompt viewer), *Knowledge base* (the law selection first), *Usage and ratings* and *Evaluation*. Its
 widgets use
@@ -70,8 +79,9 @@ split into pages (TXT files use `<!-- page -->` lines, PDFs their real pages). E
 so every chunk keeps `source`, `page`, `doc_type` and `language` metadata. The splitter
 (`RecursiveCharacterTextSplitter`, 600 characters, 100 overlap) prefers legal boundaries: blank lines, then
 lines starting with `§` or a clause number, then sentences. Chunks are embedded through OpenRouter in batches
-of 128; vectors are normalised and kept in a float32 NumPy matrix (about 72 MB for all laws and cases, small
-enough that no vector database is needed). A BM25 index over the same chunks, built once, serves keyword
+of 128; vectors are normalised and kept in a persistent Chroma collection (the default, see below) or, when
+*Settings → Knowledge base → Vector store* is *In memory*, in a float32 NumPy matrix (about 72 MB for all laws and
+cases). A BM25 index over the same chunks, built once, serves keyword
 search. The knowledge base is cached in memory and rebuilt automatically when a shipped file or the law
 selection changes.
 
@@ -212,6 +222,25 @@ but files written during the build stay, so the build runs `scripts/warm_cache.p
 knowledge base into the cache; a restart then embeds only laws switched on beyond the default (about 1.5 minutes
 and $0.025 for all of them). Because the key is the chunk text, a changed chunking simply produces new keys.
 
+**Vector store** (`retrieval/vector_store.py`). Two stores behind the same `KnowledgeBase` methods
+(`dense_ranking`, `similarities`, `add`, `remove`, `subset`):
+
+| | In memory (NumPy) | Chroma (on disk, default) |
+|---|---|---|
+| Where | float32 matrix in RAM | `data/chroma/`, one collection per embedding model (cosine HNSW) |
+| Search | exact: all vectors × query | approximate nearest neighbours, `where` on the documents that pass the filters |
+| Memory | grows with the corpus (7 MB default, 72 MB all laws) | chunk texts and ids only |
+| Fits | up to some 10,000 chunks | a corpus that keeps growing |
+
+`ChromaStore.ensure` embeds only chunks the collection lacks (id = hash of source, page and text; vectors come
+from the embedding cache when it has them, so switching stores costs nothing) and deletes a changed document's
+stale chunks. `similarities` (case and law matching) asks Chroma for the 300 nearest chunks per document type and
+query variant (`STORE_POOL`); chunks outside that pool score 0, which never changes the five matches shown. On
+the real corpus Chroma returned the same top 15 as exact search for 20 of 20 random queries (about 16 ms per
+query). Chroma's own embedding model is not used, and its telemetry is off. `scripts/warm_cache.py` fills the
+collection in Render's build step, next to the embedding cache. The evaluations keep the in-memory store: exact
+search on jura_bot's corpus, so their results do not depend on the index.
+
 ## Case matching and sessions
 
 The session view works on one case at a time (`main.py`, `assessment/`):
@@ -277,12 +306,23 @@ through the stable `st-key-<key>` class Streamlit adds, never Streamlit's intern
 | Key | Element | Styled with |
 |---|---|---|
 | `jb_banner` | header with the title | the theme's colour band and a soft background |
-| `jb_primary_*` | *New session*, *Find similar cases and laws*, *Assess the case* | the accent colour, white text |
-| `jbcard_*` | the input, cases, laws and assessment cards | a thin colour band on top |
+| `jb_primary_*` | *New session*, *Assess the case* | the accent colour, white text |
+| `jbcard_*` | the cases, laws and assessment cards | a thin colour band on top |
 
 Accents keep white text at a contrast of at least 4.5:1 (WCAG AA), which `tests/test_themes.py` checks. Native
 widgets (toggles, segmented controls, progress bars in the tables) keep the neutral accent from the config.
-The chosen theme is bound to the URL (`bind="query-params"`).
+The chosen theme is bound to the URL (`bind="query-params"`), as are the language and the appearance.
+
+**Light and dark.** Streamlit's appearance can only be changed in its own menu, so the light/dark switch
+(`themes.appearance_css`) inverts the page's lightness with a CSS filter on the root element (`invert(1)
+hue-rotate(180deg)`, which keeps the hues and the contrast ratios) and inverts images back; it compares the
+wanted appearance with `st.context.theme.type` and adds nothing when they agree. A filter on the root element does
+not move fixed elements such as the chat input. The colours are therefore derived, not designed: a dedicated
+dark palette would need Streamlit's own theme switch.
+
+**Copy buttons.** Streamlit has no copy button, so `ui/clipboard.py` is a small inline custom component (CCv2)
+that copies its text with the browser's Clipboard API (HTTPS or localhost) and uses Streamlit's `--st-*` theme
+variables.
 
 ## Tool calling
 
@@ -293,7 +333,7 @@ form the schema the model sees:
 |---|---|---|
 | `search_legal_documents(query, doc_type, language)` | RAG search above; `doc_type` any/statute/case/guideline/other | query trimmed to 300 chars, enums |
 | `calculate_deadline(start_date, amount, unit)` | End of a period, e.g. two months of § 15 (4) / § 21 (5) AGG or three months of § 61b ArbGG; a weekend moves it to Monday (§ 193 BGB) | ISO date, amount 1–1000 |
-| `calculate_compensation_frame(monthly_gross_salary, non_hiring, hired_without_discrimination)` | § 15 (2) AGG: one to three monthly salaries as orientation; the cap of three salaries applies only to a non-hiring where the person would not have been hired anyway | salary 0–1,000,000 |
+| `calculate_compensation_frame(monthly_gross_salary, non_hiring, hired_without_discrimination)` | § 15 (2) AGG: one to three monthly salaries as orientation; the cap of three salaries applies only to a non-hiring where the person would not have been hired anyway | salary 0–1,000,000, and one the user stated in the conversation (monthly, or yearly ÷ 12 or 13; `tools.salary_was_stated`); otherwise an error asks the model to ask for it |
 | `list_documents()` | Knowledge base overview | — |
 
 The loop in `chat/agent.py`: invoke the model; if it returns tool calls, run each one and append the result
@@ -465,7 +505,14 @@ now retrieve as well as German ones). Both runs cost $0.33 together, including a
 - Raise outcome accuracy with clearer criteria for "undecidable" in the prompt and a few-shot example per
   outcome; add faithfulness metrics (RAGAs).
 - Offer pseudonymization again, NER-based (Presidio + spaCy), with an encrypted, persistent mapping.
-- A persistent vector store (Chroma) and usage database; authentication (`st.login`) for deployments.
+- A persistent usage database (the vector store can already be Chroma); authentication (`st.login`) for deployments.
 - Encrypted or per-user session storage, and persistent storage for added documents on the host.
 - Calibrate the similarity scale (for example against the gold pages of the evaluation questions).
 - Public holidays per German state in the deadline tool.
+- **Future work: legal sources through MCP.** Real court decisions are the largest gap (the case notes are
+  fictitious). The Open Legal Data Platform has an official MCP server (`de.openlegaldata.io/mcp`: German court
+  decisions and laws with cross-references); community servers cover EU law and CJEU case law (EUR-Lex) and the
+  federal laws. `langchain-mcp-adapters` turns their tools into LangChain tools for the existing loop. Needed:
+  MCP results treated as data (wrapped, capped, injection-checked), errors as text for the model, a separate
+  source type for court decisions in the citations, a setting to switch it on, a fake MCP server in the tests,
+  and a rule in `evaluation/tool_checks.py` plus a rerun of the agent suite to show it helps.

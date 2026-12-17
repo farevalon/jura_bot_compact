@@ -17,6 +17,8 @@ from pathlib import Path
 
 import numpy as np
 
+from jura_bot_compact.core.logs import log_event
+
 log = logging.getLogger(__name__)
 
 
@@ -37,7 +39,7 @@ class EmbeddingCache:
                     self.vectors = data["vectors"].astype(np.float32)
                     self.index = {key: i for i, key in enumerate(data["keys"].tolist())}
             except Exception as exc:  # boundary: a damaged cache file is ignored and rewritten
-                log.warning("embedding cache unreadable, starting empty: %s", type(exc).__name__)
+                log_event(log, "embedding_cache_unreadable", logging.WARNING, error=type(exc).__name__)
 
     def embed(self, texts: list[str], embed: Callable[[list[str]], list[list[float]]]) -> np.ndarray:
         """Vectors for the texts (float32 rows); `embed` is called only for texts not in the cache."""
@@ -52,7 +54,7 @@ class EmbeddingCache:
             self.vectors = np.vstack([self.vectors, new]) if self.vectors.size else new
             self.index.update({k: start + i for i, k in enumerate(missing)})
             self._save()
-        log.info("embedding cache texts=%d embedded=%d", len(texts), len(missing))
+        log_event(log, "embedding_cache", texts=len(texts), embedded=len(missing))
         return self.vectors[[self.index[k] for k in keys]] if keys else np.zeros((0, 0), dtype=np.float32)
 
     def _save(self) -> None:

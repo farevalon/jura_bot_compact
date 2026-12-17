@@ -53,4 +53,5 @@ def test_rag(golden: Golden, settings, run_traced, judge, report):
         assert_test(golden=golden, metrics=metrics)
     finally:
         scores = {m.__name__: None if m.score is None else round(m.score, 3) for m in metrics}
-        report("deepeval_rag").append(sample_row(sample, scores))
+        reasons = {m.__name__: m.reason for m in metrics if getattr(m, "reason", None)}
+        report("deepeval_rag").append(sample_row(sample, scores) | {"reasons": reasons})

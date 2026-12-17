@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import calendar
 import json
+import re
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Any, Literal
@@ -23,6 +24,26 @@ from jura_bot_compact.retrieval.search import search
 
 MAX_SALARY = 1_000_000
 MAX_QUERY_CHARS = 300
+# An amount as people write it: 3500, 3.500, 3,500, 3 500, 3.500,50, 3,500.50, 3.5k, 4,2 Tsd.
+AMOUNT_RE = re.compile(
+    r"(?<![\d.,])(\d{1,3}(?:[.,\u202f ]\d{3})+|\d+)(?:[.,](\d{1,2}))?(?!\d)\s?(k|tsd\.?|tausend)?", re.I
+)
+
+
+def stated_amounts(text: str) -> set[float]:
+    """Every amount in the text, with thousands separators (. , or space) and decimals in either style."""
+    amounts = set()
+    for whole, decimals, thousand in AMOUNT_RE.findall(text):
+        value = float(re.sub(r"[.,\u202f ]", "", whole) + (f".{decimals}" if decimals else ""))
+        amounts.add(value * 1000 if thousand else value)
+    return amounts
+
+
+def salary_was_stated(salary: float, text: str) -> bool:
+    """True if the user gave this monthly salary, or a yearly one it was derived from (12 or 13 salaries)."""
+    return any(
+        abs(salary * factor - amount) <= 0.01 * amount for amount in stated_amounts(text) for factor in (1, 12, 13)
+    )
 
 
 @dataclass
@@ -31,6 +52,7 @@ class ToolContext:
     embeddings: Embeddings
     settings: Settings
     translator: BaseChatModel | None = None  # model for query translation; None turns it off
+    user_text: str = ""  # what the user wrote in this conversation (set by run_agent); amounts are checked against it
     sources: list[dict[str, Any]] = field(default_factory=list)  # numbered passages, across all searches
     steps: list[dict[str, Any]] = field(default_factory=list)  # one entry per tool call, for the UI
 
@@ -187,9 +209,20 @@ def build_tools(ctx: ToolContext) -> list[BaseTool]:
         """Show the frame for compensation of non-material damage under § 15 (2) AGG (employment cases):
         one to three monthly salaries as orientation, and whether the statutory cap of three monthly salaries
         applies. The cap applies only when non_hiring is true AND the applicant would not have been hired even
-        with a non-discriminatory selection (hired_without_discrimination false). The court sets the amount."""
+        with a non-discriminatory selection (hired_without_discrimination false). The court sets the amount.
+        Call it only with a salary the user stated; if none was given, ask the user for it instead of assuming one."""
         if not 0 < monthly_gross_salary <= MAX_SALARY:
             return f"Error: monthly_gross_salary must be between 0 and {MAX_SALARY:,}."
+        if ctx.user_text and not salary_was_stated(monthly_gross_salary, ctx.user_text):
+            ctx.steps.append(
+                {"tool": "calculate_compensation_frame", "args": {"monthly_gross_salary": monthly_gross_salary},
+                 "error": "salary not stated by the user"}
+            )  # fmt: skip
+            return (
+                f"Error: the user did not state a monthly salary of {monthly_gross_salary:,.2f}. Do not assume one: "
+                "explain the frame of one to three monthly salaries in general and ask the user for the gross "
+                "monthly salary."
+            )
         result = compute_compensation_frame(monthly_gross_salary, non_hiring, hired_without_discrimination)
         args = {
             "monthly_gross_salary": monthly_gross_salary,

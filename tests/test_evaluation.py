@@ -270,3 +270,31 @@ def test_tool_checks_score_selection_and_parameters():
         "unexpected"
     ] == ["hack"]
     assert tc.check_tool_calls("No date here.", [])["parameter_accuracy"] == 1.0
+
+
+def test_structured_reply_validates_and_retries_once():
+    from pydantic import BaseModel
+
+    from jura_bot_compact.evaluation.judge import structured_reply
+
+    class Verdict(BaseModel):
+        score: int
+        reason: str
+
+    replies = iter(['Sure! {"score": 1', 'Here: {"score": 7, "reason": "ok"} done'])
+    prompts: list[str] = []
+
+    def ask(prompt: str) -> str:
+        prompts.append(prompt)
+        return next(replies)
+
+    assert structured_reply(ask, "Judge this.", Verdict) == Verdict(score=7, reason="ok")
+    assert len(prompts) == 2 and "not valid JSON" in prompts[1]
+    assert structured_reply(lambda _p: "no json", "Judge this.", Verdict) is None
+
+
+def test_question_salaries_does_not_take_a_claimed_sum_for_the_salary():
+    from jura_bot_compact.evaluation.tool_checks import question_salaries
+
+    text = "On 24 August 2025 I claimed 40,000 euros in writing; I earn 4,000 euros gross a month."
+    assert 4000 in question_salaries(text) and 40000 not in question_salaries(text)

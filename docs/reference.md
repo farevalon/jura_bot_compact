@@ -10,6 +10,10 @@ Generated from the docstrings.
 
 ::: jura_bot_compact.core.usage
 
+::: jura_bot_compact.core.diagnostics
+
+::: jura_bot_compact.core.logs
+
 ::: jura_bot_compact.data.federal_laws
 
 ::: jura_bot_compact.data.nrw_laws
@@ -17,6 +21,8 @@ Generated from the docstrings.
 ::: jura_bot_compact.retrieval.knowledge_base
 
 ::: jura_bot_compact.retrieval.embedding_cache
+
+::: jura_bot_compact.retrieval.vector_store
 
 ::: jura_bot_compact.retrieval.search
 
@@ -40,9 +46,13 @@ Generated from the docstrings.
 
 ::: jura_bot_compact.evaluation.tool_checks
 
+::: jura_bot_compact.evaluation.thresholds
+
 ::: jura_bot_compact.chat.tools
 
 ::: jura_bot_compact.chat.agent
+
+::: jura_bot_compact.chat.followups
 
 ::: jura_bot_compact.chat.safety
 
@@ -53,3 +63,13 @@ Generated from the docstrings.
 ::: jura_bot_compact.ui.themes
 
 ::: jura_bot_compact.ui.export
+
+::: jura_bot_compact.ui.report
+
+::: jura_bot_compact.ui.i18n
+
+::: jura_bot_compact.ui.examples
+
+::: jura_bot_compact.ui.clipboard
+
+::: jura_bot_compact.ui.devtools

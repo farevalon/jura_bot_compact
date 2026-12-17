@@ -55,7 +55,7 @@ Status of each course requirement, evaluation criterion and optional task, with 
 | Medium | Export in PDF, CSV, JSON | done | `ui/export.py` (+ Markdown) |
 | Medium | Tools from a remote MCP server | not | — |
 | Medium | Rate limiting and API key management | done | `safety.RateLimiter`; key only from the environment, never shown or exported |
-| Medium | Logging and monitoring | partly | `logs/app.log` (no content), usage panel |
+| Medium | Logging and monitoring | done | structured `logs/app.jsonl` with session and answer ids (no content), Developer panel (app log, tool log, answer trace), usage panel |
 | Hard | Hybrid search | done | dense + BM25 + RRF in `retrieval/search.py` |
 | Hard | A/B testing of RAG strategies | done | strategy switch incl. *No RAG* (`config.STRATEGIES`, `run_agent(rag=False)`); in *Settings → Evaluation*: side-by-side retrieval evaluation (dense / keyword / hybrid) and answer quality of keyword vs vector vs hybrid vs no RAG graded by the judge (`judge.compare_answers`, `judge.summarize_by`), with English or German questions; system prompt A/B/C (*Full rules*, *Structured*, *Minimal*) with behaviour checks (`evaluation/behaviour.py`) |
 | Hard | Automated knowledge base updates | partly | rebuilt automatically when a file in `knowledge/` or `knowledge/laws/` changes (`fingerprint`), embedding only new chunks (cache); federal laws fetched on request from gesetze-im-internet.de; shipped laws refreshed by running `scripts/fetch_laws.py` (not automatically; NRW URLs updated by hand) |
@@ -81,5 +81,6 @@ sessions), and deployment on **Render** (`render.yaml`).
 | Behaviour checks are few (nine) and graded by an LLM; star ratings come from a single user; the prompt checklist is a keyword check, not a quality judgement | More checks per rule, several raters, compare judges |
 | Sessions are stored unencrypted on the local disk (lost on Render's free plan) | Encrypted, per-user storage with authentication |
 | The parser for added case notes is heuristic (first line = title, last date = date) | Let the user check the parsed fields, or extract them with the LLM |
+| Only fictitious case notes, no real court decisions | Future work: court decisions and EU law through MCP servers (Open Legal Data, EUR-Lex) as an optional tool; see [Architecture → Improvements](architecture.md#known-limitations) |
 
 More in [Architecture → Known limitations](architecture.md#known-limitations).

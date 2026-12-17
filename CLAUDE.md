@@ -9,8 +9,10 @@ project and the compact version of
 [jura_bot](https://github.com/farevalon/jura_bot). LangChain + OpenRouter (OpenAI-compatible `ChatOpenAI`),
 advanced RAG, four tools; rule-based pseudonymization exists but is not offered in this version. Deployed on Render via `render.yaml`.
 Keep it simple: no multi-user features, one session view (case → similar cases and laws → assessment →
-follow-ups, star ratings), one Settings view (sidebar *Settings* button, `ss.view == "settings"`), and a
-sidebar with the saved sessions.
+follow-ups with three suggestions, star ratings, copy buttons, report as PDF/Markdown/Word), a Library view
+(`ss.view == "library"`: laws, cases, reports, sessions), one Settings view (sidebar *Settings* button,
+`ss.view == "settings"`, English only), a sidebar (new session, library, search, collapsible sessions, colour
+theme, About, Settings) and a top bar (EN/DE, light/dark, GitHub).
 
 ## Commands
 
@@ -54,12 +56,30 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
   `retrieval/embedding_cache.py`: `EmbeddingCache` in `data/embeddings/<model>.npz` (gitignored), keyed by
   SHA-256 of the chunk text; passed as `cache=` to `build_knowledge_base`/`add_files`, so switching a law on
   embeds that law only. 1,229 chunks by default, ~11,800 with all laws.
+  `retrieval/vector_store.py`: `ChromaStore` (the default; Settings → Knowledge base → *Vector store*,
+  `Settings.vector_store` = `chroma` | `numpy`; `warm_cache.py` fills it; the evaluations use NumPy): vectors in `data/chroma/` (gitignored), `KnowledgeBase.store`;
+  with a store `kb.vectors` is empty, so use `kb.dense_ranking`/`kb.similarities`, never `kb.vectors`, outside
+  `knowledge_base.py`. Tests point `config.CHROMA_DIR` at `tmp_path`.
 - `retrieval/search.py`: query translation → filters → dense and/or BM25 per variant → RRF; returns a
   `SearchTrace` that the UI visualises.
 - `chat/tools.py`: tools built per question around a `ToolContext`; they return text for the model and append
   structured data to `ctx.steps` (rendered by `ui/views.py`). `ui/themes.py`: the sidebar colour themes, a
   stylesheet that only targets keyed elements (`jb_banner`, `jb_primary_*`, `jbcard_*`); keep those keys. Citations are numbered across searches in
   `ctx.sources` (`ToolContext.cite`).
+- UI texts: `ui/i18n.py` (`TEXTS["en"|"de"]`, same keys and placeholders, tested); `main.py` builds the top bar
+  first and uses `T = partial(t, language=lang)` everywhere below. Answers get the language through
+  `run_agent(language=...)` (`prompts/answer_language.md`); the evaluations pass none. `ui/examples.py`: 15
+  bilingual examples, 3 picked per session (`ss.example_picks`); a picked one is set as the chat input's draft
+  (`ss.case_input = text`). `chat/followups.py` + `prompts/followups.md`: 3 suggestions per answer
+  (`msg["followups"]`, a side task that may fail). `ui/report.py`: one Markdown report rendered to PDF and Word
+  (`python-docx`). `ui/clipboard.py`: copy button as an inline CCv2 component. Dark mode: `themes.appearance_css`
+  (a CSS invert filter; Streamlit's theme can't be switched from the script).
+- Logging: `core/logs.py` writes JSON lines to `logs/app.jsonl` (`log_event(log, "event", **fields)`; the
+  session and answer ids come from context variables set in `main.py`). Fields are ids, counts, timings only.
+- Developer mode: `core/diagnostics.py` (parameters, per-session tool log, structured log reader, runs in
+  `config.EVAL_RESULTS_DIR`) rendered by `ui/devtools.py` (tabs Parameters, Tool log, App log, Evaluations) in
+  Settings → *Developer*; its toggle `dev_mode` adds the `developer_button` (top bar) that opens the same panel
+  as a right-side drawer. English only, like Settings.
 - `chat/agent.py`: manual tool-calling loop (`bind_tools`, `ToolMessage`), capped at `MAX_TOOL_STEPS`;
   `run_agent(context=...)` adds pre-matched chunks as numbered passages to the question; `rag=False` (No RAG)
   keeps only the two calculators and uses `prompts/system_no_rag.md`. `laws_in(ctx)` fills the prompts'
@@ -86,6 +106,10 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
   `EVAL_WORKERS` at a time, so answer functions must not call Streamlit), `behaviour.py` (system prompt checks
   from `evaluation/prompt_checks.json`: judge verdict AND code word checks) and `human.py` (star ratings from
   sessions, agreement with the judge), on jura_bot's 20 questions in `evaluation/questions_{en,de}.json`.
+  This project's sets (drafts, `"status": "draft"`, need a legal review): `questions_de_native.json`,
+  `scope_cases.json`, more attacks in `adversarial_cases.json`, `conversations.json`; tags for breakdowns in
+  `question_tags.json` (jura_bot's questions and synthetic goldens) or inline; loaders, `question_tags()` and
+  `dataset_version()` in `evaluation/__init__.py`.
   Every evaluation runs on `kb.subset(corpus_names())`, never on the laws or uploads.
   `harness.py`: the pipeline without Streamlit (`answer_question` -> `Sample` with the retrieved passages and
   the tool calls with their arguments; `callbacks=` reaches every model and tool call, for tracing);
@@ -93,22 +117,22 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
   `tests/evals/` (run with `deepeval test run ... --evals`): `test_agent.py` (tool checks + RAGAS
   `DiscreteMetric` judge), `test_regression.py` and `test_rag.py` (traced with DeepEval's LangChain
   `CallbackHandler`; goldens in `tests/evals/.dataset.json` and `synthetic_dataset.json`), `test_rag_ragas.py`,
-  `test_adversarial.py` (cases in `evaluation/adversarial_cases.json`); metrics and thresholds in
-  `tests/evals/metrics.py`. Collected only with `--evals` (`tests/conftest.py`), need `uv sync --group eval`,
+  `test_adversarial.py` (adversarial and scope cases), `test_multi_turn.py` (scripted conversations); metrics in
+  `tests/evals/metrics.py`, thresholds in `evaluation/thresholds.py`. Collected only with `--evals` (`tests/conftest.py`), need `uv sync --group eval`,
   run every call through `core.llm` (adapters in `tests/evals/conftest.py`), keep telemetry off, upload nothing
   to Confident AI; `-p no:deepeval` in `pyproject.toml` must stay; on Windows set `PYTHONUTF8=1`.
   All judges use `harness.judge_settings`: Claude Haiku 5.5, or DeepSeek V4.1 Flash when the chat model is the
   judge (the default chat model is Claude Haiku 5.5 since OpenAI blocked the account); reasoning off where
   `config.REASONING_SWITCH_MODELS` allows it (reasoning tokens count against `max_tokens`).
 - Settings view in `main.py`: sections *Model and prompt* (name kept; it holds model, retrieval and the
-  system prompt), *Knowledge base* (laws form `laws_form` first), *Usage and ratings*, *Evaluation*; its widgets
+  system prompt), *Knowledge base* (laws form `laws_form` first), *Usage and ratings*, *Evaluation*, *Developer*; its widgets
   use `persist_state="session"` so they keep values while hidden. `render_prompt` is the prompt viewer
   (rendered/source, and a checklist from `core.prompts.prompt_profile`/`PRACTICES`, a keyword check).
 
 Prompts are in `prompts/*.md` (`---HUMAN---` splits system/human): `system` (full rules, the default),
 `system_structured` (Markdown sections, tone, workflow with self-check, output format, guardrails),
 `system_minimal` (baseline without the safety rules), `system_no_rag`, `query_translation`, `judge`,
-`behaviour_judge`. `system` and `system_structured` take `{laws}`, `{today}`, `{canary}`;
+`behaviour_judge`, `followups`, `answer_language`. `system` and `system_structured` take `{laws}`, `{today}`, `{canary}`;
 `tests/test_core.py` checks the placeholders of all of them.
 
 Data: the top level of `knowledge/` is jura_bot's `agg_cases_v1` corpus, kept identical (101 documents, 343
@@ -124,9 +148,13 @@ of jura_bot's data.
   `evaluation/` EUPL-1.2 (from jura_bot), `knowledge/agg.txt` and `knowledge/laws/**`
   `LicenseRef-amtliches-Werk`, `evaluation/prompt_checks.json` MIT.
 - Tests use `FakeEmbeddings` and `FakeToolModel` from `tests/conftest.py`; never call the network in tests.
-- Logs contain ids, counts and timings, never question, answer or document text.
+- Logs contain ids, counts and timings, never question, answer or document text. Evaluation reports
+  (`evaluation/results/`, gitignored) may hold the judges' reasons, which quote answers to the evaluation
+  questions (`EVAL_SAVE_REASONS=0` drops them); pass thresholds live in `evaluation/thresholds.py`.
 - `docs/security.md` lists the known security gaps of a public deployment (no login, no spending cap, ...);
   update it when one is fixed or a new one appears.
+- Open tasks live in `docs/pending.md`, each linked to a GitHub issue (move done items to the CHANGELOG, close
+  the issue).
 - Keep `docs/` (user guide, architecture, requirements map) and the README in step with behaviour changes;
   `CHANGELOG.md` needs an LLM-usage line per PR.
 - `.claude/skills/developing-with-streamlit` and `.agents/skills/...` are symlinks into the installed Streamlit;

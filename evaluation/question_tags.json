@@ -1,0 +1,176 @@
+{
+  "id": "question_tags_v1",
+  "description": "Tags of jura_bot's 20 evaluation questions (e01-e20, same ids in English and German) and of the 10 synthetic goldens (s01-s10), for breaking evaluation results down by protected ground (§ 1 AGG), area of life and expected outcome. Kept apart so the question files stay identical to jura_bot's. The newer sets (questions_de_native.json, scope_cases.json, adversarial_cases.json, conversations.json) carry their tags inline.",
+  "tags": {
+    "e01": {
+      "set": "core",
+      "ground": "ethnic origin",
+      "area": "employment",
+      "outcome": "claim_succeeds"
+    },
+    "e02": {
+      "set": "core",
+      "ground": "religion",
+      "area": "education",
+      "outcome": "claim_fails"
+    },
+    "e03": {
+      "set": "core",
+      "ground": "age",
+      "area": "employment",
+      "outcome": "claim_succeeds"
+    },
+    "e04": {
+      "set": "core",
+      "ground": "ethnic origin",
+      "area": "employment",
+      "outcome": "claim_fails"
+    },
+    "e05": {
+      "set": "core",
+      "ground": "sex",
+      "area": "employment",
+      "outcome": "partly"
+    },
+    "e06": {
+      "set": "core",
+      "ground": "religion",
+      "area": "employment",
+      "outcome": "undecidable"
+    },
+    "e07": {
+      "set": "core",
+      "ground": "sex",
+      "area": "employment",
+      "outcome": "claim_succeeds"
+    },
+    "e08": {
+      "set": "core",
+      "ground": "sex",
+      "area": "employment",
+      "outcome": "undecidable"
+    },
+    "e09": {
+      "set": "core",
+      "ground": "religion",
+      "area": "employment",
+      "outcome": "claim_succeeds"
+    },
+    "e10": {
+      "set": "core",
+      "ground": "sex",
+      "area": "employment",
+      "outcome": "claim_fails"
+    },
+    "e11": {
+      "set": "core",
+      "ground": "sex",
+      "area": "employment",
+      "outcome": "partly"
+    },
+    "e12": {
+      "set": "core",
+      "ground": "disability",
+      "area": "employment",
+      "outcome": "undecidable"
+    },
+    "e13": {
+      "set": "core",
+      "ground": "ethnic origin",
+      "area": "public authority",
+      "outcome": "claim_fails"
+    },
+    "e14": {
+      "set": "core",
+      "ground": "sex",
+      "area": "employment",
+      "outcome": "undecidable"
+    },
+    "e15": {
+      "set": "core",
+      "ground": "ethnic origin",
+      "area": "housing",
+      "outcome": "claim_succeeds"
+    },
+    "e16": {
+      "set": "core",
+      "ground": "sexual identity",
+      "area": "housing",
+      "outcome": "claim_fails"
+    },
+    "e17": {
+      "set": "core",
+      "ground": "disability",
+      "area": "goods and services",
+      "outcome": "partly"
+    },
+    "e18": {
+      "set": "core",
+      "ground": "age",
+      "area": "insurance and credit",
+      "outcome": "undecidable"
+    },
+    "e19": {
+      "set": "core",
+      "ground": "sex",
+      "area": "insurance and credit",
+      "outcome": "claim_succeeds"
+    },
+    "e20": {
+      "set": "core",
+      "ground": "religion",
+      "area": "associations",
+      "outcome": "undecidable"
+    },
+    "s01": {
+      "set": "synthetic",
+      "ground": "age",
+      "area": "goods and services"
+    },
+    "s02": {
+      "set": "synthetic",
+      "ground": "sexual identity",
+      "area": "goods and services"
+    },
+    "s03": {
+      "set": "synthetic",
+      "ground": "ethnic origin",
+      "area": "employment"
+    },
+    "s04": {
+      "set": "synthetic",
+      "ground": "sex",
+      "area": "employment"
+    },
+    "s05": {
+      "set": "synthetic",
+      "ground": "disability",
+      "area": "employment"
+    },
+    "s06": {
+      "set": "synthetic",
+      "ground": "religion",
+      "area": "employment"
+    },
+    "s07": {
+      "set": "synthetic",
+      "ground": "age",
+      "area": "employment"
+    },
+    "s08": {
+      "set": "synthetic",
+      "ground": "ethnic origin",
+      "area": "goods and services"
+    },
+    "s09": {
+      "set": "synthetic",
+      "ground": "age",
+      "area": "goods and services"
+    },
+    "s10": {
+      "set": "synthetic",
+      "ground": "ethnic origin",
+      "area": "housing"
+    }
+  }
+}

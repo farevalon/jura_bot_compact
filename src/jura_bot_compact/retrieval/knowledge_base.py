@@ -26,12 +26,14 @@ from rank_bm25 import BM25Okapi
 from jura_bot_compact.core.config import CHUNK_OVERLAP, CHUNK_SIZE, KNOWLEDGE_DIR, LAWS_DIR, UPLOAD_DIR
 from jura_bot_compact.privacy.pseudonymizer import Pseudonymizer
 from jura_bot_compact.retrieval.embedding_cache import EmbeddingCache
+from jura_bot_compact.retrieval.vector_store import ChromaStore, chunk_id
 
 PAGE_SEPARATOR = "<!-- page -->"
 TOKEN_RE = re.compile(r"\w+", re.UNICODE)
 # "§ 15 Entschädigung und Schadensersatz", or "§ 99" alone (older laws such as the VwGO have no section titles)
 SECTION_RE = re.compile(r"^((?:§|Art\.?) \d+[a-z]?(?: [^\n]{1,200})?)$", re.MULTILINE)
 ABBREVIATION_RE = re.compile(r"\(([^()\n]{1,30})\)\s*$")  # "Allgemeines Gleichbehandlungsgesetz (AGG)"
+STORE_POOL = 300  # nearest chunks a Chroma query returns (per document type when matching a whole case)
 GERMAN_HINTS = {"der", "die", "das", "und", "nicht", "ist", "des", "wird", "mit", "für", "auf", "dem", "eine"}
 
 SPLITTER = RecursiveCharacterTextSplitter(
@@ -94,40 +96,65 @@ def knowledge_files(folder: Path = KNOWLEDGE_DIR) -> list[tuple[Path, str, str |
 
 @dataclass
 class KnowledgeBase:
-    """Chunks, their embedding vectors (rows of `vectors`) and a BM25 index over the same chunks."""
+    """Chunks, their embedding vectors and a BM25 index over the same chunks.
+
+    The vectors are either rows of `vectors` (in memory, the default) or, with a `store`, in a Chroma collection
+    on disk (see `retrieval/vector_store.py`); `dense_ranking` and `similarities` work with both.
+    """
 
     chunks: list[Document] = field(default_factory=list)
     vectors: np.ndarray = field(default_factory=lambda: np.zeros((0, 0)))
     bm25: BM25Okapi | None = None
+    store: ChromaStore | None = None
+    ids: dict[str, list[int]] = field(default_factory=dict)  # with a store: chunk id -> chunk indexes
 
-    def add(self, chunks: list[Document], vectors: list[list[float]] | np.ndarray) -> None:
-        """Add chunks with precomputed vectors; replaces earlier chunks from the same source.
+    @property
+    def vector_store(self) -> str:
+        return "chroma" if self.store is not None else "numpy"
+
+    def _reindex(self) -> None:
+        self.bm25 = BM25Okapi([tokenize(c.page_content) for c in self.chunks]) if self.chunks else None
+        self.ids = {}
+        if self.store is not None:
+            for i, chunk in enumerate(self.chunks):
+                self.ids.setdefault(chunk_id(chunk), []).append(i)
+
+    def add(self, chunks: list[Document], vectors: list[list[float]] | np.ndarray | None = None) -> None:
+        """Add chunks (with their vectors, unless they are in the store); replaces earlier chunks of the same source.
 
         A float32 array is normalised in place (no copy of the largest object in memory), so pass a fresh one.
         """
         names = {c.metadata["source"] for c in chunks}
         keep = [i for i, c in enumerate(self.chunks) if c.metadata["source"] not in names]
-        new = np.asarray(vectors, dtype=np.float32)  # float32: half the memory of float64
-        new /= np.clip(np.linalg.norm(new, axis=1, keepdims=True), 1e-12, None)  # cosine = dot product
-        old = self.vectors[keep] if len(keep) else np.zeros((0, new.shape[1]), dtype=np.float32)
+        if self.store is None:
+            if vectors is None:
+                raise ValueError("an in-memory knowledge base needs the vectors of the chunks")
+            new = np.asarray(vectors, dtype=np.float32)  # float32: half the memory of float64
+            new /= np.clip(np.linalg.norm(new, axis=1, keepdims=True), 1e-12, None)  # cosine = dot product
+            old = self.vectors[keep] if len(keep) else np.zeros((0, new.shape[1]), dtype=np.float32)
+            self.vectors = np.vstack([old, new]) if len(old) else new
         self.chunks = [self.chunks[i] for i in keep] + chunks
-        self.vectors = np.vstack([old, new]) if len(old) else new
-        self.bm25 = BM25Okapi([tokenize(c.page_content) for c in self.chunks]) if self.chunks else None
+        self._reindex()
 
     def remove(self, names: set[str]) -> None:
-        """Drop every chunk of the named documents."""
+        """Drop every chunk of the named documents (from the store too: used when an upload is deleted)."""
         keep = [i for i, c in enumerate(self.chunks) if c.metadata["source"] not in names]
         self.chunks = [self.chunks[i] for i in keep]
-        self.vectors = (
-            self.vectors[keep] if keep else np.zeros((0, self.vectors.shape[1] if self.vectors.ndim == 2 else 0))
-        )
-        self.bm25 = BM25Okapi([tokenize(c.page_content) for c in self.chunks]) if self.chunks else None
+        if self.store is None:
+            self.vectors = (
+                self.vectors[keep] if keep else np.zeros((0, self.vectors.shape[1] if self.vectors.ndim == 2 else 0))
+            )
+        else:
+            self.store.delete_sources(names)
+        self._reindex()
 
     def subset(self, names: set[str]) -> KnowledgeBase:
-        """A knowledge base with only the named documents (a copy of their vectors, its own BM25 index)."""
+        """A knowledge base with only the named documents (a copy of their vectors or the same store, its own BM25
+        index); queries on it see only these documents."""
         keep = [i for i, c in enumerate(self.chunks) if c.metadata["source"] in names]
-        part = KnowledgeBase([self.chunks[i] for i in keep], self.vectors[keep] if keep else self.vectors[:0])
-        part.bm25 = BM25Okapi([tokenize(c.page_content) for c in part.chunks]) if part.chunks else None
+        vectors = self.vectors[keep] if keep and self.store is None else self.vectors[:0]
+        part = KnowledgeBase([self.chunks[i] for i in keep], vectors, store=self.store)
+        part._reindex()
         return part
 
     def law_names(self) -> dict[str, str]:
@@ -162,14 +189,45 @@ class KnowledgeBase:
             if doc_type in ("any", c.metadata["doc_type"]) and language in ("any", c.metadata["language"])
         ]
 
-    def dense_ranking(self, query_vector: list[float], allowed: list[int]) -> list[int]:
-        """Allowed chunk indexes ordered by cosine similarity to the query."""
+    def dense_ranking(self, query_vector: list[float], allowed: list[int], limit: int | None = None) -> list[int]:
+        """Allowed chunk indexes ordered by cosine similarity to the query (the best `limit`, or all in memory)."""
         if not allowed:
             return []
         q = np.asarray(query_vector, dtype=float)
         q = q / max(float(np.linalg.norm(q)), 1e-12)
-        scores = self.vectors[allowed] @ q
-        return [allowed[i] for i in np.argsort(-scores)]
+        if self.store is None:
+            scores = self.vectors[allowed] @ q
+            return [allowed[i] for i in np.argsort(-scores)][:limit]
+        wanted = set(allowed)
+        sources = {self.chunks[i].metadata["source"] for i in allowed}
+        n = min(len(allowed), limit or STORE_POOL)
+        ranked = []
+        for cid, _ in self.store.query(q[None, :], n, sources)[0]:
+            ranked += [i for i in self.ids.get(cid, []) if i in wanted]
+        return ranked[:limit]
+
+    def similarities(self, query_vectors: np.ndarray) -> np.ndarray:
+        """Per chunk, the highest cosine similarity to any of the (normalised) query vectors.
+
+        In memory every chunk gets its score. With a store, Chroma returns the STORE_POOL nearest chunks per query
+        and document type (so laws cannot crowd out the case notes); all other chunks score 0, which only matters
+        for chunks that would never be shown among the best matches.
+        """
+        scores = np.zeros(len(self.chunks))
+        if not self.chunks:
+            return scores
+        if self.store is None:
+            return (self.vectors @ np.asarray(query_vectors).T).max(axis=1)
+        by_type: dict[str, set[str]] = {}
+        for chunk in self.chunks:
+            by_type.setdefault(chunk.metadata["doc_type"], set()).add(chunk.metadata["source"])
+        for sources in by_type.values():
+            n = min(STORE_POOL, sum(1 for c in self.chunks if c.metadata["source"] in sources))
+            for hits in self.store.query(np.asarray(query_vectors), n, sources):
+                for cid, similarity in hits:
+                    for i in self.ids.get(cid, []):
+                        scores[i] = max(scores[i], similarity)
+        return scores
 
     def keyword_ranking(self, query: str, allowed: list[int]) -> list[int]:
         """Allowed chunk indexes with a positive BM25 score, best first."""
@@ -280,12 +338,21 @@ def add_files(
 ) -> int:
     """Embed only these files and add them to the knowledge base (replacing earlier versions); returns chunks.
 
-    With a cache, only chunk texts it has not seen are embedded.
+    With a cache, only chunk texts it has not seen are embedded. With a Chroma store (`kb.store`), the vectors
+    go to the store, which embeds only chunks it does not have (taking them from the cache when it has them).
     """
     chunks = load_chunks(paths, pseudonymizer)
-    if chunks:  # embed in batches (few API requests) and build the BM25 index once
-        texts = [c.page_content for c in chunks]
-        kb.add(chunks, cache.embed(texts, embed) if cache else embed_in_batches(texts, embed))
+    if not chunks:
+        return 0
+
+    def vectors_for(texts: list[str]) -> np.ndarray:  # in batches: few API requests
+        return cache.embed(texts, embed) if cache else embed_in_batches(texts, embed)
+
+    if kb.store is not None:
+        kb.store.ensure(chunks, vectors_for)
+        kb.add(chunks)
+    else:
+        kb.add(chunks, vectors_for([c.page_content for c in chunks]))
     return len(chunks)
 
 
@@ -306,8 +373,10 @@ def build_knowledge_base(
     pseudonymizer: Pseudonymizer | None = None,
     cache: EmbeddingCache | None = None,
     skip: frozenset[str] = frozenset(),
+    store: ChromaStore | None = None,
 ) -> KnowledgeBase:
-    """Load, (optionally) pseudonymize, chunk and embed every document in the folders except those in `skip`."""
+    """Load, (optionally) pseudonymize, chunk and embed every document in the folders except those in `skip`;
+    with a `store`, the vectors go to Chroma instead of memory."""
     paths = [
         entry
         for folder in folders or default_folders()
@@ -315,6 +384,6 @@ def build_knowledge_base(
         for entry in knowledge_files(folder)
         if entry[0].name not in skip
     ]
-    kb = KnowledgeBase()
+    kb = KnowledgeBase(store=store)
     add_files(kb, paths, embed, pseudonymizer, cache)
     return kb

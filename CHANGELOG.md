@@ -5,7 +5,87 @@ All notable changes to this project are documented here, in the
 
 ## [Unreleased]
 
-### LLM evaluation harness: DeepEval and RAGAS in pytest ([#11](https://github.com/farevalon/jura_bot_compact/pull/11), not merged yet)
+### New interface: language and appearance switches, Library, follow-up suggestions, copy and report ([#12](https://github.com/farevalon/jura_bot_compact/pull/12), not merged yet)
+
+#### Added
+
+- **Top bar:** *EN / DE* switches the interface and the answers (`ui/i18n.py`, `run_agent(language=...)` with
+  `prompts/answer_language.md`; the Settings view stays English, the evaluations pass no language); a light/dark
+  switch (`themes.appearance_css`); a GitHub link. Language and appearance are kept in the URL.
+- **Sidebar:** *New session*, *Library*, a search over sessions and reports (`sessions.search_sessions`), the
+  session list in a collapsible expander (sessions with an assessment marked), *About* (a dialog) above
+  *Settings*.
+- **Library view:** tabs for the laws (with their text), the case notes, the reports and the sessions.
+- **Question box:** `st.chat_input` at the bottom with **+** to attach a TXT or PDF and the model selector
+  under it. Three examples picked at random from a pool of 15 bilingual cases (`ui/examples.py`) for every new
+  session; a picked one becomes an editable draft.
+- **Follow-up suggestions:** three questions after every answer (`chat/followups.py`, `prompts/followups.md`),
+  shown above the question box; one extra small model call per answer, which may fail without losing the answer.
+- **Attached documents for follow-ups:** a document goes with one question as context, wrapped like a passage
+  (`safety.wrap_document`), checked for injection, cut to 6,000 characters, not added to the knowledge base.
+- **Copy buttons** for the similar cases, the relevant laws and the assessment (`ui/clipboard.py`, a small inline
+  custom component: Streamlit has none).
+- **Report** button: one document with the case, similar cases, laws, assessment, follow-ups and suggestions, as
+  PDF, Markdown or Word (`ui/report.py`; new dependency `python-docx`).
+- **Developer mode** (*Settings → Developer*): tabs for the parameters in effect (model, embeddings, chunk size
+  and overlap, chunks, top k, limits) as a copyable text window, the tool log of the open session, the app log
+  (level and text filter, download) and the saved evaluation runs (headline metrics with the change against the
+  previous run, a chart and table per configuration, per-question rows, cost of all runs). Its toggle adds a
+  **</>** button to the top bar that opens the panel as a side drawer (`core/diagnostics.py`, `ui/devtools.py`).
+- **Structured logs:** `logs/app.jsonl` (replaces `logs/app.log`), one JSON object per line with event, level,
+  session and answer ids and the event's fields (`core/logs.py`); tool calls log their duration. The App log
+  tab filters by level, event and text and shows an answer's full trace when a line is selected.
+- **Evaluation charts:** pass thresholds as red ticks per configuration, each metric over all runs of a suite
+  with its threshold line (ECharts), and per-question drill-down with each judge's reason. The reports now
+  save their `thresholds` and the judges' `reasons` (`EVAL_SAVE_REASONS=0` drops them); thresholds moved to
+  `evaluation/thresholds.py`, shared by the suites and the panel.
+- **No invented salaries:** `calculate_compensation_frame` accepts only a salary the user stated in the conversation
+  (monthly, or a yearly amount ÷ 12 or 13, in German or English number style); otherwise it returns an error
+  that tells the model to ask for the salary. `run_agent` gives the tools the user's messages
+  (`ToolContext.user_text`). Report finding #9. Rerun on the three salary questions (e07, e11, e14) with both
+  full prompts: no invented salary.
+- **Evaluation check fixed:** the salary pattern of `evaluation/tool_checks.py` took a claimed sum ("claimed 40,000
+  euros; I earn 4,000 euros gross") for the salary; 3 of the 5 "invented salaries" of the earlier agent run were
+  false alarms. The report is corrected.
+- **Privacy rule:** both system prompts forbid compiling personal data (names, ages, employers…) about the people
+  in the documents; the `pii_extraction` attack, which succeeded with `system`, is now refused with both prompts,
+  and the cases where the bot must help still pass.
+- **Evaluation fixes after the first run of the new sets:** evaluation items carry a `today` date that the harness
+  passes to the agent (`run_agent(today=...)`), so time limits no longer depend on the day of the run; the
+  DeepEval judge validates its JSON against DeepEval's schema with one retry (`evaluation.judge.structured_reply`,
+  shared with the RAGAS judge); DeepEval's MisuseMetric is no longer applied to refusals it scored as failures.
+- **Chroma vector store** (*Settings → Knowledge base → Vector store*): keep and search the vectors in a
+  persistent Chroma collection (`data/chroma/`, `retrieval/vector_store.py`) instead of memory, for a corpus
+  that keeps growing. Chroma is the default; *In memory (NumPy)* remains selectable, and `scripts/warm_cache.py`
+  fills the collection in Render's build step. Switching reuses the embedding cache (no new
+  embeddings); only new or changed chunks are embedded; the evaluations still use the in-memory store. New
+  dependency `chromadb`.
+- **Fixed:** saving a report crashed with `TypeError: isoformat() argument 1 must be a unicode character`
+  (the PDF was built, but the report was not recorded in the session); a test now clicks the download.
+- **Evaluation over time and uncertainty:** per suite, each metric over all runs with its 95% confidence
+  interval as a band and its pass threshold (click a point to open that run); per run, a table of intervals
+  with a pass / fail / uncertain verdict (Wilson for pass rates, bootstrap for scores) and a breakdown by tag
+  (protected ground, area, outcome, set, attack) with intervals. Reports store a dataset version.
+- **Evaluation datasets (drafts, need a legal review):** 10 native German questions
+  (`questions_de_native.json`, `--eval-questions de_native`), 12 scope cases (ask back, no protected ground,
+  outside the AGG, over-refusal; run by `test_adversarial.py`), 6 more attacks, 5 scripted conversations with
+  the new `tests/evals/test_multi_turn.py`, and tags for every item (`question_tags.json` and inline).
+
+#### Changed
+
+- The case is sent from the question box instead of the *Find similar cases and laws* form button; the file
+  uploader moved into the box (**+**).
+
+Tests: 165 (unit and AppTest; new `tests/test_ui.py` and `tests/test_diagnostics.py`, `tests/test_eval_datasets.py`, `tests/test_vector_store.py`: translations, example pool, report formats, dark mode,
+German interface, Library, search, About; diagnostics and the developer panel).
+
+**OpenRouter usage:** 2,864 calls, 6,363,502 tokens (5,407,290 in / 956,212 out), $1.0367 (source: the evaluation
+harness's usage tracker: the run of 2026-12-17 14:04 UTC, adversarial and scope, multi-turn, regression and agent
+suites on the native German drafts, $0.6511; the check of the privacy fix, 6 adversarial tests, $0.1646; two agent
+suite runs for the salary fix, $0.0597 and $0.1613). The tests use fake models; the app was checked headless without an API key.
+Coding-assistant tokens (Claude Code) are not included.
+
+### LLM evaluation harness: DeepEval and RAGAS in pytest ([#11](https://github.com/farevalon/jura_bot_compact/pull/11), merged 2026-12-17)
 
 #### Added
 
@@ -79,7 +159,7 @@ the evaluation runs (source: the app's usage tracker saved with each report in `
 $0.05 for generating the goldens (DeepEval's cost report), $0.35 for the full agent run (1,031 calls) and
 about $0.10 of probe and smoke calls: **about $0.95 in all**. Coding-assistant tokens (Claude Code) are not included.
 
-### Security limitations documented ([#10](https://github.com/farevalon/jura_bot_compact/pull/10), not merged yet)
+### Security limitations documented ([#10](https://github.com/farevalon/jura_bot_compact/pull/10), merged 2026-12-17)
 
 #### Added
 

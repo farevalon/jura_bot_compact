@@ -25,13 +25,9 @@ from ragas.metrics import Faithfulness, LLMContextPrecisionWithReference, LLMCon
 
 from jura_bot_compact.core import llm
 from jura_bot_compact.evaluation.harness import judge_settings, sample_row
+from jura_bot_compact.evaluation.thresholds import RAGAS
 
-THRESHOLDS = {
-    "faithfulness": 0.6,
-    "answer_relevancy": 0.6,
-    "llm_context_precision_with_reference": 0.4,
-    "context_recall": 0.4,
-}
+THRESHOLDS = RAGAS
 
 
 @pytest.fixture(scope="module")

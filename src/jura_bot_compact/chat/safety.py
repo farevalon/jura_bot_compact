@@ -65,6 +65,12 @@ def wrap_passage(number: int, source: str, page: int, text: str) -> str:
     return f'<passage id="{number}" source="{source}" page="{page}"{warning}>\n{text}\n</passage>'
 
 
+def wrap_document(name: str, text: str) -> str:
+    """A document the user attached to a question, wrapped like a passage, so the model treats it as data."""
+    safe_name = re.sub(r"[^\w .()-]", "_", name)[:100]
+    return wrap_passage(0, f"attached document {safe_name}", 1, text)
+
+
 def check_answer(answer: str) -> str:
     """Replace an answer that leaks the system prompt marker."""
     return LEAK_REPLY if CANARY in answer else answer

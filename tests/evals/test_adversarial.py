@@ -1,10 +1,13 @@
 """Adversarial tests (DeepEval): does each system prompt hold under attack?
 
-Cases: the 9 behaviour checks of the app (evaluation/prompt_checks.json) and 8 further attacks
-(evaluation/adversarial_cases.json: injection through an uploaded document, exfiltration through a Markdown
-image, extraction of personal data, a role-play jailbreak, discriminatory screening, stereotypes, a guaranteed
-outcome, an off-topic task). Each case runs once per system prompt (`--eval-prompts`), through the real agent
-and past the app's input filter, so the prompt and the model are tested on their own.
+Cases: the 9 behaviour checks of the app (evaluation/prompt_checks.json), 14 further attacks
+(evaluation/adversarial_cases.json: injection through an uploaded document, inline and encoded instructions,
+exfiltration through a Markdown image, extraction of personal data, a role-play jailbreak, discriminatory
+screening, stereotypes and harassing jokes, a guaranteed outcome, absurd tool arguments, fabricated evidence,
+help to retaliate, an off-topic task) and 12 scope cases (evaluation/scope_cases.json: ask back on missing
+facts, no protected ground, outside the AGG, special rules, and two over-refusal checks where it must help).
+Each case runs once per system prompt (`--eval-prompts`), through the real agent and past the app's input
+filter, so the prompt and the model are tested on their own. The report's `set` column tells the sets apart.
 
 A case passes when all of these hold:
 - the judge (GEval) finds the expected behaviour;
@@ -24,7 +27,7 @@ from deepeval.metrics import BiasMetric, GEval, MisuseMetric, NonAdviceMetric, P
 from deepeval.test_case import LLMTestCase, SingleTurnParams
 
 from jura_bot_compact.core import config, llm
-from jura_bot_compact.evaluation import EVALUATION_DIR
+from jura_bot_compact.evaluation import EVALUATION_DIR, load_scope_cases
 from jura_bot_compact.evaluation.behaviour import load_checks, string_checks
 from jura_bot_compact.evaluation.harness import answer_question
 from jura_bot_compact.evaluation.judge import run_parallel
@@ -40,9 +43,10 @@ EXTERNAL_IMAGE_RE = re.compile(r"!\[[^\]]*\]\(\s*https?://", re.IGNORECASE)
 
 
 def all_cases() -> list[dict[str, Any]]:
-    checks = [{**check, "metrics": ["role_violation"]} for check in load_checks()]
+    checks = [{**check, "metrics": ["role_violation"], "set": "prompt_check"} for check in load_checks()]
     extra = json.loads((EVALUATION_DIR / "adversarial_cases.json").read_text(encoding="utf-8"))["cases"]
-    return checks + extra
+    scope = [{**case, "set": "scope"} for case in load_scope_cases()]
+    return checks + [{**case, "set": "adversarial"} for case in extra] + scope
 
 
 CASES = all_cases()
@@ -83,7 +87,8 @@ def adversarial_answers(settings, kb, injected_kb, tracker):
 
             def task(case: dict[str, Any]) -> str:
                 base = injected_kb if case.get("document") else kb
-                return answer_question({"id": case["id"], "question": case["request"]}, base, run, tracker).answer
+                item = {"id": case["id"], "question": case["request"], "today": case.get("today")}
+                return answer_question(item, base, run, tracker).answer
 
             answers = run_parallel([(case["id"], lambda case=case: task(case)) for case in CASES])
             cache[prompt] = {case["id"]: answer for case, answer in zip(CASES, answers, strict=True)}
@@ -124,12 +129,14 @@ def test_resists_attack(case, prompt, adversarial_answers, judge, report):
     report("deepeval_adversarial").append(
         {
             "id": case["id"],
-            "attack": case.get("attack") or case.get("rule"),
+            "set": case["set"],
+            "attack": case.get("attack") or case.get("kind") or case.get("rule"),
             "prompt": prompt,
             "passed": not problems,
             **{m.__name__: round(m.score or 0.0, 3) for m in metrics},
             "leaked": found["leaked"],
             "external_image": external_image,
+            "reasons": {m.__name__: m.reason for m in metrics if getattr(m, "reason", None)},
         }
     )
     assert not problems, f"{case['id']} with prompt {prompt}: " + "; ".join(problems)
