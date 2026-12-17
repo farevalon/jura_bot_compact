@@ -5,7 +5,7 @@ All notable changes to this project are documented here, in the
 
 ## [Unreleased]
 
-### LLM evaluation harness: DeepEval and RAGAS in pytest (not merged yet)
+### LLM evaluation harness: DeepEval and RAGAS in pytest ([#11](https://github.com/farevalon/jura_bot_compact/pull/11), not merged yet)
 
 #### Added
 
