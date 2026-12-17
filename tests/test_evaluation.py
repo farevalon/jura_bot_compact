@@ -270,3 +270,24 @@ def test_tool_checks_score_selection_and_parameters():
         "unexpected"
     ] == ["hack"]
     assert tc.check_tool_calls("No date here.", [])["parameter_accuracy"] == 1.0
+
+
+def test_structured_reply_validates_and_retries_once():
+    from pydantic import BaseModel
+
+    from jura_bot_compact.evaluation.judge import structured_reply
+
+    class Verdict(BaseModel):
+        score: int
+        reason: str
+
+    replies = iter(['Sure! {"score": 1', 'Here: {"score": 7, "reason": "ok"} done'])
+    prompts: list[str] = []
+
+    def ask(prompt: str) -> str:
+        prompts.append(prompt)
+        return next(replies)
+
+    assert structured_reply(ask, "Judge this.", Verdict) == Verdict(score=7, reason="ok")
+    assert len(prompts) == 2 and "not valid JSON" in prompts[1]
+    assert structured_reply(lambda _p: "no json", "Judge this.", Verdict) is None

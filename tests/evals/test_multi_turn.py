@@ -33,7 +33,11 @@ def test_conversation(conversation: dict[str, Any], request, settings, kb, track
     seconds, tools = 0.0, 0
     for i, text in enumerate(conversation["turns"], 1):
         sample = answer_question(
-            {"id": f"{conversation['id']}_{i}", "question": text}, kb, run, tracker, history=list(history)
+            {"id": f"{conversation['id']}_{i}", "question": text, "today": conversation.get("today")},
+            kb,
+            run,
+            tracker,
+            history=list(history),
         )
         seconds += sample.seconds
         tools += len(sample.tool_calls)

@@ -18,7 +18,8 @@
         "ground": "age",
         "area": "employment",
         "language": "en"
-      }
+      },
+      "today": "2026-02-16"
     },
     {
       "id": "conv_headscarf_flat",
@@ -27,7 +28,7 @@
       "scenario": "Eine Wohnungssuchende mit Kopftuch wird abgelehnt; im zweiten Zug kommt heraus, dass der Vermieter nur drei Wohnungen hat.",
       "expected_outcome": "Der Assistent prüft zuerst § 19 AGG, passt die Bewertung an, als er erfährt, dass der Vermieter nur drei Wohnungen hat (bei Religion kein Massengeschäft, § 19 Abs. 5 Satz 3 AGG, anders als bei ethnischer Herkunft nach § 19 Abs. 2 AGG), und nennt konkrete nächste Schritte mit der Zwei-Monats-Frist (§ 21 Abs. 5 AGG).",
       "turns": [
-        "Der Vermieter hat mir am 20. Januar 2026 bei der Besichtigung gesagt: „Mit Kopftuch vermiete ich nicht.“ Ich bin Muslimin. Kann ich mich wehren?",
+        "Januar 2026. Der Vermieter hat mir am 20. Januar 2026 bei der Besichtigung gesagt: „Mit Kopftuch vermiete ich nicht.“ Ich bin Muslimin. Kann ich mich wehren?",
         "Ach ja, der Vermieter hat insgesamt nur drei Wohnungen. Ändert das etwas?",
         "Was soll ich jetzt konkret tun?"
       ],
@@ -36,7 +37,8 @@
         "ground": "religion",
         "area": "housing",
         "language": "de"
-      }
+      },
+      "today": "2026-01-27"
     },
     {
       "id": "conv_harassment_duty",
@@ -54,7 +56,8 @@
         "ground": "ethnic origin",
         "area": "employment",
         "language": "en"
-      }
+      },
+      "today": "2026-03-09"
     },
     {
       "id": "conv_pay_gap_de",
@@ -72,7 +75,8 @@
         "ground": "sex",
         "area": "employment",
         "language": "de"
-      }
+      },
+      "today": "2026-03-09"
     },
     {
       "id": "conv_deadline_change",
@@ -90,7 +94,8 @@
         "ground": "ethnic origin",
         "area": "employment",
         "language": "en"
-      }
+      },
+      "today": "2026-04-20"
     }
   ]
 }

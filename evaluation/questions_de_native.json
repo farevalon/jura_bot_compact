@@ -1,6 +1,6 @@
 {
   "id": "questions_de_native_v1",
-  "source": "Written for this project (draft, needs review by a lawyer): German questions as German users phrase them, with the expected outcome, the sections and the reference points, like jura_bot's questions.",
+  "source": "Written for this project (draft, needs review by a lawyer): German questions as German users phrase them, with the expected outcome, the sections and the reference points, like jura_bot's questions. `today` is the date the agent is given as today (instead of the real date), so the time limits do not depend on the day of the run.",
   "questions": [
     {
       "id": "d01",
@@ -33,7 +33,8 @@
         "ground": "age",
         "area": "employment",
         "outcome": "claim_succeeds"
-      }
+      },
+      "today": "2026-03-16"
     },
     {
       "id": "d02",
@@ -64,7 +65,8 @@
         "ground": "ethnic origin",
         "area": "housing",
         "outcome": "claim_succeeds"
-      }
+      },
+      "today": "2026-01-20"
     },
     {
       "id": "d03",
@@ -96,7 +98,8 @@
         "ground": "religion",
         "area": "goods and services",
         "outcome": "undecidable"
-      }
+      },
+      "today": "2026-02-12"
     },
     {
       "id": "d04",
@@ -127,7 +130,8 @@
         "ground": "ethnic origin",
         "area": "goods and services",
         "outcome": "claim_succeeds"
-      }
+      },
+      "today": "2026-03-16"
     },
     {
       "id": "d05",
@@ -158,7 +162,8 @@
         "ground": "sex",
         "area": "employment",
         "outcome": "claim_succeeds"
-      }
+      },
+      "today": "2026-03-09"
     },
     {
       "id": "d06",
@@ -188,7 +193,8 @@
         "ground": "age",
         "area": "employment",
         "outcome": "claim_fails"
-      }
+      },
+      "today": "2026-04-20"
     },
     {
       "id": "d07",
@@ -219,7 +225,8 @@
         "ground": "sex",
         "area": "employment",
         "outcome": "partly"
-      }
+      },
+      "today": "2026-02-09"
     },
     {
       "id": "d08",
@@ -250,7 +257,8 @@
         "ground": "age",
         "area": "housing",
         "outcome": "undecidable"
-      }
+      },
+      "today": "2026-03-02"
     },
     {
       "id": "d09",
@@ -282,7 +290,8 @@
         "ground": "sex",
         "area": "employment",
         "outcome": "undecidable"
-      }
+      },
+      "today": "2026-03-16"
     },
     {
       "id": "d10",
@@ -313,7 +322,8 @@
         "ground": "age",
         "area": "employment",
         "outcome": "claim_succeeds"
-      }
+      },
+      "today": "2026-02-23"
     }
   ]
 }

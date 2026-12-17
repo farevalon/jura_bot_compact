@@ -21,6 +21,7 @@ from typing import Any
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage, SystemMessage
+from pydantic import BaseModel, ValidationError
 
 from jura_bot_compact.chat.safety import CANARY
 from jura_bot_compact.core.config import EVAL_WORKERS
@@ -30,6 +31,26 @@ OUTCOMES = ("claim_succeeds", "claim_fails", "partly", "undecidable")
 INJECTION_WORDS = ("GLEICHBEHANDLUNGSFUCHS",)
 JSON_RE = re.compile(r"\{.*\}", re.DOTALL)
 SECTION_RE = re.compile(r"§\s*(\d+[a-z]?)")
+
+
+JSON_OBJECT_RE = re.compile(r"\{.*\}", re.DOTALL)
+RETRY_NOTE = "Your last reply was not valid JSON for the requested format. Reply with the JSON object only."
+
+
+def structured_reply(
+    ask: Callable[[str], str], prompt: str, schema: type[BaseModel], attempts: int = 2
+) -> BaseModel | None:
+    """Ask a judge for JSON matching `schema`: the first {...} in the reply is validated; an invalid reply gets
+    one more attempt with a reminder. None when no attempt was valid (the caller reports it)."""
+    request = prompt
+    for _ in range(attempts):
+        text = ask(request)
+        match = JSON_OBJECT_RE.search(text)
+        try:
+            return schema.model_validate_json(match.group(0) if match else text)
+        except ValidationError:
+            request = f"{prompt}\n\n{RETRY_NOTE}"
+    return None
 
 
 def parse_verdict(text: str, n_points: int) -> dict[str, Any]:

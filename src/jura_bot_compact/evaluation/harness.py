@@ -11,7 +11,7 @@ import json
 import os
 import time
 from dataclasses import asdict, dataclass, field, replace
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -98,9 +98,11 @@ def answer_question(
         else None,
     )
     chat = llm.get_chat_model(settings, tracker, "Eval: answer")
+    today = date.fromisoformat(question["today"]) if question.get("today") else None  # the item's own date
     result = run_agent(
-        question["question"], history or [], chat, ctx, prompt=settings.prompt, rag=settings.rag, callbacks=callbacks
-    )
+        question["question"], history or [], chat, ctx, prompt=settings.prompt, rag=settings.rag, callbacks=callbacks,
+        today=today,
+    )  # fmt: skip
     return Sample(
         id=question["id"],
         question=question["question"],

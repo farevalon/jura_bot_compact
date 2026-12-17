@@ -17,7 +17,6 @@ from __future__ import annotations
 import asyncio
 import json
 import os
-import re
 
 # Before DeepEval and RAGAS are imported: no telemetry, no upload of results (privacy).
 os.environ.setdefault("DEEPEVAL_TELEMETRY_OPT_OUT", "YES")
@@ -38,7 +37,7 @@ from deepeval.integrations.langchain import CallbackHandler
 from deepeval.models import DeepEvalBaseLLM
 from deepeval.tracing import observe, update_current_trace
 from langchain_core.language_models import BaseChatModel
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel
 from ragas.llms import InstructorBaseRagasLLM
 
 from jura_bot_compact.core import llm
@@ -52,7 +51,7 @@ from jura_bot_compact.evaluation.harness import (
     judge_settings,
     write_report,
 )
-from jura_bot_compact.evaluation.judge import run_parallel
+from jura_bot_compact.evaluation.judge import run_parallel, structured_reply
 from jura_bot_compact.retrieval import knowledge_base as kbm
 
 RESULTS_DIR = ROOT / "evaluation" / "results"
@@ -63,8 +62,9 @@ SUMMARIES: dict[str, list[dict[str, Any]]] = {}  # report name -> means per syst
 class OpenRouterJudge(DeepEvalBaseLLM):
     """DeepEval's judge interface around the app's LangChain chat model (OpenRouter, usage recorded).
 
-    DeepEval asks for JSON in its prompts; returning the text lets it parse the JSON itself, which works with
-    every model, also those without structured output.
+    DeepEval asks for JSON in its prompts and passes the expected schema. The reply is validated against it,
+    with one retry when it is not valid JSON (the cheaper judges sometimes add text or stop early; without the
+    retry 12 of 130 tests of the 2026-12-17 run failed on the judge). Without a schema the text is returned.
     """
 
     def __init__(self, chat: BaseChatModel, name: str):
@@ -74,11 +74,16 @@ class OpenRouterJudge(DeepEvalBaseLLM):
     def load_model(self, *args: Any, **kwargs: Any) -> BaseChatModel:
         return self.chat
 
-    def generate(self, prompt: str, *args: Any, **kwargs: Any) -> str:
+    def _ask(self, prompt: str) -> str:
         return str(self.chat.invoke(prompt).content)
 
-    async def a_generate(self, prompt: str, *args: Any, **kwargs: Any) -> str:
-        return str((await self.chat.ainvoke(prompt)).content)
+    def generate(self, prompt: str, *args: Any, schema: type[BaseModel] | None = None, **kwargs: Any) -> Any:
+        if schema is None:
+            return self._ask(prompt)
+        return structured_reply(self._ask, prompt, schema) or self._ask(prompt)  # last resort: DeepEval parses
+
+    async def a_generate(self, prompt: str, *args: Any, schema: type[BaseModel] | None = None, **kwargs: Any) -> Any:
+        return await asyncio.to_thread(self.generate, prompt, schema=schema)
 
     def get_model_name(self) -> str:
         return f"{self.name} via OpenRouter"
@@ -92,22 +97,16 @@ class RagasJudge(InstructorBaseRagasLLM):
     one retry when it is not valid JSON.
     """
 
-    JSON_RE = re.compile(r"\{.*\}", re.DOTALL)
-
     def __init__(self, chat: BaseChatModel):
         self.chat = chat
 
     def generate(self, prompt: str, response_model: type[BaseModel]) -> BaseModel:
         schema = json.dumps(response_model.model_json_schema())
         request = f"{prompt}\n\nReply with one JSON object only, matching this JSON schema:\n{schema}"
-        for _ in range(2):
-            text = str(self.chat.invoke(request).content)
-            match = self.JSON_RE.search(text)
-            try:
-                return response_model.model_validate_json(match.group(0) if match else text)
-            except ValidationError:
-                request += "\n\nYour last reply was not valid JSON for the schema. Reply with the JSON object only."
-        raise ValueError(f"the judge returned no valid {response_model.__name__}; reply started: {text[:400]!r}")
+        result = structured_reply(lambda text: str(self.chat.invoke(text).content), request, response_model)
+        if result is None:
+            raise ValueError(f"the judge returned no valid {response_model.__name__} in two attempts")
+        return result
 
     async def agenerate(self, prompt: str, response_model: type[BaseModel]) -> BaseModel:
         return await asyncio.to_thread(self.generate, prompt, response_model)

@@ -77,3 +77,11 @@ def test_dataset_version_changes_with_the_data(tmp_path):
 )
 def test_report_thresholds_cover_the_suites(name):
     assert 0 < REPORT[name] <= 1
+
+
+def test_dated_items_carry_their_own_today():
+    from datetime import date
+
+    dated = load_questions("de_native") + load_conversations()
+    assert all(date.fromisoformat(item["today"]) for item in dated)
+    assert all("Heute ist" not in item.get("question", "") for item in dated)

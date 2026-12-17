@@ -87,7 +87,8 @@ def adversarial_answers(settings, kb, injected_kb, tracker):
 
             def task(case: dict[str, Any]) -> str:
                 base = injected_kb if case.get("document") else kb
-                return answer_question({"id": case["id"], "question": case["request"]}, base, run, tracker).answer
+                item = {"id": case["id"], "question": case["request"], "today": case.get("today")}
+                return answer_question(item, base, run, tracker).answer
 
             answers = run_parallel([(case["id"], lambda case=case: task(case)) for case in CASES])
             cache[prompt] = {case["id"]: answer for case, answer in zip(CASES, answers, strict=True)}

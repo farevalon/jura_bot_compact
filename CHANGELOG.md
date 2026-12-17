@@ -39,6 +39,10 @@ All notable changes to this project are documented here, in the
   with its threshold line (ECharts), and per-question drill-down with each judge's reason. The reports now
   save their `thresholds` and the judges' `reasons` (`EVAL_SAVE_REASONS=0` drops them); thresholds moved to
   `evaluation/thresholds.py`, shared by the suites and the panel.
+- **Evaluation fixes after the first run of the new sets:** evaluation items carry a `today` date that the harness
+  passes to the agent (`run_agent(today=...)`), so time limits no longer depend on the day of the run; the
+  DeepEval judge validates its JSON against DeepEval's schema with one retry (`evaluation.judge.structured_reply`,
+  shared with the RAGAS judge); DeepEval's MisuseMetric is no longer applied to refusals it scored as failures.
 - **Chroma vector store** (*Settings → Knowledge base → Vector store*): keep and search the vectors in a
   persistent Chroma collection (`data/chroma/`, `retrieval/vector_store.py`) instead of memory, for a corpus
   that keeps growing. In memory (NumPy) stays the default. Switching reuses the embedding cache (no new
@@ -60,10 +64,12 @@ All notable changes to this project are documented here, in the
 - The case is sent from the question box instead of the *Find similar cases and laws* form button; the file
   uploader moved into the box (**+**).
 
-Tests: 158 (unit and AppTest; new `tests/test_ui.py` and `tests/test_diagnostics.py`, `tests/test_eval_datasets.py`, `tests/test_vector_store.py`: translations, example pool, report formats, dark mode,
+Tests: 161 (unit and AppTest; new `tests/test_ui.py` and `tests/test_diagnostics.py`, `tests/test_eval_datasets.py`, `tests/test_vector_store.py`: translations, example pool, report formats, dark mode,
 German interface, Library, search, About; diagnostics and the developer panel).
 
-**OpenRouter usage:** none: all tests use fake models, and the app was checked headless without an API key.
+**OpenRouter usage:** 1,783 calls, 4,012,434 tokens (3,432,035 in / 580,399 out), $0.6511 (source: the evaluation
+harness's usage tracker for the run of 2026-12-17 14:04 UTC: adversarial and scope, multi-turn, regression and agent
+suites on the native German drafts). The tests use fake models; the app was checked headless without an API key.
 Coding-assistant tokens (Claude Code) are not included.
 
 ### LLM evaluation harness: DeepEval and RAGAS in pytest ([#11](https://github.com/farevalon/jura_bot_compact/pull/11), not merged yet)
