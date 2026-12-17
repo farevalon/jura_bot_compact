@@ -15,7 +15,7 @@ from jura_bot_compact.core.usage import UsageTracker
 from jura_bot_compact.evaluation import thresholds
 from jura_bot_compact.evaluation.harness import write_report
 from jura_bot_compact.ui import devtools
-from tests.test_app import MAIN, fakes, isolated, open_settings, submit_case  # noqa: F401
+from tests.test_app import APP_TIMEOUT, MAIN, fakes, isolated, open_settings, submit_case  # noqa: F401
 
 
 def test_parameters_cover_model_embeddings_and_retrieval(kb):
@@ -166,7 +166,7 @@ def test_developer_section_and_drawer(monkeypatch, tmp_path):
     )  # fmt: skip
     monkeypatch.setattr(config, "EVAL_RESULTS_DIR", results)
     fakes(monkeypatch, [AIMessage("variant"), AIMessage("Indication [1]."), AIMessage("Why?\nHow long?\nWho?")])
-    at = submit_case(AppTest.from_file(MAIN, default_timeout=30).run())
+    at = submit_case(AppTest.from_file(MAIN, default_timeout=APP_TIMEOUT).run())
     at.button(key="jb_primary_assess").click().run()
     open_settings(at, "developer")
     assert any("[Embeddings and knowledge base]" in c.value for c in at.code)

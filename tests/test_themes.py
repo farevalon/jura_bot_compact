@@ -6,7 +6,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from jura_bot_compact.ui.themes import DEFAULT_THEME, THEMES, theme_css
-from tests.test_app import MAIN, isolated  # noqa: F401  (the fixture isolates the knowledge folders)
+from tests.test_app import APP_TIMEOUT, MAIN, isolated  # noqa: F401  (the fixture isolates the knowledge folders)
 
 
 def luminance(hex_colour: str) -> float:
@@ -40,7 +40,7 @@ def test_unknown_theme_falls_back_and_flag_has_stripes():
 
 def test_every_theme_renders(monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", "")
-    at = AppTest.from_file(MAIN, default_timeout=30).run()
+    at = AppTest.from_file(MAIN, default_timeout=APP_TIMEOUT).run()
     for name in THEMES:
         at.selectbox(key="colour_theme").set_value(name).run()
         assert not at.exception

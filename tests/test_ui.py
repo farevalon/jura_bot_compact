@@ -11,7 +11,7 @@ from streamlit.testing.v1 import AppTest
 from jura_bot_compact.ui import examples, report
 from jura_bot_compact.ui.i18n import LANGUAGES, TEXTS, t
 from jura_bot_compact.ui.themes import appearance_css
-from tests.test_app import MAIN, fakes, isolated, submit_case  # noqa: F401  (the fixture isolates the folders)
+from tests.test_app import APP_TIMEOUT, MAIN, fakes, isolated, submit_case  # noqa: F401  (the fixture isolates the folders)
 
 
 def fields(text: str) -> set[str]:
@@ -83,7 +83,7 @@ def test_dark_mode_inverts_only_when_streamlit_shows_the_other_appearance():
 
 def test_german_interface_and_answers(monkeypatch):
     fakes(monkeypatch, [AIMessage("Variante")])
-    at = AppTest.from_file(MAIN, default_timeout=30).run()
+    at = AppTest.from_file(MAIN, default_timeout=APP_TIMEOUT).run()
     at.segmented_control(key="language").set_value("de").run()
     assert not at.exception
     assert at.button(key="jb_primary_new").label == "Neue Sitzung"
@@ -95,7 +95,7 @@ def test_german_interface_and_answers(monkeypatch):
 
 def test_library_lists_laws_cases_reports_and_sessions(monkeypatch):
     fakes(monkeypatch, [AIMessage("variant"), AIMessage("Indication [1]."), AIMessage("Why?\nHow long?\nWho pays?")])
-    at = submit_case(AppTest.from_file(MAIN, default_timeout=30).run())
+    at = submit_case(AppTest.from_file(MAIN, default_timeout=APP_TIMEOUT).run())
     at.button(key="jb_primary_assess").click().run()
     sid = at.session_state["session_id"]
     assert any(b.key == f"report_pdf_{sid}" for b in at.get("download_button"))
@@ -121,7 +121,7 @@ def test_library_lists_laws_cases_reports_and_sessions(monkeypatch):
 
 def test_about_opens(monkeypatch):
     fakes(monkeypatch, [AIMessage("unused")])
-    at = AppTest.from_file(MAIN, default_timeout=30).run()
+    at = AppTest.from_file(MAIN, default_timeout=APP_TIMEOUT).run()
     at.button(key="about_button").click().run()
     assert not at.exception
     assert any("Jura Bot Compact" in m.value and "MIT" in m.value for m in at.markdown)

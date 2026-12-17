@@ -10,7 +10,7 @@ from jura_bot_compact.retrieval.embedding_cache import EmbeddingCache
 from jura_bot_compact.retrieval.search import search
 from jura_bot_compact.retrieval.vector_store import ChromaStore, chunk_id, collection_name
 from tests.conftest import FakeEmbeddings
-from tests.test_app import MAIN, fakes, isolated, open_settings  # noqa: F401
+from tests.test_app import APP_TIMEOUT, MAIN, fakes, isolated, open_settings  # noqa: F401
 
 CORPUS = {"agg.txt", "c001.txt", "c002.txt", "c003.txt"}  # the slice `isolated` keeps
 
@@ -87,7 +87,7 @@ def test_collection_names_are_valid():
 
 def test_chroma_is_the_default_and_numpy_can_be_chosen(monkeypatch, tmp_path):
     fakes(monkeypatch, [])
-    at = open_settings(AppTest.from_file(MAIN, default_timeout=60).run(), "knowledge")
+    at = open_settings(AppTest.from_file(MAIN, default_timeout=APP_TIMEOUT).run(), "knowledge")
     assert any("Chroma (on disk)" in c.value and "vectors in the collection" in c.value for c in at.caption)
     assert (tmp_path / "chroma").exists()
     at.segmented_control(key="vector_store_label").set_value("In memory (NumPy)").run()
