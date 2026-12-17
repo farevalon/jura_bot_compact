@@ -47,6 +47,17 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         help="chat models for the model comparison (the first is the reference)",
     )
     group.addoption(
+        "--embedding-models",
+        default="openai/text-embedding-3-small,baai/bge-m3",
+        help="embedding models for E4 (OpenRouter ids; the first is the reference, add a third to compare more)",
+    )
+    group.addoption("--chunkings", default="current,small,large,section,page", help="E5 variants of config.CHUNKINGS")
+    group.addoption(
+        "--with-answers",
+        action="store_true",
+        help="E4/E5 stage 2: answer and judge with the variants that passed the retrieval stage (costs more)",
+    )
+    group.addoption(
         "--compare-baseline",
         action="store_true",
         help="compare the experiment with its frozen baseline run (evaluation/results/baseline.json)",

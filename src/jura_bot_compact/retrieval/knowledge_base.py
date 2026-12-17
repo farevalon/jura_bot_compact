@@ -23,7 +23,7 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 from pypdf import PdfReader
 from rank_bm25 import BM25Okapi
 
-from jura_bot_compact.core.config import CHUNK_OVERLAP, CHUNK_SIZE, KNOWLEDGE_DIR, LAWS_DIR, UPLOAD_DIR
+from jura_bot_compact.core.config import CHUNK_OVERLAP, CHUNK_SIZE, CHUNKINGS, KNOWLEDGE_DIR, LAWS_DIR, UPLOAD_DIR
 from jura_bot_compact.privacy.pseudonymizer import Pseudonymizer
 from jura_bot_compact.retrieval.embedding_cache import EmbeddingCache
 from jura_bot_compact.retrieval.vector_store import ChromaStore, chunk_id
@@ -36,13 +36,33 @@ ABBREVIATION_RE = re.compile(r"\(([^()\n]{1,30})\)\s*$")  # "Allgemeines Gleichb
 STORE_POOL = 300  # nearest chunks a Chroma query returns (per document type when matching a whole case)
 GERMAN_HINTS = {"der", "die", "das", "und", "nicht", "ist", "des", "wird", "mit", "für", "auf", "dem", "eine"}
 
-SPLITTER = RecursiveCharacterTextSplitter(
-    chunk_size=CHUNK_SIZE,
-    chunk_overlap=CHUNK_OVERLAP,
-    separators=[r"\n\n", r"\n(?=§ )", r"\n(?=\d+\. )", r"\n", r"(?<=\.) ", r" ", ""],
-    is_separator_regex=True,
-    keep_separator=True,
-)
+SEPARATORS = [r"\n\n", r"\n(?=§ )", r"\n(?=\d+\. )", r"\n", r"(?<=\.) ", r" ", ""]
+
+
+def make_splitter(size: int = CHUNK_SIZE, overlap: int = CHUNK_OVERLAP) -> RecursiveCharacterTextSplitter:
+    """The app's splitter (legal boundaries first, then sentences) with the given size and overlap."""
+    return RecursiveCharacterTextSplitter(
+        chunk_size=size, chunk_overlap=overlap, separators=SEPARATORS, is_separator_regex=True, keep_separator=True
+    )
+
+
+SPLITTER = make_splitter()
+
+
+def split_page(page: str, chunking: str | None = None) -> list[str]:
+    """The texts of one page under a chunking variant of `config.CHUNKINGS` (None: the app's splitter)."""
+    if chunking is None:
+        return SPLITTER.split_text(page)
+    mode, size, overlap = CHUNKINGS[chunking]
+    splitter = make_splitter(size, overlap)
+    if mode == "recursive":
+        return splitter.split_text(page)
+    if mode == "page":
+        parts = [page]
+    else:  # "section": cut before every § / Art. heading line
+        starts = sorted({0, *(m.start() for m in SECTION_RE.finditer(page))})
+        parts = [page[a:b] for a, b in zip(starts, [*starts[1:], len(page)], strict=True)]
+    return [text for part in parts if part.strip() for text in splitter.split_text(part.strip())]
 
 
 def tokenize(text: str) -> list[str]:
@@ -66,13 +86,16 @@ def read_pages(name: str, data: bytes) -> list[str]:
     return text.split(PAGE_SEPARATOR)
 
 
-def chunk_document(name: str, pages: list[str], doc_type: str, language: str | None = None) -> list[Document]:
-    """Split pages into chunks with metadata: source, page (1-based), doc_type, language."""
+def chunk_document(
+    name: str, pages: list[str], doc_type: str, language: str | None = None, chunking: str | None = None
+) -> list[Document]:
+    """Split pages into chunks with metadata: source, page (1-based), doc_type, language; `chunking` names a
+    variant of `config.CHUNKINGS` (the chunking experiment), None is the app's own splitting."""
     language = language or detect_language(" ".join(pages))
     chunks = []
     for page_no, page in enumerate(pages, start=1):
         heading = ""  # the last "§ n Title" line seen, carried into chunks that continue that section
-        for text in SPLITTER.split_text(page.strip()):
+        for text in split_page(page.strip(), chunking):
             text = text.strip()
             content = text if not heading or SECTION_RE.match(text) else f"[{heading}]\n{text}"
             if found := SECTION_RE.findall(text):
@@ -314,7 +337,9 @@ EMBED_WORKERS = 4  # requests at the same time: the full knowledge base embeds i
 
 
 def load_chunks(
-    paths: list[tuple[Path, str, str | None]], pseudonymizer: Pseudonymizer | None = None
+    paths: list[tuple[Path, str, str | None]],
+    pseudonymizer: Pseudonymizer | None = None,
+    chunking: str | None = None,
 ) -> list[Document]:
     """Read, (optionally) pseudonymize and chunk the given (path, doc_type, language) files.
 
@@ -325,7 +350,7 @@ def load_chunks(
         pages = read_pages(path.name, path.read_bytes())
         if pseudonymizer is not None and doc_type != "statute":
             pages = [pseudonymizer.pseudonymize(page) for page in pages]
-        chunks += chunk_document(path.name, pages, doc_type, language)
+        chunks += chunk_document(path.name, pages, doc_type, language, chunking)
     return chunks
 
 
@@ -335,13 +360,14 @@ def add_files(
     embed: Callable[[list[str]], list[list[float]]],
     pseudonymizer: Pseudonymizer | None = None,
     cache: EmbeddingCache | None = None,
+    chunking: str | None = None,
 ) -> int:
     """Embed only these files and add them to the knowledge base (replacing earlier versions); returns chunks.
 
     With a cache, only chunk texts it has not seen are embedded. With a Chroma store (`kb.store`), the vectors
     go to the store, which embeds only chunks it does not have (taking them from the cache when it has them).
     """
-    chunks = load_chunks(paths, pseudonymizer)
+    chunks = load_chunks(paths, pseudonymizer, chunking)
     if not chunks:
         return 0
 
@@ -374,6 +400,7 @@ def build_knowledge_base(
     cache: EmbeddingCache | None = None,
     skip: frozenset[str] = frozenset(),
     store: ChromaStore | None = None,
+    chunking: str | None = None,
 ) -> KnowledgeBase:
     """Load, (optionally) pseudonymize, chunk and embed every document in the folders except those in `skip`;
     with a `store`, the vectors go to Chroma instead of memory."""
@@ -385,5 +412,5 @@ def build_knowledge_base(
         if entry[0].name not in skip
     ]
     kb = KnowledgeBase(store=store)
-    add_files(kb, paths, embed, pseudonymizer, cache)
+    add_files(kb, paths, embed, pseudonymizer, cache, chunking)
     return kb

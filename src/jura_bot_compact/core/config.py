@@ -68,6 +68,16 @@ DOC_TYPES = ("statute", "case", "guideline", "other")
 # Chunking: legal texts are split at paragraph and section boundaries first (see retrieval/knowledge_base.py).
 CHUNK_SIZE = 600
 CHUNK_OVERLAP = 100
+# Experiment E5 (tests/evals/test_retrieval_variants.py): ways of splitting the same documents. mode "recursive"
+# = the app's splitter with another size; "section" = one chunk per § / Art. section (longer ones split at
+# `size`); "page" = one chunk per page (longer ones split at `size`). "current" is the app's own setting.
+CHUNKINGS: dict[str, tuple[str, int, int]] = {
+    "current": ("recursive", CHUNK_SIZE, CHUNK_OVERLAP),
+    "small": ("recursive", 300, 50),
+    "large": ("recursive", 1200, 200),
+    "section": ("section", 2000, 200),
+    "page": ("page", 8000, 0),
+}
 
 # Input limits (security): enforced in the widgets and again in chat/safety.py.
 REPO_URL = "https://github.com/farevalon/jura_bot_compact"

@@ -171,6 +171,10 @@ def test_developer_section_and_drawer(monkeypatch, tmp_path):
     open_settings(at, "developer")
     assert any("[Embeddings and knowledge base]" in c.value for c in at.code)
     assert any("Assessment" in set(df.value.get("feature", [])) for df in at.dataframe)  # the tool log
+    assert any("No experiment runs yet" in i.value for i in at.info)  # opens on Baseline & re-runs
+    at.segmented_control(key="eval_view_settings").set_value("production").run()
+    assert not at.exception and any(m.label == "Answers checked" for m in at.metric)
+    at.segmented_control(key="eval_view_settings").set_value("runs").run()
     assert any("faithfulness" in df.value.columns for df in at.dataframe)  # the evaluation run
     assert len(at.get("echarts_chart")) >= 2  # per configuration with thresholds, and over time
     assert not any(b.key == "developer_button" for b in at.button)

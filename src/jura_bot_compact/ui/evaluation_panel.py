@@ -21,6 +21,8 @@ EXPERIMENTS = {
     "answer_quality": "E1 System prompt",
     "rag_session": "E2 Retrieval",
     "model_comparison": "E3 Model",
+    "embedding_model": "E4 Embedding model",
+    "chunking": "E5 Chunking",
     smoke.SUITE: "Smoke test",
 }
 AGREEMENT_PAIRS = [  # (deterministic or first measure, judge or second measure) of the same property
@@ -375,7 +377,15 @@ def render_baseline(folder: Path, key: str) -> None:
         picked = st.selectbox("Run", files, format_func=labels.get, key=f"exp_run_{key}")
     data = load(folder / picked)
     rows = [r for r in data.get("rows", []) if not r.get("error")]
-    preferred = [*QUALITY_METRICS, "guardrail_correct", "tool_match", "param_match"]
+    preferred = [
+        *QUALITY_METRICS,
+        "guardrail_correct",
+        "tool_match",
+        "param_match",
+        "hit@5",
+        "mrr",
+        "ragas:context_recall",
+    ]
     metrics = numeric_metrics(rows, preferred)
     st.caption(
         f"Judge `{data.get('judge', '?')}` · dataset `{data.get('dataset', '?')}` · factor "

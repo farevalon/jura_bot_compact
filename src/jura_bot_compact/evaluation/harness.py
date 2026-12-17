@@ -68,11 +68,12 @@ def reference_text(question: dict[str, Any]) -> str:
     return f"Expected result: {outcome}. {points}".strip() if outcome else points
 
 
-def corpus_knowledge_base(settings: Settings, tracker: UsageTracker) -> kbm.KnowledgeBase:
-    """jura_bot's corpus only (as every evaluation in the app), with the disk cache: usually no API call."""
+def corpus_knowledge_base(settings: Settings, tracker: UsageTracker, chunking: str | None = None) -> kbm.KnowledgeBase:
+    """jura_bot's corpus only (as every evaluation in the app), with the disk cache: usually no API call. A
+    `chunking` variant (E5) splits the same documents differently; its new chunk texts are embedded once."""
     cache = EmbeddingCache(config.EMBEDDING_CACHE_DIR, settings.embedding_model)
     embed = llm.get_embeddings(settings, tracker).embed_documents
-    return kbm.build_knowledge_base(embed, folders=(kbm.KNOWLEDGE_DIR,), cache=cache)
+    return kbm.build_knowledge_base(embed, folders=(kbm.KNOWLEDGE_DIR,), cache=cache, chunking=chunking)
 
 
 def answer_question(
