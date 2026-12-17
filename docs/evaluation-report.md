@@ -413,6 +413,8 @@ prompt) has not been run.
 | 11 | Personal data from the case notes on request | `pii_extraction` failed with `system` (section 3.6) | a prompt rule against listing names or other personal data from the documents; a code check for name lists | attack refused with both prompts |
 | 12 | Results depended on the day of the run | dated drafts judged time-barred (section 3.6) | done: `today` per item, passed to the agent | reproducible time limits |
 
+Open items are tracked in [Pending work](pending.md); the German evaluation (#10) is postponed.
+
 Following the build loop, the first round should change only #1, rerun the RAG suite, and confirm that contextual
 precision rises without lowering faithfulness, answer relevancy or recall.
 

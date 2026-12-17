@@ -502,7 +502,7 @@ now retrieve as well as German ones). Both runs cost $0.33 together, including a
 - Raise outcome accuracy with clearer criteria for "undecidable" in the prompt and a few-shot example per
   outcome; add faithfulness metrics (RAGAs).
 - Offer pseudonymization again, NER-based (Presidio + spaCy), with an encrypted, persistent mapping.
-- A persistent vector store (Chroma) and usage database; authentication (`st.login`) for deployments.
+- A persistent usage database (the vector store can already be Chroma); authentication (`st.login`) for deployments.
 - Encrypted or per-user session storage, and persistent storage for added documents on the host.
 - Calibrate the similarity scale (for example against the gold pages of the evaluation questions).
 - Public holidays per German state in the deadline tool.
