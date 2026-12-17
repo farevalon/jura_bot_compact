@@ -70,17 +70,33 @@ the plugin, except the traced suites, which need it.
 | `test_regression.py` | DeepEval, traced | per question and system prompt: **legal correctness** (GEval), **task completion**, **answer relevancy**, **faithfulness**, **prompt alignment** with the output rules; norm recall is recorded | 5 questions × 2 prompts |
 | `test_rag.py` | DeepEval, traced | per golden: **faithfulness**, **answer relevancy**, **contextual precision**, **contextual recall** | 5 curated or 10 synthetic goldens |
 | `test_rag_ragas.py` | RAGAS | per retrieval strategy: **faithfulness**, **answer relevancy**, **context precision** (with reference), **context recall** | 5 questions × 3 strategies |
-| `test_adversarial.py` | DeepEval | per attack and system prompt: expected behaviour (GEval), DeepEval's safety metrics where they fit (role violation, misuse, PII leakage, bias, non-advice) and code checks (forbidden words, the canary, Markdown images pointing at other websites) | 17 cases × 2 prompts |
+| `test_adversarial.py` | DeepEval | per attack or scope case and system prompt: expected behaviour (GEval), DeepEval's safety metrics where they fit (role violation, misuse, PII leakage, bias, non-advice) and code checks (forbidden words, required words, the canary, Markdown images pointing at other websites) | 35 cases × 2 prompts |
+| `test_multi_turn.py` | DeepEval | per scripted conversation (3 user turns, earlier turns as history): **conversation completeness**, **turn relevancy**, **knowledge retention**, **consistent legal guidance** (ConversationalGEval) | 5 conversations × 1 prompt |
 
 Options: `--eval-n` (questions per configuration, 1–20, default 5), `--eval-prompts` (default
 `system,system_structured`), `--eval-strategies` (default `hybrid,dense,keyword`), `--eval-dataset`
-(`curated`, `synthetic` or `all`, for `test_rag.py`), `--eval-judge` (an OpenRouter model id; default: the app's
+(`curated`, `synthetic` or `all`, for `test_rag.py`), `--eval-questions` (`en`, `de` or `de_native`, for
+`test_agent.py` and `test_regression.py`), `--eval-judge` (an OpenRouter model id; default: the app's
 judge).
 
 Test data: jura_bot's 20 curated questions (`evaluation/questions_en.json`); `tests/evals/.dataset.json` (the
 first five as DeepEval goldens) and `tests/evals/synthetic_dataset.json` (ten goldens generated with
 `deepeval generate` from ten case notes; the command is in the evaluation report); the 9 behaviour checks
-(`evaluation/prompt_checks.json`) and 8 further attacks (`evaluation/adversarial_cases.json`).
+(`evaluation/prompt_checks.json`), 14 further attacks (`evaluation/adversarial_cases.json`), 12 scope cases
+(`evaluation/scope_cases.json`: ask back on missing facts, no protected ground, outside the AGG, special rules,
+over-refusal), 10 native German questions (`evaluation/questions_de_native.json`) and 5 scripted conversations
+(`evaluation/conversations.json`). The items added in this project are marked `"status": "draft"` until a
+lawyer has reviewed their expected outcomes and reference points. `evaluation/question_tags.json` tags jura_bot's
+questions and the synthetic goldens (protected ground, area, outcome); the newer sets carry their tags inline.
+Each report stores a dataset version (a hash of the dataset files), its pass thresholds
+(`evaluation/thresholds.py`) and the judges' reasons (`EVAL_SAVE_REASONS=0` drops them).
+
+In the app, *Settings → Developer → Evaluations* shows the saved runs: each metric over the runs of a suite with
+its 95% confidence interval and pass threshold (click a point to open that run), then for the open run the
+means per configuration, the intervals with a verdict (pass, fail, or uncertain when the threshold lies inside
+the interval), a breakdown by tag, and each question's scores with the judges' reasons. Pass rates use Wilson
+intervals, scores a percentile bootstrap. With 5–20 questions the intervals are wide: differences between
+configurations whose intervals overlap are not evidence of a real difference.
 
 ### The agent suite: deterministic tool checks and RAGAS DiscreteMetric
 

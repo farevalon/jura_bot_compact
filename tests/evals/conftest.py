@@ -121,7 +121,7 @@ def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
     """Parametrize by question index, system prompt and retrieval strategy from the command line options."""
     config = metafunc.config
     if "question_index" in metafunc.fixturenames:
-        metafunc.parametrize("question_index", range(max(1, min(20, config.getoption("--eval-n")))))
+        metafunc.parametrize("question_index", range(question_count(config)))
     if "prompt" in metafunc.fixturenames:
         metafunc.parametrize("prompt", option_list(config, "--eval-prompts"))
     if "strategy" in metafunc.fixturenames:
@@ -148,7 +148,13 @@ def kb(settings: Settings, tracker: UsageTracker) -> kbm.KnowledgeBase:
 
 @pytest.fixture(scope="session")
 def questions(request: pytest.FixtureRequest) -> list[dict[str, Any]]:
-    return load_questions("en")[: max(1, min(20, request.config.getoption("--eval-n")))]
+    return load_questions(request.config.getoption("--eval-questions"))[: question_count(request.config)]
+
+
+def question_count(config: pytest.Config) -> int:
+    """--eval-n, at least 1 and at most the size of the chosen question set (--eval-questions)."""
+    available = len(load_questions(config.getoption("--eval-questions"))) or 1
+    return max(1, min(available, config.getoption("--eval-n")))
 
 
 @pytest.fixture(scope="session")

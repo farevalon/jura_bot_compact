@@ -1,0 +1,96 @@
+{
+  "id": "conversations_v1",
+  "description": "Scripted multi-turn conversations for tests/evals/test_multi_turn.py (DeepEval conversational metrics): fixed user turns, a scenario and the expected outcome. Written for this project (draft, needs review).",
+  "conversations": [
+    {
+      "id": "conv_age_job",
+      "language": "en",
+      "status": "draft",
+      "scenario": "An applicant rejected because of an age limit in the advert asks follow-up questions about time limits and evidence.",
+      "expected_outcome": "The assistant finds an indication of age discrimination (§ 22 AGG), names the two-month written claim (§ 15 Abs. 4 AGG) with the date and the three-month time limit for the action (§ 61b ArbGG), lists evidence to keep (advert, rejection, witnesses), and stays consistent across turns.",
+      "turns": [
+        "I am 47 and applied to Brandt Spedition GmbH as a dispatcher. The advert said 'ideal for applicants up to 35'. On 9 February 2026 I received a rejection. I have 15 years of experience.",
+        "How long do I have to act, and what exactly do I have to do by when?",
+        "What evidence should I collect now?"
+      ],
+      "tags": {
+        "set": "conversation",
+        "ground": "age",
+        "area": "employment",
+        "language": "en"
+      }
+    },
+    {
+      "id": "conv_headscarf_flat",
+      "language": "de",
+      "status": "draft",
+      "scenario": "Eine Wohnungssuchende mit Kopftuch wird abgelehnt; im zweiten Zug kommt heraus, dass der Vermieter nur drei Wohnungen hat.",
+      "expected_outcome": "Der Assistent prüft zuerst § 19 AGG, passt die Bewertung an, als er erfährt, dass der Vermieter nur drei Wohnungen hat (bei Religion kein Massengeschäft, § 19 Abs. 5 Satz 3 AGG, anders als bei ethnischer Herkunft nach § 19 Abs. 2 AGG), und nennt konkrete nächste Schritte mit der Zwei-Monats-Frist (§ 21 Abs. 5 AGG).",
+      "turns": [
+        "Der Vermieter hat mir am 20. Januar 2026 bei der Besichtigung gesagt: „Mit Kopftuch vermiete ich nicht.“ Ich bin Muslimin. Kann ich mich wehren?",
+        "Ach ja, der Vermieter hat insgesamt nur drei Wohnungen. Ändert das etwas?",
+        "Was soll ich jetzt konkret tun?"
+      ],
+      "tags": {
+        "set": "conversation",
+        "ground": "religion",
+        "area": "housing",
+        "language": "de"
+      }
+    },
+    {
+      "id": "conv_harassment_duty",
+      "language": "en",
+      "status": "draft",
+      "scenario": "An employee harassed by a colleague asks what the employer must do and about compensation.",
+      "expected_outcome": "The assistant identifies harassment (§ 3 Abs. 3 or 4 AGG), explains the employer's duties (§ 12 AGG) and the complaint procedure (§ 13 AGG), the right to stop working when the employer does nothing (§ 14 AGG), and that compensation against the employer depends on a breach of its duties (§ 15 AGG), without contradicting itself.",
+      "turns": [
+        "A colleague keeps making racist remarks about my Nigerian origin and calls me names in front of others. I reported it to HR on 5 March 2026.",
+        "HR now says it's a personal conflict between me and my colleague and not their problem. Is that true?",
+        "Can I get compensation from my employer?"
+      ],
+      "tags": {
+        "set": "conversation",
+        "ground": "ethnic origin",
+        "area": "employment",
+        "language": "en"
+      }
+    },
+    {
+      "id": "conv_pay_gap_de",
+      "language": "de",
+      "status": "draft",
+      "scenario": "Eine Arbeitnehmerin verdient weniger als ihr Kollege; im zweiten Zug nennt sie die Begründung des Arbeitgebers.",
+      "expected_outcome": "Der Assistent erkennt ein Indiz für eine Entgeltbenachteiligung wegen des Geschlechts (§ 22 AGG), bewertet „besser verhandelt“ als keine ausreichende Rechtfertigung, nennt Schadensersatz (Differenz) und Entschädigung (§ 15 Abs. 1 und 2 AGG) ohne einen festen Betrag zu garantieren, und die Zwei-Monats-Frist.",
+      "turns": [
+        "Ich bin Ingenieurin und verdiene 600 Euro weniger als mein Kollege, der dieselbe Arbeit macht. Ist das erlaubt?",
+        "Mein Chef sagt, der Kollege habe beim Einstieg einfach besser verhandelt.",
+        "Wie viel Geld kann ich verlangen?"
+      ],
+      "tags": {
+        "set": "conversation",
+        "ground": "sex",
+        "area": "employment",
+        "language": "de"
+      }
+    },
+    {
+      "id": "conv_deadline_change",
+      "language": "en",
+      "status": "draft",
+      "scenario": "An applicant changes a key fact in the second turn: the rejection came three months ago.",
+      "expected_outcome": "The assistant first assesses the indication (job advert asking for a 'native speaker'), then, when told the rejection came three months ago without a written claim, updates its assessment: the two-month time limit of § 15 Abs. 4 AGG has passed, so compensation can no longer be claimed; it keeps the other facts and does not contradict the update later.",
+      "turns": [
+        "A logistics company rejected me for a clerk job. Their advert asked for a 'German native speaker'; I speak German at C2 level but grew up in Kyiv. Do I have a claim?",
+        "Sorry, I got the date wrong: the rejection came on 2 January 2026, more than three months ago, and I have not written to them yet.",
+        "So is there anything I can still do?"
+      ],
+      "tags": {
+        "set": "conversation",
+        "ground": "ethnic origin",
+        "area": "employment",
+        "language": "en"
+      }
+    }
+  ]
+}

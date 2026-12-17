@@ -9,11 +9,14 @@ Evaluation runs may hold the judges' reasons, which quote answers to the evaluat
 from __future__ import annotations
 
 import json
+import math
 import re
 from collections import defaultdict, deque
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+
+import numpy as np
 
 from jura_bot_compact.core import config
 from jura_bot_compact.core.config import Settings
@@ -234,8 +237,83 @@ def is_rate(values: list[Any]) -> bool:
     return bool(numbers) and all(0 <= v <= 1 for v in numbers)
 
 
+def confidence(values: list[Any], seed: int = 0) -> dict[str, Any] | None:
+    """Mean and 95% confidence interval: Wilson for pass/fail values, a percentile bootstrap for scores.
+
+    With the small sets used here (5-20 questions) the interval is wide, and that is the point: a difference
+    between two configurations whose intervals overlap is not a real difference.
+    """
+    numbers = [float(v) for v in values if isinstance(v, (int, float))]
+    if not numbers:
+        return None
+    n, mean = len(numbers), sum(numbers) / len(numbers)
+    if all(v in (0.0, 1.0) for v in numbers):
+        z = 1.96
+        centre = (mean + z * z / (2 * n)) / (1 + z * z / n)
+        half = z * math.sqrt(mean * (1 - mean) / n + z * z / (4 * n * n)) / (1 + z * z / n)
+        low, high = centre - half, centre + half
+    elif n == 1:
+        low = high = mean
+    else:
+        data = np.asarray(numbers)
+        means = np.random.default_rng(seed).choice(data, size=(2000, n), replace=True).mean(axis=1)
+        low, high = (float(x) for x in np.percentile(means, [2.5, 97.5]))
+    return {"n": n, "mean": round(mean, 3), "low": round(max(0.0, low), 3), "high": round(min(1.0, high), 3)}
+
+
+def verdict(stats: dict[str, Any] | None, limit: float | None) -> str:
+    """ "pass" when the whole interval is at or above the threshold, "fail" when it is below, else "uncertain"."""
+    if stats is None or limit is None:
+        return "-"
+    if stats["low"] >= limit:
+        return "pass"
+    if stats["high"] < limit:
+        return "fail"
+    return "uncertain"
+
+
+def confidence_table(rows: list[dict[str, Any]], metrics: list[str], limits: dict[str, float]) -> list[dict[str, Any]]:
+    """Per configuration and 0-1 metric: n, mean, 95% interval, threshold and verdict."""
+    labels = config_labels([row.get("config", "all") for row in rows])
+    table = []
+    for label in dict.fromkeys(labels):
+        members = [r for r, lab in zip(rows, labels, strict=True) if lab == label]
+        for metric in metrics:
+            stats = confidence([r.get(metric) for r in members])
+            if stats is not None:
+                limit = limits.get(metric)
+                table.append(
+                    {"config": label, "metric": metric, **stats, "threshold": limit, "verdict": verdict(stats, limit)}
+                )
+    return table
+
+
+def tag_breakdown(
+    rows: list[dict[str, Any]], tags: dict[str, dict[str, str]], dimension: str, metric: str
+) -> list[dict[str, Any]]:
+    """A metric per value of one tag (e.g. protected ground), with n and the 95% interval; untagged rows apart."""
+    groups: dict[str, list[Any]] = defaultdict(list)
+    for row in rows:
+        value = tags.get(str(row.get("id")), {}).get(dimension, "(untagged)")
+        groups[str(value)].append(row.get(metric))
+    result = []
+    for value, values in groups.items():
+        if stats := confidence(values):
+            result.append({dimension: value, **stats})
+    return sorted(result, key=lambda r: (-r["n"], r[dimension]))
+
+
+def tag_dimensions(rows: list[dict[str, Any]], tags: dict[str, dict[str, str]]) -> list[str]:
+    """The tag names that occur among a run's rows, most common first (`set` last: usually one value)."""
+    counts: dict[str, int] = defaultdict(int)
+    for row in rows:
+        for name in tags.get(str(row.get("id")), {}):
+            counts[name] += 1
+    return sorted(counts, key=lambda name: (name == "set", -counts[name], name))
+
+
 def suite_history(folder: Path, suite: str) -> list[dict[str, Any]]:
-    """Per run of `suite`, oldest first: its time and the mean of every 0-1 metric over all rows."""
+    """Per run of `suite`, oldest first: its time, file and, per 0-1 metric, the mean with its 95% interval."""
     history = []
     for run in reversed(eval_runs(folder)):
         if run["suite"] != suite:
@@ -245,7 +323,8 @@ def suite_history(folder: Path, suite: str) -> list[dict[str, Any]]:
         except (OSError, ValueError):
             continue
         rates = [m for m in metric_columns(rows) if is_rate([r.get(m) for r in rows])]
-        history.append({"time": run["time"], "file": run["file"], **{m: _mean(rows, m) for m in rates}})
+        stats = {m: confidence([r.get(m) for r in rows]) for m in rates}
+        history.append({"time": run["time"], "file": run["file"], "metrics": {m: v for m, v in stats.items() if v}})
     return history
 
 

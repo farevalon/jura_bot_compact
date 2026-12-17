@@ -107,7 +107,8 @@ def test_report_thresholds_history_and_reasons(tmp_path):
     old = diagnostics.load_run(tmp_path / "rag_20261215T100000Z.json")
     assert old["thresholds"] == {"Faithfulness": thresholds.DEEPEVAL["Faithfulness"]}
     history = diagnostics.suite_history(tmp_path, "rag")
-    assert [h["Faithfulness"] for h in history] == [0.5, 0.9] and "calls" not in history[0]
+    assert [h["metrics"]["Faithfulness"]["mean"] for h in history] == [0.5, 0.9]
+    assert "calls" not in history[0]["metrics"]
     new = diagnostics.load_run(tmp_path / "rag_20261217T100000Z.json")
     details = {d["metric"]: d for d in diagnostics.row_details(new["rows"][0], new["thresholds"])}
     assert details["Faithfulness"] == {"metric": "Faithfulness", "score": 0.9, "threshold": 0.8, "passed": True,
@@ -122,13 +123,14 @@ def test_chart_specs_mark_the_thresholds():
     spec = devtools.threshold_chart_spec(table, ["Faithfulness", "Contextual Recall"], {"Faithfulness": 0.7})
     assert spec["series"][-1]["name"] == "pass threshold"
     assert list(spec["dataset"]["source"]["pass threshold"].fillna(-1)) == [0.7, -1]
-    history = [
-        {"time": datetime(2026, 12, 15), "Faithfulness": 0.5},
-        {"time": datetime(2026, 12, 17), "Faithfulness": 0.9},
-    ]
-    line = devtools.history_chart_spec(history, "Faithfulness", 0.7)["series"][0]
-    assert line["markLine"]["data"] == [{"yAxis": 0.7, "name": "pass threshold"}]
-    assert "markLine" not in devtools.history_chart_spec(history, "Faithfulness", None)["series"][0]
+    stats = [{"n": 5, "mean": 0.5, "low": 0.3, "high": 0.7}, {"n": 5, "mean": 0.9, "low": 0.8, "high": 1.0}]
+    history = [{"time": datetime(2026, 12, d), "file": f"f{d}", "metrics": {"Faithfulness": v}}
+               for d, v in zip((15, 17), stats, strict=True)]  # fmt: skip
+    spec = devtools.history_chart_spec(history, "Faithfulness", 0.7, current="2026-12-17 00:00")
+    line = spec["series"][-1]
+    assert line["markLine"]["data"][0]["yAxis"] == 0.7 and line["markLine"]["data"][1]["xAxis"] == "2026-12-17 00:00"
+    assert list(spec["dataset"]["source"]["width"]) == [0.4, 0.2]  # the 95% band
+    assert "markLine" not in devtools.history_chart_spec(history, "Faithfulness", None)["series"][-1]
 
 
 def test_write_report_saves_thresholds_and_optionally_reasons(tmp_path, monkeypatch):
@@ -213,3 +215,45 @@ def test_drilldowns_show_reasons_and_the_answer_trace(tmp_path):
     details = next(df.value for df in at.dataframe if "reason" in df.value.columns)
     assert details.iloc[0]["reason"] == "claim 3 is not in the passages" and not details.iloc[0]["passed"]
     assert any("2 log lines" in m.value for m in at.markdown)  # the trace of answer a1
+
+
+def test_confidence_intervals_and_verdicts():
+    passed = diagnostics.confidence([True] * 16 + [False] * 4)
+    assert passed == {"n": 20, "mean": 0.8, "low": 0.584, "high": 0.919}  # Wilson
+    scores = diagnostics.confidence([0.9, 0.8, 0.7, 0.95, None])
+    assert scores["n"] == 4 and scores["low"] <= scores["mean"] <= scores["high"]
+    assert diagnostics.confidence([0.6]) == {"n": 1, "mean": 0.6, "low": 0.6, "high": 0.6}
+    assert diagnostics.confidence([None, "x"]) is None
+    assert diagnostics.verdict(passed, 0.5) == "pass" and diagnostics.verdict(passed, 0.95) == "fail"
+    assert diagnostics.verdict(passed, 0.7) == "uncertain" and diagnostics.verdict(passed, None) == "-"
+    rows = [{"id": i, "config": {"prompt": p}, "ok": v} for i, (p, v) in enumerate([("a", 1), ("a", 0), ("b", 1)])]
+    table = diagnostics.confidence_table(rows, ["ok"], {"ok": 0.5})
+    assert [(r["config"], r["n"], r["verdict"]) for r in table] == [
+        ("prompt=a", 2, "uncertain"),
+        ("prompt=b", 1, "uncertain"),
+    ]
+
+
+def test_tag_breakdown():
+    tags = {"e01": {"set": "core", "ground": "age"}, "e02": {"set": "core", "ground": "age"},
+            "e03": {"set": "core", "ground": "sex"}}  # fmt: skip
+    rows = [{"id": "e01", "ok": True}, {"id": "e02", "ok": False}, {"id": "e03", "ok": True}, {"id": "x", "ok": True}]
+    assert diagnostics.tag_dimensions(rows, tags) == ["ground", "set"]
+    table = diagnostics.tag_breakdown(rows, tags, "ground", "ok")
+    assert [(r["ground"], r["n"], r["mean"]) for r in table] == [
+        ("age", 2, 0.5),
+        ("(untagged)", 1, 1.0),
+        ("sex", 1, 1.0),
+    ]
+    spec = devtools.breakdown_chart_spec(pd.DataFrame(table), "ground", 0.6)
+    assert spec["series"][-1]["markLine"]["data"] == [{"xAxis": 0.6, "name": "pass threshold"}]
+
+
+def test_clicking_a_point_opens_its_run(monkeypatch):
+    state = {"chart": {"selection": {"selected": [{"series_index": 2, "data_indices": [1]}]}}, "run": "a.json"}
+    monkeypatch.setattr(devtools.st, "session_state", state)
+    devtools.open_clicked_run("chart", "run", ["a.json", "b.json"])
+    assert state["run"] == "b.json"
+    state["chart"] = {"selection": {"selected": []}}
+    devtools.open_clicked_run("chart", "run", ["a.json", "b.json"])
+    assert state["run"] == "b.json"

@@ -30,6 +30,12 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         help="goldens for test_rag.py: curated (.dataset.json), synthetic (synthetic_dataset.json) or all",
     )
     group.addoption(
+        "--eval-questions",
+        default="en",
+        choices=("en", "de", "de_native"),
+        help="questions for the regression and agent suites: jura_bot's (en, de) or the native German drafts",
+    )
+    group.addoption(
         "--eval-judge", default="", help="judge model for DeepEval (OpenRouter id); default: the app's judge"
     )
 

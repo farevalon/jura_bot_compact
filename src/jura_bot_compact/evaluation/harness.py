@@ -22,6 +22,7 @@ from jura_bot_compact.chat.tools import ToolContext
 from jura_bot_compact.core import config, llm
 from jura_bot_compact.core.config import JUDGE_MODEL, Settings
 from jura_bot_compact.core.usage import UsageTracker
+from jura_bot_compact.evaluation import dataset_version
 from jura_bot_compact.retrieval import knowledge_base as kbm
 from jura_bot_compact.retrieval.embedding_cache import EmbeddingCache
 
@@ -141,7 +142,7 @@ def write_report(
     }
     if os.getenv("EVAL_SAVE_REASONS", "1") == "0":
         rows = [{k: v for k, v in row.items() if k != "reasons"} for row in rows]
-    report = {"name": name, "usage": usage, "thresholds": thresholds or {}, "rows": rows}
+    report = {"name": name, "dataset": dataset_version(), "usage": usage, "thresholds": thresholds or {}, "rows": rows}
     path.write_text(json.dumps(report, indent=2, ensure_ascii=False), "utf-8")
     return path
 

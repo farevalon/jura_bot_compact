@@ -39,13 +39,21 @@ All notable changes to this project are documented here, in the
   with its threshold line (ECharts), and per-question drill-down with each judge's reason. The reports now
   save their `thresholds` and the judges' `reasons` (`EVAL_SAVE_REASONS=0` drops them); thresholds moved to
   `evaluation/thresholds.py`, shared by the suites and the panel.
+- **Evaluation over time and uncertainty:** per suite, each metric over all runs with its 95% confidence
+  interval as a band and its pass threshold (click a point to open that run); per run, a table of intervals
+  with a pass / fail / uncertain verdict (Wilson for pass rates, bootstrap for scores) and a breakdown by tag
+  (protected ground, area, outcome, set, attack) with intervals. Reports store a dataset version.
+- **Evaluation datasets (drafts, need a legal review):** 10 native German questions
+  (`questions_de_native.json`, `--eval-questions de_native`), 12 scope cases (ask back, no protected ground,
+  outside the AGG, over-refusal; run by `test_adversarial.py`), 6 more attacks, 5 scripted conversations with
+  the new `tests/evals/test_multi_turn.py`, and tags for every item (`question_tags.json` and inline).
 
 #### Changed
 
 - The case is sent from the question box instead of the *Find similar cases and laws* form button; the file
   uploader moved into the box (**+**).
 
-Tests: 140 (unit and AppTest; new `tests/test_ui.py` and `tests/test_diagnostics.py`: translations, example pool, report formats, dark mode,
+Tests: 152 (unit and AppTest; new `tests/test_ui.py` and `tests/test_diagnostics.py`, `tests/test_eval_datasets.py`: translations, example pool, report formats, dark mode,
 German interface, Library, search, About; diagnostics and the developer panel).
 
 **OpenRouter usage:** none: all tests use fake models, and the app was checked headless without an API key.

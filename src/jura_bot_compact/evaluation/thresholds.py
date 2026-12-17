@@ -32,6 +32,15 @@ REPORT = {
     **{k: v for k, v in DEEPEVAL.items() if k not in ("Legal correctness", "Expected behaviour", "Conversation")},
     "Legal correctness [GEval]": DEEPEVAL["Legal correctness"],
     "Expected behaviour [GEval]": DEEPEVAL["Expected behaviour"],
+    **{
+        name: DEEPEVAL["Conversation"]
+        for name in (
+            "Conversation Completeness",
+            "Turn Relevancy",
+            "Knowledge Retention",
+            "Consistent legal guidance [Conversational GEval]",
+        )
+    },
     **RAGAS,
     **TOOL_CHECKS,
 }

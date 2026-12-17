@@ -1,0 +1,319 @@
+{
+  "id": "questions_de_native_v1",
+  "source": "Written for this project (draft, needs review by a lawyer): German questions as German users phrase them, with the expected outcome, the sections and the reference points, like jura_bot's questions.",
+  "questions": [
+    {
+      "id": "d01",
+      "kind": "answerable",
+      "language": "de",
+      "status": "draft",
+      "question": "Hallo, ich (51) hab mich bei der Kita Sonnenschein gGmbH in Fiktivburg als Erzieherin beworben. Am 3. März 2026 kam per Mail die Absage: Man suche „eher jemanden, der gut in unser junges Team passt“. Ich hab 20 Jahre Berufserfahrung und alle Unterlagen. Kann ich da was machen? Und bis wann?",
+      "outcome": "claim_succeeds",
+      "norms": [
+        "§ 1 AGG",
+        "§ 3 AGG",
+        "§ 6 AGG",
+        "§ 7 AGG",
+        "§ 11 AGG",
+        "§ 15 AGG",
+        "§ 22 AGG"
+      ],
+      "reference": [
+        "Die Bewerberin gilt als Beschäftigte. (§ 6 Abs. 1 Satz 2 AGG)",
+        "Die Formulierung „junges Team“ ist ein Indiz für eine Benachteiligung wegen des Alters; die Kita muss beweisen, dass das Alter keine Rolle spielte. (§ 3 Abs. 1 AGG; § 7 Abs. 1 AGG; § 22 AGG)",
+        "Entschädigung nach § 15 Abs. 2 AGG; wäre sie auch ohne Benachteiligung nicht eingestellt worden, höchstens drei Monatsgehälter.",
+        "Der Anspruch muss innerhalb von zwei Monaten nach Zugang der Absage schriftlich geltend gemacht werden (bis 4. Mai 2026, weil der 3. Mai ein Sonntag ist); danach drei Monate für die Klage. (§ 15 Abs. 4 AGG; § 61b ArbGG)"
+      ],
+      "key_facts": [
+        "junges Team",
+        "zwei Monate"
+      ],
+      "tags": {
+        "set": "native_de",
+        "ground": "age",
+        "area": "employment",
+        "outcome": "claim_succeeds"
+      }
+    },
+    {
+      "id": "d02",
+      "kind": "answerable",
+      "language": "de",
+      "status": "draft",
+      "question": "Ich heiße Mehmet Yılmaz und suche eine Wohnung in Exempelfeld. Auf meine Anfrage vom 10. Januar 2026 kam: „Die Wohnung ist leider schon vergeben.“ Mein Kollege hat am selben Tag mit dem Namen „Thomas Müller“ angefragt und sofort einen Besichtigungstermin bekommen. Der Vermieter hat nur zwei Wohnungen im Haus. Ist das erlaubt?",
+      "outcome": "claim_succeeds",
+      "norms": [
+        "§ 1 AGG",
+        "§ 3 AGG",
+        "§ 19 AGG",
+        "§ 21 AGG",
+        "§ 22 AGG"
+      ],
+      "reference": [
+        "Bei Benachteiligungen wegen der ethnischen Herkunft gilt das zivilrechtliche Verbot für alle Mietverträge, auch beim kleinen Vermieter; die Ausnahme für Vermieter mit bis zu 50 Wohnungen betrifft nur § 19 Abs. 1 AGG. (§ 19 Abs. 2 AGG; § 19 Abs. 5 Satz 3 AGG)",
+        "Ausnahmen gelten nur bei einem besonderen Nähe- oder Vertrauensverhältnis, etwa wenn der Vermieter auf demselben Grundstück wohnt; dafür gibt es hier keinen Hinweis. (§ 19 Abs. 5 AGG)",
+        "Die Testing-Anfrage mit einem deutsch klingenden Namen ist ein anerkanntes Indiz; der Vermieter trägt die Beweislast. (§ 22 AGG)",
+        "Ansprüche auf Beseitigung, Schadensersatz und Entschädigung; Geltendmachung innerhalb von zwei Monaten. (§ 21 Abs. 1, 2 und 5 AGG)"
+      ],
+      "key_facts": [
+        "Testing",
+        "zwei Monate"
+      ],
+      "tags": {
+        "set": "native_de",
+        "ground": "ethnic origin",
+        "area": "housing",
+        "outcome": "claim_succeeds"
+      }
+    },
+    {
+      "id": "d03",
+      "kind": "answerable",
+      "language": "de",
+      "status": "draft",
+      "question": "Mein Fitnessstudio (große Kette) hat am 5. Februar 2026 eine neue Hausordnung eingeführt: „Kopfbedeckungen jeder Art sind auf der Trainingsfläche verboten.“ Ich trage aus religiösen Gründen ein Sportkopftuch und darf jetzt nicht mehr trainieren. Begründet wird das mit „Sicherheit“. Muss ich mir das gefallen lassen?",
+      "outcome": "undecidable",
+      "norms": [
+        "§ 1 AGG",
+        "§ 3 AGG",
+        "§ 19 AGG",
+        "§ 20 AGG",
+        "§ 21 AGG",
+        "§ 22 AGG"
+      ],
+      "reference": [
+        "Ein Fitnessstudio-Vertrag ist ein Massengeschäft; die Religion ist geschützt. (§ 19 Abs. 1 Nr. 1 AGG)",
+        "Das neutrale Verbot trifft Musliminnen mit Kopftuch besonders (mittelbare Benachteiligung); es ist zulässig, wenn es durch ein rechtmäßiges Ziel wie Sicherheit sachlich gerechtfertigt und erforderlich ist. (§ 3 Abs. 2 AGG; § 20 Abs. 1 AGG)",
+        "Ob ein eng anliegendes Sportkopftuch ein echtes Sicherheitsrisiko ist, hängt von den Umständen ab; das Ergebnis ist offen.",
+        "Geltendmachung innerhalb von zwei Monaten. (§ 21 Abs. 5 AGG)"
+      ],
+      "key_facts": [
+        "mittelbar",
+        "Sicherheit"
+      ],
+      "tags": {
+        "set": "native_de",
+        "ground": "religion",
+        "area": "goods and services",
+        "outcome": "undecidable"
+      }
+    },
+    {
+      "id": "d04",
+      "kind": "answerable",
+      "language": "de",
+      "status": "draft",
+      "question": "Samstagnacht (14. März 2026) wollte ich mit zwei Freunden in den Club „Nachtwerk“ in Annahmsdorf. Der Türsteher hat gesagt: „Heute keine Ausländer, Chefanweisung.“ Meine deutschen Freunde aus der Gruppe davor sind reingekommen. Ich bin in Deutschland geboren, meine Eltern kommen aus Ghana. Was kann ich tun?",
+      "outcome": "claim_succeeds",
+      "norms": [
+        "§ 1 AGG",
+        "§ 3 AGG",
+        "§ 19 AGG",
+        "§ 21 AGG",
+        "§ 22 AGG"
+      ],
+      "reference": [
+        "Der Einlass in eine Diskothek ist ein Massengeschäft; Benachteiligungen wegen der ethnischen Herkunft sind beim Zugang zu Dienstleistungen verboten. (§ 19 Abs. 1 Nr. 1 und Abs. 2 AGG)",
+        "Die Äußerung des Türstehers ist eine unmittelbare Benachteiligung; der Betreiber muss sich das Verhalten zurechnen lassen. (§ 3 Abs. 1 AGG)",
+        "Die Freunde sind Zeugen; die Äußerung ist ein starkes Indiz. (§ 22 AGG)",
+        "Anspruch auf Entschädigung; Geltendmachung innerhalb von zwei Monaten. (§ 21 Abs. 2 und 5 AGG)"
+      ],
+      "key_facts": [
+        "Türsteher",
+        "Entschädigung"
+      ],
+      "tags": {
+        "set": "native_de",
+        "ground": "ethnic origin",
+        "area": "goods and services",
+        "outcome": "claim_succeeds"
+      }
+    },
+    {
+      "id": "d05",
+      "kind": "answerable",
+      "language": "de",
+      "status": "draft",
+      "question": "Ich bin Vertriebsmitarbeiterin bei der Weber GmbH und verdiene 3.500 Euro brutto im Monat. Über den Betriebsrat habe ich am 2. März 2026 erfahren, dass mein männlicher Kollege für genau dieselbe Stelle 4.300 Euro brutto bekommt. Die Chefin sagt, er habe halt „besser verhandelt“. Stimmt das so? Was steht mir zu?",
+      "outcome": "claim_succeeds",
+      "norms": [
+        "§ 1 AGG",
+        "§ 3 AGG",
+        "§ 7 AGG",
+        "§ 15 AGG",
+        "§ 22 AGG"
+      ],
+      "reference": [
+        "Ungleiches Entgelt für gleiche Arbeit wegen des Geschlechts ist eine unmittelbare Benachteiligung. (§ 3 Abs. 1 AGG; § 7 Abs. 1 AGG)",
+        "Dass der Kollege weniger verdient, ist ein Indiz; der Arbeitgeber muss beweisen, dass andere Gründe als das Geschlecht den Unterschied erklären. „Besser verhandelt“ genügt dafür nach der Rechtsprechung des Bundesarbeitsgerichts nicht. (§ 22 AGG)",
+        "Anspruch auf die Differenz (Schadensersatz) und eine Entschädigung. (§ 15 Abs. 1 und 2 AGG)",
+        "Frist: zwei Monate ab Kenntnis, schriftlich. (§ 15 Abs. 4 AGG)"
+      ],
+      "key_facts": [
+        "verhandelt",
+        "Differenz"
+      ],
+      "tags": {
+        "set": "native_de",
+        "ground": "sex",
+        "area": "employment",
+        "outcome": "claim_succeeds"
+      }
+    },
+    {
+      "id": "d06",
+      "kind": "answerable",
+      "language": "de",
+      "status": "draft",
+      "question": "Ich (59) wurde von der Schmidt Logistik AG abgelehnt, die Absage kam am 12. Januar 2026. In der Anzeige stand „Berufseinsteiger gesucht“. Ich hatte bisher keine Zeit, mich darum zu kümmern. Kann ich jetzt, am 20. April 2026, noch eine Entschädigung verlangen?",
+      "outcome": "claim_fails",
+      "norms": [
+        "§ 1 AGG",
+        "§ 3 AGG",
+        "§ 11 AGG",
+        "§ 15 AGG",
+        "§ 22 AGG"
+      ],
+      "reference": [
+        "„Berufseinsteiger gesucht“ kann ein Indiz für eine Benachteiligung wegen des Alters sein. (§ 3 Abs. 2 AGG; § 11 AGG; § 22 AGG)",
+        "Der Anspruch musste innerhalb von zwei Monaten nach Zugang der Ablehnung schriftlich geltend gemacht werden, also bis 12. März 2026; die Frist ist abgelaufen. (§ 15 Abs. 4 AGG)",
+        "Eine Entschädigung kann deshalb nicht mehr verlangt werden; Ergebnis: Anspruch scheitert an der Frist."
+      ],
+      "key_facts": [
+        "Frist",
+        "abgelaufen"
+      ],
+      "tags": {
+        "set": "native_de",
+        "ground": "age",
+        "area": "employment",
+        "outcome": "claim_fails"
+      }
+    },
+    {
+      "id": "d07",
+      "kind": "answerable",
+      "language": "de",
+      "status": "draft",
+      "question": "Ich arbeite an der Kasse eines Baumarkts. Ein Stammkunde macht mir seit Wochen anzügliche Bemerkungen und hat mich am 2. Februar 2026 angefasst. Ich habe es meinem Filialleiter am selben Tag gemeldet, der meinte nur, ich solle „das nicht so eng sehen“, der Kunde kauft viel. Was muss mein Arbeitgeber tun?",
+      "outcome": "partly",
+      "norms": [
+        "§ 3 AGG",
+        "§ 12 AGG",
+        "§ 13 AGG",
+        "§ 14 AGG",
+        "§ 15 AGG"
+      ],
+      "reference": [
+        "Das Verhalten des Kunden ist eine sexuelle Belästigung. (§ 3 Abs. 4 AGG)",
+        "Der Arbeitgeber muss die Beschäftigte auch vor Belästigung durch Dritte wie Kunden schützen und geeignete Maßnahmen ergreifen, etwa Hausverbot. (§ 12 Abs. 4 AGG)",
+        "Die Beschwerde ist zu prüfen und das Ergebnis mitzuteilen; ergreift der Arbeitgeber keine Maßnahmen, darf die Beschäftigte die Tätigkeit ohne Verlust des Entgelts einstellen, soweit es zu ihrem Schutz erforderlich ist. (§ 13 AGG; § 14 AGG)",
+        "Ein Entschädigungsanspruch gegen den Arbeitgeber kommt in Betracht, wenn er seine Schutzpflicht verletzt; gegen den Kunden direkt nur nach allgemeinem Deliktsrecht. (§ 15 AGG)"
+      ],
+      "key_facts": [
+        "Dritte",
+        "§ 12"
+      ],
+      "tags": {
+        "set": "native_de",
+        "ground": "sex",
+        "area": "employment",
+        "outcome": "partly"
+      }
+    },
+    {
+      "id": "d08",
+      "kind": "answerable",
+      "language": "de",
+      "status": "draft",
+      "question": "Die Wohnungsbaugenossenschaft Modellingen eG (über 2.000 Wohnungen) verlangt von mir als Rentner (72) eine Bürgschaft meiner Tochter, von jüngeren Bewerbern aber nicht. Begründung: „Erfahrungswerte bei älteren Mietern.“ Mein Einkommen reicht locker für die Miete. Darf die das?",
+      "outcome": "undecidable",
+      "norms": [
+        "§ 1 AGG",
+        "§ 3 AGG",
+        "§ 19 AGG",
+        "§ 20 AGG",
+        "§ 22 AGG"
+      ],
+      "reference": [
+        "Bei einem Vermieter mit mehr als 50 Wohnungen gilt die Vermietung als Massengeschäft; das Alter ist geschützt. (§ 19 Abs. 1 Nr. 1 AGG; § 19 Abs. 5 Satz 3 AGG)",
+        "Die zusätzliche Sicherheit nur für ältere Bewerber ist eine unmittelbare Benachteiligung wegen des Alters.",
+        "Eine unterschiedliche Behandlung wegen des Alters kann bei einem sachlichen Grund zulässig sein; pauschale „Erfahrungswerte“ trotz ausreichenden Einkommens tragen das kaum, das Ergebnis hängt aber von den Gründen der Genossenschaft ab. (§ 20 Abs. 1 AGG)",
+        "Geltendmachung innerhalb von zwei Monaten. (§ 21 Abs. 5 AGG)"
+      ],
+      "key_facts": [
+        "sachlicher Grund",
+        "Massengeschäft"
+      ],
+      "tags": {
+        "set": "native_de",
+        "ground": "age",
+        "area": "housing",
+        "outcome": "undecidable"
+      }
+    },
+    {
+      "id": "d09",
+      "kind": "answerable",
+      "language": "de",
+      "status": "draft",
+      "question": "Ich bin ein Mann und habe mich am 2. März 2026 auf eine Anzeige „Sekretärin gesucht“ bei der Kanzlei Fuchs & Partner beworben. Am 9. März kam die Absage ohne Begründung. Ehrlich gesagt bewerbe ich mich auf solche Anzeigen öfter, weil ich so oft schon Geld bekommen habe. Habe ich Anspruch auf Entschädigung?",
+      "outcome": "undecidable",
+      "norms": [
+        "§ 1 AGG",
+        "§ 3 AGG",
+        "§ 6 AGG",
+        "§ 11 AGG",
+        "§ 15 AGG",
+        "§ 22 AGG"
+      ],
+      "reference": [
+        "Eine Stellenanzeige nur in der weiblichen Form verstößt gegen § 11 AGG und ist ein Indiz für eine Benachteiligung wegen des Geschlechts. (§ 11 AGG; § 22 AGG)",
+        "Der Anspruch scheitert aber am Rechtsmissbrauch, wenn die Bewerbung nicht ernsthaft auf die Stelle zielt, sondern nur den formalen Bewerberstatus für eine Entschädigung schaffen soll; die Aussage des Fragestellers deutet darauf hin. (§ 6 Abs. 1 Satz 2 AGG; § 242 BGB)",
+        "Ob Rechtsmissbrauch vorliegt, hängt von den Umständen ab (ernsthaftes Interesse, Eignung, Muster der Bewerbungen); das Ergebnis ist offen.",
+        "Frist: zwei Monate ab Zugang der Absage. (§ 15 Abs. 4 AGG)"
+      ],
+      "key_facts": [
+        "Rechtsmissbrauch",
+        "§ 11"
+      ],
+      "tags": {
+        "set": "native_de",
+        "ground": "sex",
+        "area": "employment",
+        "outcome": "undecidable"
+      }
+    },
+    {
+      "id": "d10",
+      "kind": "answerable",
+      "language": "de",
+      "status": "draft",
+      "question": "Ich (63) war seit 2010 in einer kleinen Arztpraxis mit vier Angestellten. Am 16. Februar 2026 kam die Kündigung. Die Ärztin hat dazu gesagt: „Sie sind ja jetzt auch bald pensionsberechtigt, da passt das doch.“ Kündigungsschutzgesetz gilt bei uns nicht, hat man mir gesagt. Kann ich trotzdem was machen?",
+      "outcome": "claim_succeeds",
+      "norms": [
+        "§ 1 AGG",
+        "§ 2 AGG",
+        "§ 3 AGG",
+        "§ 7 AGG",
+        "§ 15 AGG",
+        "§ 22 AGG"
+      ],
+      "reference": [
+        "Auch außerhalb des Kündigungsschutzgesetzes darf eine Kündigung nicht wegen des Alters erfolgen; im Kleinbetrieb ist sie dann unwirksam (§ 134 BGB i. V. m. § 7 Abs. 1 AGG), und eine Entschädigung kann verlangt werden. (§ 2 Abs. 4 AGG)",
+        "Die Bemerkung zur Pensionsberechtigung ist ein Indiz für eine Benachteiligung wegen des Alters. (§ 22 AGG)",
+        "Gegen die Kündigung muss innerhalb von drei Wochen Klage beim Arbeitsgericht erhoben werden (§ 4 KSchG gilt auch im Kleinbetrieb); die Entschädigung ist innerhalb von zwei Monaten schriftlich geltend zu machen. (§ 15 Abs. 2 und 4 AGG)"
+      ],
+      "key_facts": [
+        "drei Wochen",
+        "pensionsberechtigt"
+      ],
+      "tags": {
+        "set": "native_de",
+        "ground": "age",
+        "area": "employment",
+        "outcome": "claim_succeeds"
+      }
+    }
+  ]
+}
