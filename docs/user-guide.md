@@ -158,6 +158,25 @@ disability, sexual identity) and when: *"A job ad asked for applicants between 2
 rejected on 2026-03-02. Is this discrimination?"*. For deadlines, give the date of the rejection or of when
 you learned of it. For compensation, give your monthly gross salary.
 
+## Developer mode
+
+*Settings → Developer* shows what is behind the answers, in four tabs:
+
+- **Parameters:** the settings in effect, as text you can copy: chat model, temperature, token limit, system
+  prompt and judge model; embedding model, chunk size and overlap, number of chunks and documents, the laws in
+  use; retrieval strategy, top k, query translation, matches shown, passages given to the assessment, tool-step
+  and rate limits.
+- **Tool log:** every tool call of the open session, per answer, with its arguments and a short result (hits,
+  deadline, salary or the error), and counts of answers, calls, errors and searches.
+- **App log:** the end of `logs/app.log`, filtered by level and text, with a download. The log holds ids, counts
+  and timings, never your text.
+- **Evaluations:** the saved runs of the evaluation harness: pick one to see its headline metrics (with the
+  change against the previous run of the same kind), a chart and a table per configuration, the results per
+  question, and the calls and cost of all runs.
+
+Switch on **Developer mode** there to get a **</>** button in the top bar, which opens the same panel as a
+drawer on the right, over the session.
+
 ## Settings
 
 Click *Settings* in the sidebar. The main area then shows the settings instead of the session. *Back to the

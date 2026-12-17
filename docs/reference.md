@@ -10,6 +10,8 @@ Generated from the docstrings.
 
 ::: jura_bot_compact.core.usage
 
+::: jura_bot_compact.core.diagnostics
+
 ::: jura_bot_compact.data.federal_laws
 
 ::: jura_bot_compact.data.nrw_laws
@@ -63,3 +65,5 @@ Generated from the docstrings.
 ::: jura_bot_compact.ui.examples
 
 ::: jura_bot_compact.ui.clipboard
+
+::: jura_bot_compact.ui.devtools

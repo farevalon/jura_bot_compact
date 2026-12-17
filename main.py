@@ -38,7 +38,7 @@ from jura_bot_compact.chat.agent import AgentResult, run_agent
 from jura_bot_compact.chat.followups import suggest_followups
 from jura_bot_compact.chat.safety import RateLimiter, validate_question, validate_upload, wrap_document
 from jura_bot_compact.chat.tools import ToolContext
-from jura_bot_compact.core import config
+from jura_bot_compact.core import config, diagnostics
 from jura_bot_compact.core.config import (
     CHAT_MODELS,
     DEFAULT_LAWS,
@@ -60,6 +60,7 @@ from jura_bot_compact.retrieval import knowledge_base as kbm
 from jura_bot_compact.retrieval.embedding_cache import EmbeddingCache
 from jura_bot_compact.ui import examples, export, report
 from jura_bot_compact.ui.clipboard import copy_button
+from jura_bot_compact.ui.devtools import render_developer_panel
 from jura_bot_compact.ui.i18n import ANSWER_LANGUAGES, DEFAULT_LANGUAGE, LANGUAGES, t
 from jura_bot_compact.ui.themes import DEFAULT_THEME, THEMES, appearance_css, theme_css
 from jura_bot_compact.ui.views import render_case_matches, render_law_matches, render_message
@@ -147,9 +148,10 @@ DEFAULTS: dict[str, Any] = {
     "rag_configs": list(STRATEGIES),
     "prompt_configs": list(SYSTEM_PROMPTS),
     "example_picks": {},  # session id -> the indexes of the three examples shown
+    "dev_mode": False,  # Settings → Developer: the developer button in the top bar
 }
 SECTIONS = {"model": "Model and prompt", "knowledge": "Knowledge base", "usage": "Usage and ratings",
-            "evaluation": "Evaluation"}  # fmt: skip
+            "evaluation": "Evaluation", "developer": "Developer"}  # fmt: skip
 for name, value in DEFAULTS.items():
     st.session_state.setdefault(name, value)
 ss = st.session_state
@@ -190,6 +192,9 @@ with st.container(horizontal=True, horizontal_alignment="right", vertical_alignm
             help=f"{T('appearance')}: {T('light')} / {T('dark')}",
         )
         or "light"
+    )
+    open_developer = ss.dev_mode and st.button(
+        "", icon=":material/code:", key="developer_button", help="Developer: parameters, tool log, app log, evaluations"
     )
     st.html(
         f'<a href="{config.REPO_URL}" target="_blank" rel="noopener" title="{T("github")}" '
@@ -944,6 +949,16 @@ if ss.view == "session":
             st.button(T("delete"), icon=":material/delete:", on_click=remove_session, args=(session["id"],))
 
 
+def developer_panel(key: str) -> None:
+    render_developer_panel(
+        diagnostics.parameters(settings, kb), current(), config.LOG_DIR / "app.log", config.EVAL_RESULTS_DIR, key
+    )
+
+
+if open_developer:  # the side drawer of developer mode, over any view
+    st.dialog("Developer", width="large", position="right", icon=":material/code:")(developer_panel)("drawer")
+
+
 # ---------- Settings ----------
 def progress_bar() -> Any:
     """A progress bar and the callback the evaluations report to: (done, total, label)."""
@@ -1206,6 +1221,19 @@ if ss.view == "settings" and section == "usage":
         st.download_button("Download ratings CSV", pd.DataFrame(rated).to_csv(index=False), "ratings.csv", "text/csv")
     else:
         st.caption("No ratings yet: rate an answer with the stars below it.")
+
+if ss.view == "settings" and section == "developer":
+    st.subheader("Developer", anchor=False)
+    st.toggle(
+        "Developer mode",
+        key="dev_mode",
+        persist_state="session",
+        help="Adds a developer button (</>) to the top bar: this panel as a side drawer over the session.",
+    )
+    st.caption(
+        "The parameters in effect, the tool calls of the open session, the app log and the saved evaluation runs."
+    )
+    developer_panel("settings")
 
 if ss.view == "settings" and section == "evaluation":
     st.caption(

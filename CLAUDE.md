@@ -70,6 +70,10 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
   (`msg["followups"]`, a side task that may fail). `ui/report.py`: one Markdown report rendered to PDF and Word
   (`python-docx`). `ui/clipboard.py`: copy button as an inline CCv2 component. Dark mode: `themes.appearance_css`
   (a CSS invert filter; Streamlit's theme can't be switched from the script).
+- Developer mode: `core/diagnostics.py` (parameters, per-session tool log, `logs/app.log` tail, runs in
+  `config.EVAL_RESULTS_DIR`) rendered by `ui/devtools.py` (tabs Parameters, Tool log, App log, Evaluations) in
+  Settings → *Developer*; its toggle `dev_mode` adds the `developer_button` (top bar) that opens the same panel
+  as a right-side drawer. English only, like Settings.
 - `chat/agent.py`: manual tool-calling loop (`bind_tools`, `ToolMessage`), capped at `MAX_TOOL_STEPS`;
   `run_agent(context=...)` adds pre-matched chunks as numbered passages to the question; `rag=False` (No RAG)
   keeps only the two calculators and uses `prompts/system_no_rag.md`. `laws_in(ctx)` fills the prompts'
@@ -111,7 +115,7 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
   judge (the default chat model is Claude Haiku 5.5 since OpenAI blocked the account); reasoning off where
   `config.REASONING_SWITCH_MODELS` allows it (reasoning tokens count against `max_tokens`).
 - Settings view in `main.py`: sections *Model and prompt* (name kept; it holds model, retrieval and the
-  system prompt), *Knowledge base* (laws form `laws_form` first), *Usage and ratings*, *Evaluation*; its widgets
+  system prompt), *Knowledge base* (laws form `laws_form` first), *Usage and ratings*, *Evaluation*, *Developer*; its widgets
   use `persist_state="session"` so they keep values while hidden. `render_prompt` is the prompt viewer
   (rendered/source, and a checklist from `core.prompts.prompt_profile`/`PRACTICES`, a keyword check).
 

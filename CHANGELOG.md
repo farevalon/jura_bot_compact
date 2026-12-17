@@ -27,14 +27,19 @@ All notable changes to this project are documented here, in the
   custom component: Streamlit has none).
 - **Report** button: one document with the case, similar cases, laws, assessment, follow-ups and suggestions, as
   PDF, Markdown or Word (`ui/report.py`; new dependency `python-docx`).
+- **Developer mode** (*Settings → Developer*): tabs for the parameters in effect (model, embeddings, chunk size
+  and overlap, chunks, top k, limits) as a copyable text window, the tool log of the open session, the app log
+  (level and text filter, download) and the saved evaluation runs (headline metrics with the change against the
+  previous run, a chart and table per configuration, per-question rows, cost of all runs). Its toggle adds a
+  **</>** button to the top bar that opens the panel as a side drawer (`core/diagnostics.py`, `ui/devtools.py`).
 
 #### Changed
 
 - The case is sent from the question box instead of the *Find similar cases and laws* form button; the file
   uploader moved into the box (**+**).
 
-Tests: 130 (unit and AppTest; new `tests/test_ui.py`: translations, example pool, report formats, dark mode,
-German interface, Library, search, About).
+Tests: 135 (unit and AppTest; new `tests/test_ui.py` and `tests/test_diagnostics.py`: translations, example pool, report formats, dark mode,
+German interface, Library, search, About; diagnostics and the developer panel).
 
 **OpenRouter usage:** none: all tests use fake models, and the app was checked headless without an API key.
 Coding-assistant tokens (Claude Code) are not included.

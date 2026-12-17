@@ -75,6 +75,7 @@ EVAL_WORKERS = 4  # evaluation answers at the same time: they wait for the API, 
 MAX_HISTORY_TURNS = 6  # earlier messages sent to the model
 MATCHES_SHOWN = 5  # similar cases and AGG sections listed per session
 MAX_CONTEXT_PASSAGES = 25  # passages of the matched cases and sections given to the assessment
+EVAL_RESULTS_DIR = ROOT / "evaluation" / "results"  # reports of the harness (tests/evals), gitignored
 RATE_LIMIT = (30, 3600.0)  # at most 30 questions per hour (protects the API budget when deployed)
 
 
