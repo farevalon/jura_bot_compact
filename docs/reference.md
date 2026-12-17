@@ -36,6 +36,10 @@ Generated from the docstrings.
 
 ::: jura_bot_compact.evaluation.human
 
+::: jura_bot_compact.evaluation.harness
+
+::: jura_bot_compact.evaluation.tool_checks
+
 ::: jura_bot_compact.chat.tools
 
 ::: jura_bot_compact.chat.agent

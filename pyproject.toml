@@ -33,11 +33,16 @@ dev = [
     "pytest-cov>=7.1.0",
     "ruff>=0.17.7",
 ]
+eval = [
+    "deepeval>=4.3.7",
+    "portalocker>=4.4.2",
+    "ragas>=0.4.4",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-addopts = "-q"
+addopts = "-q -p no:deepeval"  # DeepEval's plugin (telemetry, run uploads) is not needed: tests/evals call metrics directly
 
 [tool.ruff]
 line-length = 120

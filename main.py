@@ -40,6 +40,7 @@ from jura_bot_compact.core.prompts import load_prompt, prompt_profile
 from jura_bot_compact.core.usage import UsageTracker
 from jura_bot_compact.data import federal_laws
 from jura_bot_compact.evaluation import behaviour, human, judge, load_questions
+from jura_bot_compact.evaluation.harness import judge_settings
 from jura_bot_compact.evaluation.retrieval import evaluate
 from jura_bot_compact.privacy.pseudonymizer import Pseudonymizer
 from jura_bot_compact.retrieval import knowledge_base as kbm
@@ -752,7 +753,7 @@ def evaluation_kb() -> kbm.KnowledgeBase:
 
 
 def judge_model() -> str:
-    return config.JUDGE_MODEL if settings.model != config.JUDGE_MODEL else config.FALLBACK_JUDGE_MODEL
+    return judge_settings(settings).model
 
 
 if ss.view == "settings":
@@ -969,7 +970,7 @@ if ss.view == "settings" and section == "evaluation":
     ):
         bar, on_progress = progress_bar()
         base = evaluation_kb()
-        judge_llm = get_chat_model(Settings(model=judge_model(), temperature=0.0), tracker, "Evaluation judge")
+        judge_llm = get_chat_model(judge_settings(settings), tracker, "Evaluation judge")
         fns = {
             STRATEGIES[name]: lambda q, name=name: (
                 run_question(
@@ -1010,7 +1011,7 @@ if ss.view == "settings" and section == "evaluation":
     ):
         bar, on_progress = progress_bar()
         base = evaluation_kb()
-        judge_llm = get_chat_model(Settings(model=judge_model(), temperature=0.0), tracker, "Evaluation judge")
+        judge_llm = get_chat_model(judge_settings(settings), tracker, "Evaluation judge")
         strategy = settings.strategy if settings.rag else "hybrid"
         fns = {
             SYSTEM_PROMPTS[name]: lambda q, name=name: run_question(

@@ -212,3 +212,24 @@ def test_prompt_names_the_laws_in_the_knowledge_base(kb, embeddings, settings):
     run_agent("Hello", [], RecordingModel(responses=[AIMessage("Hi")]), ctx, prompt="system_structured")
     system = RecordingModel.seen[0][0].content
     assert "Laws in the knowledge base: AGG." in system and "## Guardrails" in system
+
+
+def test_agent_passes_callbacks_to_every_model_and_tool_call(kb, embeddings, settings):
+    from langchain_core.callbacks import BaseCallbackHandler
+
+    class Recorder(BaseCallbackHandler):
+        def __init__(self):
+            self.events = []
+
+        def on_chat_model_start(self, serialized, messages, **kwargs):
+            self.events.append("model")
+
+        def on_tool_start(self, serialized, input_str, **kwargs):
+            self.events.append("tool")
+
+    recorder = Recorder()
+    search = AIMessage("", tool_calls=[{"name": "search_legal_documents", "args": {"query": "age"}, "id": "c1"}])
+    model = FakeToolModel(responses=[search, AIMessage("Answer [1].")])
+    ctx = ToolContext(kb=kb, embeddings=embeddings, settings=settings)
+    result = run_agent("Age discrimination?", [], model, ctx, callbacks=[recorder])
+    assert result.answer == "Answer [1]." and recorder.events == ["model", "tool", "model"]

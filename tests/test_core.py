@@ -35,6 +35,8 @@ def test_chat_model_factory(monkeypatch):
     assert model.model_name == "openai/gpt-6-luna"
     assert "openrouter.ai" in str(model.openai_api_base)
     assert model.extra_body == {"usage": {"include": True}}
+    judge = llm_module.get_chat_model(Settings(reasoning=False), UsageTracker())
+    assert judge.extra_body == {"usage": {"include": True}, "reasoning": {"enabled": False}}
 
 
 def test_missing_key_is_reported(monkeypatch):

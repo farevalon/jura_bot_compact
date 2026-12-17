@@ -13,6 +13,34 @@ from langchain_core.messages import AIMessage
 from jura_bot_compact.core.config import KNOWLEDGE_DIR, Settings
 from jura_bot_compact.retrieval.knowledge_base import build_knowledge_base, tokenize
 
+
+def pytest_addoption(parser: pytest.Parser) -> None:
+    """Options of the LLM evaluation harness in tests/evals/ (real API calls; see docs/development.md)."""
+    group = parser.getgroup("evals", "LLM evaluation (DeepEval, RAGAS); calls the API and costs money")
+    group.addoption(
+        "--evals", action="store_true", help="run tests/evals (needs OPENROUTER_API_KEY, `uv sync --group eval`)"
+    )
+    group.addoption("--eval-n", type=int, default=5, help="questions per configuration (1-20, default 5)")
+    group.addoption("--eval-prompts", default="system,system_structured", help="system prompts to compare")
+    group.addoption("--eval-strategies", default="hybrid,dense,keyword", help="retrieval strategies for RAGAS")
+    group.addoption(
+        "--eval-dataset",
+        default="curated",
+        choices=("curated", "synthetic", "all"),
+        help="goldens for test_rag.py: curated (.dataset.json), synthetic (synthetic_dataset.json) or all",
+    )
+    group.addoption(
+        "--eval-judge", default="", help="judge model for DeepEval (OpenRouter id); default: the app's judge"
+    )
+
+
+def pytest_ignore_collect(collection_path, config: pytest.Config) -> bool | None:
+    """tests/evals/ is collected only with --evals, so the normal suite never imports DeepEval or RAGAS."""
+    if "evals" in collection_path.parts and not config.getoption("--evals"):
+        return True
+    return None
+
+
 DIM = 256
 
 

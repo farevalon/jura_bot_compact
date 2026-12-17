@@ -18,8 +18,10 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
+from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
+from langchain_core.runnables import RunnableConfig
 
 from jura_bot_compact.chat.safety import CANARY, check_answer
 from jura_bot_compact.chat.tools import ToolContext, build_tools
@@ -58,6 +60,7 @@ def run_agent(
     context: list[int] | None = None,
     prompt: str = "system",
     rag: bool = True,
+    callbacks: list[BaseCallbackHandler] | None = None,
 ) -> AgentResult:
     """Answer one question with tool calling; `on_event` receives progress messages for the UI.
 
@@ -77,9 +80,10 @@ def run_agent(
         *history_messages(history),
         HumanMessage(content),
     ]
+    config: RunnableConfig = {"callbacks": callbacks} if callbacks else {}  # e.g. an evaluation tracer
     model = llm.bind_tools(list(tools.values()))
     on_event("Thinking about the question")
-    reply = model.invoke(messages)
+    reply = model.invoke(messages, config=config)
     for _ in range(MAX_TOOL_STEPS):
         if not isinstance(reply, AIMessage) or not reply.tool_calls:
             break
@@ -91,20 +95,20 @@ def run_agent(
                 output = f"Error: unknown tool {call['name']!r}. Available: {', '.join(tools)}."
             else:
                 try:
-                    output = str(tools[call["name"]].invoke(call["args"]))
+                    output = str(tools[call["name"]].invoke(call["args"], config=config))
                 except Exception as exc:  # boundary: the model sees the error and can retry or explain
                     output = f"Error in {call['name']}: {exc}"
                     ctx.steps.append({"tool": call["name"], "args": call["args"], "error": str(exc)})
             messages.append(ToolMessage(output, tool_call_id=call["id"]))
         on_event("Writing the answer")
-        reply = model.invoke(messages)
+        reply = model.invoke(messages, config=config)
     else:
         if isinstance(reply, AIMessage) and reply.tool_calls:  # still asking for tools after the cap
             # The final call runs without tools, so tool messages are dropped; their results (passages
             # still wrapped as data) go along as text, or the model would answer without its sources.
             results = "\n\n".join(str(m.content) for m in messages if isinstance(m, ToolMessage))
             final = HumanMessage(f"{FINAL_NUDGE}\n\nTool results so far:\n\n{results}")
-            reply = llm.invoke([*(m for m in messages if not _has_tool_calls(m)), final])
+            reply = llm.invoke([*(m for m in messages if not _has_tool_calls(m)), final], config=config)
     answer = check_answer(str(reply.content).strip()) or "Sorry, I could not produce an answer."
     return AgentResult(answer, ctx.steps, ctx.sources, round(time.monotonic() - started, 1))
 

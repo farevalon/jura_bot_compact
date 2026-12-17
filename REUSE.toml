@@ -11,7 +11,7 @@ SPDX-License-Identifier = "MIT"
 
 # Synthetic AGG cases and evaluation questions copied from jura_bot (agg_cases_v1 / agg_cases_de_v1, EUPL-1.2).
 [[annotations]]
-path = ["knowledge/**", "evaluation/**"]
+path = ["knowledge/**", "evaluation/**", "tests/evals/.dataset.json", "tests/evals/synthetic_dataset.json"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 The jura_bot contributors"
 SPDX-License-Identifier = "EUPL-1.2"
@@ -32,9 +32,9 @@ precedence = "override"
 SPDX-FileCopyrightText = "Bundesrepublik Deutschland and Land Nordrhein-Westfalen (official works, § 5 (1) UrhG)"
 SPDX-License-Identifier = "LicenseRef-amtliches-Werk"
 
-# The behaviour checks of the system prompt evaluation were written for this project.
+# The behaviour checks and the adversarial cases were written for this project.
 [[annotations]]
-path = "evaluation/prompt_checks.json"
+path = ["evaluation/prompt_checks.json", "evaluation/adversarial_cases.json"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 The jura_bot_compact contributors"
 SPDX-License-Identifier = "MIT"

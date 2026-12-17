@@ -334,9 +334,15 @@ system prompt evaluation tests the prompt's rules directly (see [Evaluation](#ev
 German questions to compare across languages. Every evaluation runs on **jura_bot's corpus only**:
 `kb.subset(kbm.corpus_names())` (`KnowledgeBase.subset` copies the vectors of the named documents and builds
 its own BM25 index), so the related laws and the user's documents are left out and the results compare with
-jura_bot and with earlier runs. The judge is `config.JUDGE_MODEL` (`anthropic/claude-haiku-5.5`), from another
-vendor than the default chat model; `FALLBACK_JUDGE_MODEL` (`openai/gpt-6-luna`) is used if the chat model is
-the judge.
+jura_bot and with earlier runs. The judge is `config.JUDGE_MODEL` (`anthropic/claude-haiku-5.5`); when the chat
+model is the judge model itself, as with the default chat model (Claude Haiku 5.5 since 2026-12-17, see the
+[evaluation report](evaluation-report.md#33-synthetic-goldens-run-blocked)), `FALLBACK_JUDGE_MODEL`
+(`deepseek/deepseek-v4.1-flash`) judges instead, so no model judges its own answers. Judges run without
+reasoning where the provider allows it (`config.REASONING_SWITCH_MODELS`).
+
+Besides these in-app evaluations, `tests/evals/` is a pytest harness with DeepEval (answer-quality
+regression and adversarial tests per system prompt) and RAGAS (RAG metrics per retrieval strategy); see
+[Development → LLM evaluation harness](development.md#llm-evaluation-harness-deepeval-ragas).
 
 The answer evaluations (2 and 3) run `config.EVAL_WORKERS` (4) answers at a time (`judge.run_parallel`, a
 thread pool): each answer mostly waits for the API, so threads overlap the waiting even on a single small CPU,

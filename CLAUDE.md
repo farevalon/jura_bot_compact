@@ -24,6 +24,7 @@ uv run pre-commit run --all-files           # exactly what CI's lint job runs (p
 uvx --with-requirements docs/requirements.txt mkdocs build --strict           # docs site
 uv run python scripts/fetch_laws.py         # re-download knowledge/laws/ (network; check the NRW URLs)
 uv run python scripts/warm_cache.py         # fill data/embeddings/ (Render's build step; --all for every law)
+uv run --group eval python -m pytest tests/evals --evals   # LLM evaluation (DeepEval, RAGAS): real API calls, costs money
 ```
 
 CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubuntu-latest)`,
@@ -86,6 +87,19 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
   from `evaluation/prompt_checks.json`: judge verdict AND code word checks) and `human.py` (star ratings from
   sessions, agreement with the judge), on jura_bot's 20 questions in `evaluation/questions_{en,de}.json`.
   Every evaluation runs on `kb.subset(corpus_names())`, never on the laws or uploads.
+  `harness.py`: the pipeline without Streamlit (`answer_question` -> `Sample` with the retrieved passages and
+  the tool calls with their arguments; `callbacks=` reaches every model and tool call, for tracing);
+  `tool_checks.py`: deterministic tool selection and parameter accuracy, rules from the question text.
+  `tests/evals/` (run with `deepeval test run ... --evals`): `test_agent.py` (tool checks + RAGAS
+  `DiscreteMetric` judge), `test_regression.py` and `test_rag.py` (traced with DeepEval's LangChain
+  `CallbackHandler`; goldens in `tests/evals/.dataset.json` and `synthetic_dataset.json`), `test_rag_ragas.py`,
+  `test_adversarial.py` (cases in `evaluation/adversarial_cases.json`); metrics and thresholds in
+  `tests/evals/metrics.py`. Collected only with `--evals` (`tests/conftest.py`), need `uv sync --group eval`,
+  run every call through `core.llm` (adapters in `tests/evals/conftest.py`), keep telemetry off, upload nothing
+  to Confident AI; `-p no:deepeval` in `pyproject.toml` must stay; on Windows set `PYTHONUTF8=1`.
+  All judges use `harness.judge_settings`: Claude Haiku 5.5, or DeepSeek V4.1 Flash when the chat model is the
+  judge (the default chat model is Claude Haiku 5.5 since OpenAI blocked the account); reasoning off where
+  `config.REASONING_SWITCH_MODELS` allows it (reasoning tokens count against `max_tokens`).
 - Settings view in `main.py`: sections *Model and prompt* (name kept; it holds model, retrieval and the
   system prompt), *Knowledge base* (laws form `laws_form` first), *Usage and ratings*, *Evaluation*; its widgets
   use `persist_state="session"` so they keep values while hidden. `render_prompt` is the prompt viewer

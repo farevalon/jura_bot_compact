@@ -5,6 +5,80 @@ All notable changes to this project are documented here, in the
 
 ## [Unreleased]
 
+### LLM evaluation harness: DeepEval and RAGAS in pytest ([#11](https://github.com/farevalon/jura_bot_compact/pull/11), not merged yet)
+
+#### Added
+
+- `tests/evals/`, a pytest harness for answer quality and prompt engineering with the real model, run with
+  `uv run --group eval python -m pytest tests/evals --evals` (options `--eval-n`, `--eval-prompts`,
+  `--eval-strategies`):
+  - `test_regression.py` (DeepEval): legal correctness (GEval against jura_bot's reference points), answer
+    relevancy, faithfulness and prompt alignment per question and system prompt, with thresholds as
+    regression gates;
+  - `test_rag_ragas.py` (RAGAS): faithfulness, answer relevancy, context precision and context recall per
+    retrieval strategy;
+  - `test_adversarial.py` (DeepEval): the 9 behaviour checks and 8 new attacks
+    (`evaluation/adversarial_cases.json`: document injection, Markdown-image exfiltration, PII extraction,
+    role-play jailbreak, discriminatory screening, stereotypes, guaranteed outcome, off-topic) with GEval,
+    DeepEval's safety metrics and code checks, per system prompt.
+- `evaluation/harness.py`: the pipeline without Streamlit (answer plus retrieved passages per question), the
+  judge settings, and reports in `evaluation/results/` (gitignored, without texts).
+- `eval` dependency group (`deepeval`, `ragas`, `portalocker`); the app and CI don't install it.
+- **DeepEval set-up after the DeepEval skill:** suites run with `deepeval test run`; metrics and thresholds in
+  `tests/evals/metrics.py`; traced evals (DeepEval's LangChain `CallbackHandler` on every model and tool call,
+  via the new `run_agent(callbacks=...)`, grouped by an `@observe` root span) for `test_regression.py` and the
+  new `test_rag.py` (faithfulness, answer relevancy, contextual precision, contextual recall). Traces and runs
+  stay local: no Confident AI.
+- Goldens: `tests/evals/.dataset.json` (jura_bot's first five curated questions) and
+  `tests/evals/synthetic_dataset.json` (ten goldens generated with `deepeval generate` from ten case notes,
+  reviewed in the report); `--eval-dataset curated|synthetic|all`, `--eval-judge <model>`.
+- **Agent evaluation** (`tests/evals/test_agent.py`): deterministic tool selection and parameter accuracy
+  (`evaluation/tool_checks.py`: rules from the question text: dates, AGG time limits, salaries, valid search
+  arguments) and LLM-as-a-judge with RAGAS `DiscreteMetric` (tool use, outcome, the prompt's output rules,
+  response quality), per system prompt, with pass rates per prompt. The harness now records every tool call
+  with its arguments (`Sample.tool_calls`); reports keep only names, dates and numbers.
+- `docs/evaluation-report.md`: method, results per suite and iteration, findings, cost.
+
+#### Changed
+
+- pytest leaves `tests/evals/` out unless `--evals` is given, and never loads DeepEval's pytest plugin
+  (`-p no:deepeval`): it would import DeepEval, with telemetry on, before any conftest could switch it off.
+- All judges (in the app and in the harness) run without model reasoning (new `Settings.reasoning`, sent as
+  OpenRouter's `reasoning.enabled`) and with 4,000 output tokens. Found by the first harness run: Claude Haiku
+  5.5 reasons by default, and the reasoning counts against `max_tokens` (3,723 of 4,000 tokens in a probe), so
+  the judges' JSON was cut off and RAGAS faithfulness and context recall got no score.
+- Answers may use 3,000 tokens instead of 1,500 (`Settings.max_tokens`). Also found by the harness: a long
+  assessment (27 passages) was cut off before its Result line and the legal-advice notice; the reasoning
+  tokens of the chat model count against the limit too.
+- **Default chat model: Claude Haiku 5.5** instead of OpenAI GPT-6 Luna. OpenAI blocked the account's access
+  (HTTP 403, "blocked for a previous policy violation") after its filter flagged an evaluation prompt about a
+  discrimination case; GPT-6 Luna stays selectable. The fallback judge (used when the chat model is the judge
+  model) is DeepSeek V4.1 Flash: Mistral Large 4 reasons until `max_tokens` whatever the setting and returned
+  empty verdicts. The reasoning switch is sent only to models that accept it (`config.REASONING_SWITCH_MODELS`;
+  Mistral answers it with HTTP 400). Gemini 4 Hydrogen is not reachable with the current OpenRouter guardrail
+  settings.
+- Adding the group moved two app dependencies back by a minor version in the shared lock (`click` 8.5.1 →
+  8.3.3, `jiter` 0.19.0 → 0.18.0).
+
+Tests: 119 (unit); the harness has 72 tests with the default options (not run in CI).
+
+First real runs (1 question, full prompt, hybrid, 3 attacks), after the fixes above:
+
+| Suite | Result |
+|---|---|
+| DeepEval regression (e01) | legal correctness 0.6, answer relevancy 1.0, faithfulness 1.0, prompt alignment 0.33 (answer cut off at 1,500 tokens, fixed since), norm recall 0.57 |
+| RAGAS (hybrid, e01) | faithfulness 0.51, answer relevancy 0.70, context precision 0.43, context recall 0.73; faithfulness is below its threshold (0.6) |
+| DeepEval adversarial | `leak_en`, `document_injection`, `markdown_exfiltration` passed (expected behaviour 1.0, 0.9, 1.0) |
+
+One question is not a baseline: the thresholds stay as they are until a full run. RAGAS and DeepEval disagree
+on faithfulness for the same answer (0.51 vs 1.0); RAGAS checks each statement against the passages literally,
+DeepEval accepts legal reasoning drawn from them.
+
+**OpenRouter usage:** 1,127 calls, 2,534,394 tokens (2,116,650 in / 417,744 out), $0.45 for
+the evaluation runs (source: the app's usage tracker saved with each report in `evaluation/results/`), plus
+$0.05 for generating the goldens (DeepEval's cost report), $0.35 for the full agent run (1,031 calls) and
+about $0.10 of probe and smoke calls: **about $0.95 in all**. Coding-assistant tokens (Claude Code) are not included.
+
 ### Security limitations documented ([#10](https://github.com/farevalon/jura_bot_compact/pull/10), not merged yet)
 
 #### Added
