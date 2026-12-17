@@ -32,7 +32,6 @@ evaluation is done later; until then the English suites are the reference.
 
 ## Agent and retrieval
 
-- [ ] **Invented salaries:** call the compensation tool only with a salary the user gave (report finding #9).
 - [ ] **Passage ranking:** rank all passages of a question and keep the best 10–15 (report finding #1).
 - [ ] Clearer criteria for "undecidable" and "partly" in the prompts (without tuning to the test questions).
 

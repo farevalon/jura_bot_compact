@@ -79,6 +79,7 @@ def run_agent(
     system = system.format(today=(today or date.today()).isoformat(), canary=CANARY, laws=laws_in(ctx))
     if language:  # the language switch of the app; otherwise the model answers in the language of the question
         system += "\n\n" + load_prompt("answer_language")[0].format(language=language)
+    ctx.user_text = "\n".join([m["content"] for m in history if m.get("role") == "user"] + [question])
     content = question
     if context and rag:
         passages = "\n\n".join(ctx.cite(i)[1] for i in context)

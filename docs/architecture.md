@@ -333,7 +333,7 @@ form the schema the model sees:
 |---|---|---|
 | `search_legal_documents(query, doc_type, language)` | RAG search above; `doc_type` any/statute/case/guideline/other | query trimmed to 300 chars, enums |
 | `calculate_deadline(start_date, amount, unit)` | End of a period, e.g. two months of § 15 (4) / § 21 (5) AGG or three months of § 61b ArbGG; a weekend moves it to Monday (§ 193 BGB) | ISO date, amount 1–1000 |
-| `calculate_compensation_frame(monthly_gross_salary, non_hiring, hired_without_discrimination)` | § 15 (2) AGG: one to three monthly salaries as orientation; the cap of three salaries applies only to a non-hiring where the person would not have been hired anyway | salary 0–1,000,000 |
+| `calculate_compensation_frame(monthly_gross_salary, non_hiring, hired_without_discrimination)` | § 15 (2) AGG: one to three monthly salaries as orientation; the cap of three salaries applies only to a non-hiring where the person would not have been hired anyway | salary 0–1,000,000, and one the user stated in the conversation (monthly, or yearly ÷ 12 or 13; `tools.salary_was_stated`); otherwise an error asks the model to ask for it |
 | `list_documents()` | Knowledge base overview | — |
 
 The loop in `chat/agent.py`: invoke the model; if it returns tool calls, run each one and append the result

@@ -292,3 +292,36 @@ def test_run_agent_uses_the_given_date(kb, embeddings, settings):
     ctx = ToolContext(kb=kb, embeddings=embeddings, settings=settings)
     run_agent("Frage", [], Recording(responses=[AIMessage("ok")]), ctx, today=date(2026, 3, 16))
     assert "2026-03-16" in seen[0]
+
+
+def test_stated_amounts_reads_both_number_styles():
+    from jura_bot_compact.chat.tools import stated_amounts
+
+    text = "Gehalt 3.500 Euro brutto, later 4,300.50 EUR, about 3,5k or 4,2 Tsd. and 2,000 a month; 54 000 per year"
+    assert {3500, 4300.5, 4200, 2000, 54000} <= stated_amounts(text)
+
+
+def test_compensation_tool_rejects_a_salary_the_user_did_not_state(kb, embeddings, settings):
+    from jura_bot_compact.chat.tools import salary_was_stated
+
+    ctx = ToolContext(kb, embeddings, settings, user_text="I was not hired; the job paid 3.200 Euro gross a month.")
+    tools = tools_by_name(ctx)
+    invented = tools["calculate_compensation_frame"].invoke({"monthly_gross_salary": 4000, "non_hiring": True})
+    assert invented.startswith("Error") and "ask the user" in invented
+    assert ctx.steps[-1]["error"] == "salary not stated by the user"
+    stated = tools["calculate_compensation_frame"].invoke({"monthly_gross_salary": 3200, "non_hiring": True})
+    assert not stated.startswith("Error") and "error" not in ctx.steps[-1]
+    assert salary_was_stated(4000, "I earned 48,000 EUR a year") and salary_was_stated(4000, "52.000 € (13 Gehälter)")
+    assert not salary_was_stated(4000, "no salary given, the deadline was 2 months")
+
+
+def test_run_agent_gives_the_tools_the_users_words(kb, embeddings, settings):
+    from langchain_core.messages import AIMessage
+
+    from jura_bot_compact.chat.agent import run_agent
+    from tests.conftest import FakeToolModel
+
+    ctx = ToolContext(kb, embeddings, settings)
+    history = [{"role": "user", "content": "I earned 3,100 EUR."}, {"role": "assistant", "content": "Noted 9,999."}]
+    run_agent("Was I discriminated against?", history, FakeToolModel(responses=[AIMessage("ok")]), ctx)
+    assert "3,100" in ctx.user_text and "9,999" not in ctx.user_text and "discriminated" in ctx.user_text
