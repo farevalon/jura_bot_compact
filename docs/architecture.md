@@ -400,6 +400,12 @@ reasoning where the provider allows it (`config.REASONING_SWITCH_MODELS`).
   developer panel), and a smoke test of 8 cases per new configuration (`evaluation/smoke.py`). Scores only,
   as JSON lines per app session in `evaluation/results/monitor/`; feedback text only in the gitignored
   `evaluation/production/`. The views are in `ui/evaluation_panel.py`.
+- **Human evaluation** (`evaluation/survey.py`, report section 11.4a): one Likert instrument in both tiers;
+  experts review a blind sample of a frozen run in `ui/human_review.py` (`evaluation/results/human/`), users
+  rate under each answer (stars, one rotating statement, reasons) and per session (`main.py`:
+  `survey_under_answer`, `session_check`); stored as monitor kinds `survey` and `survey_session`, shown in the
+  Production monitor and the Live dashboard next to the judge's scores (production judges keep the raw 1–5
+  criterion scores for this).
 - **Live dashboard** (developer mode, `core/live.py` + `ui/live_dashboard.py`): a `FeedHandler` on the root
   logger copies every `log_event` into an in-memory ring buffer (`live.FEED`, 5,000 events, seeded once from
   `logs/app.jsonl` after a restart); `live.emit` adds events that are not logged (`llm_start` from

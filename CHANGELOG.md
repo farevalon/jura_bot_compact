@@ -36,6 +36,14 @@ All notable changes to this project are documented here, in the
   condition, calls, cost, time left; `evaluation/results/live/`). Refreshes every 2–15 s between answers; in
   developer mode each answer shows its own live trace while it is written and keeps it as *Trace*. The panel's
   tabs now render only while open.
+- **Human evaluation in both tiers** (`evaluation/survey.py`): one instrument, the judge's six criteria plus
+  trust and sources as labelled 5-point Likert statements (EN/DE). Baseline: *Developer → Evaluations → Human
+  review* for 1–3 experts, a blind and shuffled sample of a frozen run (40 answers, 10 repeated), with the
+  action, legal correctness and problems; agreement with the judge (weighted kappa, bias, Spearman) and between
+  reviewers (Krippendorff's alpha); a task log and the SUS questionnaire. Production: after the stars one
+  rotating statement and, on 1–2 stars, problem chips under each answer; a skippable session check (four
+  items, UMUX-Lite in about one session in five). *Production monitor → Human ratings* and the Live dashboard
+  show response rate, ratings, problems, human vs judge and what goes with satisfaction; trends per session.
 - **Best practices** page (`docs/best-practices.md`): the project's practices for frontend, backend, LLM
   access, RAG, agent, safety, observability, evaluation, testing and documentation, written for any LLM app.
 - **Future features** page (`docs/future-features.md`): anonymization of cases and queries, voice chat,

@@ -66,6 +66,8 @@ Generated from the docstrings.
 
 ::: jura_bot_compact.evaluation.production
 
+::: jura_bot_compact.evaluation.survey
+
 ::: jura_bot_compact.chat.tools
 
 ::: jura_bot_compact.chat.agent
@@ -93,5 +95,7 @@ Generated from the docstrings.
 ::: jura_bot_compact.ui.devtools
 
 ::: jura_bot_compact.ui.live_dashboard
+
+::: jura_bot_compact.ui.human_review
 
 ::: jura_bot_compact.ui.evaluation_panel

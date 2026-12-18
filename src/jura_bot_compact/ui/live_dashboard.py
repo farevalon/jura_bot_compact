@@ -20,9 +20,10 @@ import streamlit as st
 
 from jura_bot_compact.core import config, live
 from jura_bot_compact.core.prompts import load_prompt, prompt_profile
-from jura_bot_compact.evaluation import monitor
+from jura_bot_compact.evaluation import monitor, survey
 from jura_bot_compact.ui.evaluation_panel import (
     PRODUCTION_FREE,
+    PRODUCTION_HUMAN,
     PRODUCTION_JUDGED,
     PRODUCTION_REFERENCED,
     session_trend,
@@ -149,7 +150,11 @@ def tool_frame(events: list[dict[str, Any]]) -> pd.DataFrame:
 
 def metrics_frame(rows: list[dict[str, Any]], judging: set[str]) -> pd.DataFrame:
     """This session's answers with their checks as they arrive; `judging` = answers whose judge is still running."""
-    names = [n for n in (*PRODUCTION_FREE, *PRODUCTION_JUDGED, *PRODUCTION_REFERENCED) if any(n in r for r in rows)]
+    names = [
+        n
+        for n in (*PRODUCTION_HUMAN, *PRODUCTION_JUDGED, *PRODUCTION_FREE, *PRODUCTION_REFERENCED)
+        if any(n in r for r in rows)
+    ]
     table = []
     for n, row in enumerate(rows, 1):
         status = (
@@ -424,17 +429,18 @@ def _session_view(feed: live.LiveFeed, session_id: str, monitor_dir: Path, key: 
         st.caption("No events in this session yet: assess a case.")
 
     st.markdown("**Metrics of this session's answers** (filled in as the checks finish)")
-    checked = monitor.answers(monitor_dir, session_id)
+    checked = survey.human_columns(monitor.answers(monitor_dir, session_id))
     if checked:
         table = metrics_frame(checked, pending_answers(events))
-        rates = [m for m in (*PRODUCTION_JUDGED, *PRODUCTION_FREE[:2]) if m in table and table[m].notna().any()]
+        rates = [m for m in ("csat", *PRODUCTION_JUDGED, *PRODUCTION_FREE[:2]) if m in table and table[m].notna().any()]
         st.dataframe(
             table,
             hide_index=True,
             key=f"live_metrics_{key}",
             alt="Each answer of this session with its free and judged checks; empty cells are still running",
             column_config={m: st.column_config.ProgressColumn(min_value=0, max_value=1, format="%.2f")
-                           for m in (*PRODUCTION_JUDGED, *PRODUCTION_REFERENCED, *PRODUCTION_FREE[:2])},
+                           for m in (*PRODUCTION_HUMAN, *PRODUCTION_JUDGED, *PRODUCTION_REFERENCED,
+                                     *PRODUCTION_FREE[:2])},
         )  # fmt: skip
         if rates:
             st.echarts_chart(answer_metrics_spec(table, rates), height=260, key=f"live_metric_chart_{key}",
@@ -461,8 +467,9 @@ def _session_view(feed: live.LiveFeed, session_id: str, monitor_dir: Path, key: 
 
 
 def _sessions_view(monitor_dir: Path, key: str) -> None:
-    rows = monitor.answers(monitor_dir)
-    names = [m for m in (*PRODUCTION_JUDGED, *PRODUCTION_FREE[:2], "seconds", "cost") if any(m in r for r in rows)]
+    rows = survey.human_columns(monitor.answers(monitor_dir))
+    candidates = (*PRODUCTION_JUDGED, *PRODUCTION_HUMAN, *PRODUCTION_FREE[:2], "seconds", "cost")
+    names = [m for m in candidates if any(m in r for r in rows)]
     if not names:
         st.caption("No checked answers yet.")
         return

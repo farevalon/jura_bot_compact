@@ -29,6 +29,7 @@ from jura_bot_compact.core import config, diagnostics
 from jura_bot_compact.core.logs import LOG_FILE
 from jura_bot_compact.evaluation import question_tags
 from jura_bot_compact.ui.evaluation_panel import render_baseline, render_production
+from jura_bot_compact.ui.human_review import render_human_review
 from jura_bot_compact.ui.live_dashboard import render_live_dashboard
 
 THRESHOLD_COLOR = "#d62728"
@@ -454,18 +455,21 @@ def render_eval_runs(folder: Path, key: str) -> None:
 EVALUATION_VIEWS = {
     "baseline": ":material/science: Baseline & re-runs",
     "production": ":material/monitoring: Production monitor",
+    "human": ":material/person_check: Human review",
     "runs": ":material/analytics: All runs",
 }
 
 
 def render_evaluations(results: Path, session: dict[str, Any], budget: float, key: str) -> None:
-    """Three views: the baseline experiments, the production monitor, and every saved run by suite."""
+    """Four views: the baseline experiments, the expert human review, the production monitor, every saved run."""
     view = st.segmented_control(
         "View", list(EVALUATION_VIEWS), format_func=EVALUATION_VIEWS.get, default="baseline", required=True,
         key=f"eval_view_{key}", label_visibility="collapsed",
     )  # fmt: skip
     if view == "baseline":
         render_baseline(results, key)
+    elif view == "human":
+        render_human_review(results, key)
     elif view == "production":
         render_production(config.MONITOR_DIR, config.PRODUCTION_DIR, results, session.get("id", ""), budget, key)
     else:

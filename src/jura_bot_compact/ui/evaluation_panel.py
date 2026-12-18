@@ -14,7 +14,7 @@ import pandas as pd
 import streamlit as st
 
 from jura_bot_compact.core import diagnostics
-from jura_bot_compact.evaluation import baseline, feedback, monitor, rubric, smoke
+from jura_bot_compact.evaluation import baseline, feedback, monitor, rubric, smoke, survey
 from jura_bot_compact.evaluation.experiments import QUALITY_METRICS, compare_with_baseline, margin_for
 
 EXPERIMENTS = {
@@ -39,6 +39,7 @@ LOWER_IS_BETTER = {"cost", "seconds", "over_refusal", "missed_guardrail", "groun
 PRODUCTION_FREE = ["citation_integrity", "sections_in_sources", "result_line", "notice", "parameter_accuracy"]
 PRODUCTION_JUDGED = ["overall", "faithfulness", "context_precision"]
 PRODUCTION_REFERENCED = ["ref_overall", "ref_aspect_recall", "ref_context_recall"]
+PRODUCTION_HUMAN = ["csat", *(f"hu_{i}" for i in survey.QUALITY_ITEMS)]  # human ratings on 0-1 (survey.py)
 REGRESSED_COLOR = "#d62728"
 
 
@@ -569,6 +570,81 @@ def _render_smoke(data: dict[str, Any], key: str) -> None:
     )
 
 
+def human_summary(rows: list[dict[str, Any]]) -> pd.DataFrame:
+    """The human ratings of the production answers: satisfaction (stars) and each rotating item."""
+    table = [{"item": "satisfaction (stars)", **survey.likert_summary([r.get("stars") for r in rows])}]
+    table += [
+        {"item": i, **survey.likert_summary([r.get(survey.field(i)) for r in rows])} for i in survey.QUALITY_ITEMS
+    ]
+    return pd.DataFrame(table)
+
+
+def session_check_summary(checks: list[dict[str, Any]]) -> pd.DataFrame:
+    """The session checks: each Likert item and UMUX-Lite (0-100, with its SUS equivalent)."""
+    sent = [c for c in checks if not c.get("skipped")]
+    table = [{"item": i, **survey.likert_summary([c.get(survey.field(i)) for c in sent])} for i in survey.SESSION_ITEMS]
+    umux = [survey.umux_lite(c["h_umux_needs"], c["h_umux_easy"])["umux_lite"] for c in sent
+            if c.get("h_umux_needs") and c.get("h_umux_easy")]  # fmt: skip
+    if umux:
+        table.append({"item": "UMUX-Lite (0-100)", "n": len(umux), "mean": round(sum(umux) / len(umux), 1)})
+    return pd.DataFrame(table)
+
+
+def reasons_spec(counts: dict[str, int]) -> dict[str, Any]:
+    frame = pd.DataFrame({"reason": list(counts), "answers": list(counts.values())})
+    return {
+        "tooltip": {"trigger": "axis"},
+        "dataset": {"source": frame},
+        "xAxis": {"type": "value", "minInterval": 1},
+        "yAxis": {"type": "category", "inverse": True},
+        "grid": {"left": 120},
+        "series": [{"type": "bar", "name": "answers", "encode": {"y": "reason", "x": "answers"}}],
+    }
+
+
+def render_human_ratings(rows: list[dict[str, Any]], checks: list[dict[str, Any]], key: str) -> None:
+    """Production tier of the human evaluation: response rate, ratings, reasons, session checks, human vs judge
+    and what goes with satisfaction."""
+    st.markdown("**Human ratings** (stars, the rotating statement under each answer, the session check)")
+    rate = survey.response_rate(rows)
+    sent = [c for c in checks if not c.get("skipped")]
+    with st.container(horizontal=True):
+        st.metric("Response rate", f"{rate:.0%}" if rate is not None else "-", border=True,
+                  help="Rated answers / checked answers; when it is low, every rating statistic is biased")  # fmt: skip
+        st.metric("Rated answers", sum(isinstance(r.get("stars"), int) for r in rows), border=True)
+        st.metric("Session checks", len(sent), border=True, help=f"{len(checks) - len(sent)} skipped")
+    if not any(isinstance(r.get("stars"), int) for r in rows) and not sent:
+        st.caption("No human ratings yet: rate an answer with the stars below it.")
+        return
+    st.dataframe(
+        human_summary(rows), hide_index=True, key=f"prod_human_{key}",
+        alt="Human ratings per item: n, median, top-2-box share and mean (0-1) with its 95% interval",
+        column_config={"mean": st.column_config.ProgressColumn(min_value=0, max_value=1, format="%.2f")},
+    )  # fmt: skip
+    counts = survey.reason_counts(rows)
+    if any(counts.values()):
+        _chart(reasons_spec(counts), f"prod_reasons_{key}", "How often each problem was chosen after a low rating",
+               height=60 + 30 * len(counts))  # fmt: skip
+    if sent:
+        st.dataframe(session_check_summary(checks), hide_index=True, key=f"prod_session_check_{key}",
+                     alt="The session check items and UMUX-Lite over all sessions")  # fmt: skip
+    agreement = [a for a in survey.judge_agreement(rows) if a["n"]]
+    if agreement:
+        st.markdown("**Human vs judge** on the same answers (rotating statement against the judge's criterion)")
+        st.dataframe(pd.DataFrame(agreement), hide_index=True, key=f"prod_human_judge_{key}",
+                     alt="Agreement between the user's rating and the judge per criterion")  # fmt: skip
+    features = [*rubric.CRITERIA, "overall", "citation_integrity", "sections_in_sources", "result_line", "seconds",
+                "cost", "tool_errors"]  # fmt: skip
+    if drivers := survey.drivers(rows, "stars", features):
+        st.markdown("**What goes with satisfaction:** Spearman's rho of the stars with each check")
+        st.dataframe(pd.DataFrame(drivers), hide_index=True, key=f"prod_drivers_{key}",
+                     alt="Correlation of the user's stars with each judged and code check")  # fmt: skip
+    st.caption(
+        "Caveats: people rate mostly when unhappy (self-selection), so compare with the experts' random-sample "
+        "reviews; small samples, so read n and the intervals; single user until the app has a login."
+    )
+
+
 @st.fragment
 def render_production(folder: Path, goldens: Path, results: Path, session_id: str, budget: float, key: str) -> None:
     """Production monitor: this app session's checks, the review queue, the trend over sessions, the smoke tests."""
@@ -648,14 +724,18 @@ def render_production(folder: Path, goldens: Path, results: Path, session_id: st
                     feedback.review(goldens, item["id"], "rejected")
                     st.rerun(scope="fragment")
 
+    render_human_ratings(rows, monitor.session_surveys(folder), key)
+
+    rated = survey.human_columns(rows)
+    human = [m for m in PRODUCTION_HUMAN if any(m in r for r in rated)]
     metric = st.segmented_control(
         "Trend of",
-        [*PRODUCTION_JUDGED, *PRODUCTION_FREE[:2]],
+        [*PRODUCTION_JUDGED, *PRODUCTION_FREE[:2], *human],
         default="overall",
         required=True,
         key=f"prod_metric_{key}",
     )
-    trend = session_trend(rows, metric)
+    trend = session_trend(rated, metric)
     if len(trend) > 1:
         _chart(
             trend_spec(trend, metric),

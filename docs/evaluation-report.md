@@ -581,6 +581,33 @@ only for the variants whose context recall is not significantly worse than the r
 - **Smoke test:** 8 frozen cases (`config.SMOKE_CASES`) once per new configuration fingerprint, compared with
   the baseline rows of E1 (`system`) and E3 (reference model).
 
+### 11.4a Human evaluation (both tiers)
+
+The judge needs a human reference, and satisfaction is not the same as quality, so humans rate in both tiers
+with one instrument (`evaluation/survey.py`): the judge's six criteria as statements ("The answer addresses my
+question", "It covers the points that matter", "It tells me what to do next", "It is easy to follow", "It
+explains why", "Its tone is appropriate"), plus "I trust this answer" and "The sources helped me check it", on
+a labelled 5-point Likert scale (strongly disagree to strongly agree; *can't judge* is not counted). Likert
+answers are ordinal: reported as n, median, top-2-box share (4–5) and mean on 0–1 with a bootstrap interval.
+
+- **Baseline (expert review):** 1–3 experts rate a blind, shuffled sample of a frozen experiment's answers
+  (40 answers stratified by condition and case, the last 10 shown again), in *Developer → Evaluations → Human
+  review*: all eight statements, what the answer does (answer / decline / ask back), legally correct (yes /
+  partly / no / can't tell), problems and a comment. Results: per condition and item; against the judge on the
+  same answers (quadratic-weighted kappa, share within one point, bias = judge minus human, Spearman's rho);
+  between experts, or within one expert on the repeats (Krippendorff's alpha, ordinal). A task study (five
+  fixed tasks: solved, minutes, effort) and the System Usability Scale complete it.
+- **Production (compact):** under each answer one click (the stars = satisfaction, CSAT); then one statement
+  of the eight, rotating per answer, so every item gets a trend without a long form; after 1–2 stars the
+  problems as chips. After the first answer, a session check (about 20 seconds, skippable): useful, trust,
+  effort, "I would use it to prepare a real case"; UMUX-Lite (2 items, 7-point, with its SUS equivalent) in
+  about every 5th session. Scores and fixed labels only, in the monitor files (`survey`, `survey_session`).
+- **Views:** *Production monitor → Human ratings* (response rate, ratings per item, problems, session checks,
+  human vs judge per criterion, Spearman's rho of the stars with each check: what goes with satisfaction) and
+  the trend over sessions for satisfaction and each item; *Live* shows them per answer.
+- **Caveats:** people rate mostly when unhappy (compare with the experts' random sample), samples are small
+  (read n and the intervals), and the app has one user until it has a login.
+
 ### 11.5 How to run (costs money)
 
 ```bash

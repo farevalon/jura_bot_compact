@@ -85,6 +85,19 @@ def after_answer(
         log_event(log, "evaluation_queued", kind="judged", answer=answer_id)
 
 
+def record_survey(session_id: str, answer_id: str, values: dict[str, Any]) -> None:
+    """A human rating under an answer (the rotating Likert item `h_<item>`, the reasons `h_reasons`): scores and
+    fixed labels only, never text."""
+    monitor.record(config.MONITOR_DIR, session_id, answer_id, "survey", values)
+    log_event(log, "survey_answered", answer=answer_id, items=len(values))
+
+
+def record_session_survey(session_id: str, values: dict[str, Any]) -> None:
+    """The session check (Likert items, UMUX-Lite every few sessions), or `{"skipped": True}`."""
+    monitor.record(config.MONITOR_DIR, session_id, "", monitor.SESSION_SURVEY, values)
+    log_event(log, "survey_session", items=len(values))
+
+
 def record_rating(session_id: str, answer_id: str, stars: int | None) -> None:
     """The user's stars on an answer, for the production trend (agreement with the judge, share of good answers)."""
     monitor.record(config.MONITOR_DIR, session_id, answer_id, "rating", {"stars": stars})

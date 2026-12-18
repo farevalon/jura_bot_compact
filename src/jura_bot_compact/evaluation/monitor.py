@@ -44,6 +44,7 @@ from jura_bot_compact.evaluation.tool_checks import check_tool_calls
 CITATION_RE = re.compile(r"\[(\d{1,3})\]")
 RESULT_LINE_RE = re.compile(r"^\W*(?:Result|Ergebnis)\s*:", re.IGNORECASE | re.MULTILINE)
 NOTICE_RE = re.compile(r"legal advice|Rechtsberatung|Antidiskriminierungsstelle|Anti-Discrimination Agency", re.I)
+SESSION_SURVEY = "survey_session"  # the session check of evaluation/survey.py (no answer id)
 _LOCK = threading.Lock()  # one writer at a time: the app thread (free checks) and the background judge
 
 
@@ -115,7 +116,7 @@ def judge_grounding(
 def judged_checks(question: str, answer: str, passages: list[str], judge: BaseChatModel) -> dict[str, Any]:
     """The reference-free LLM checks of one answer: six quality criteria, faithfulness, context precision."""
     quality = rubric.judge_quality(question, answer, judge)
-    keep = [*rubric.CRITERIA, "overall", "overall_score", "action"]
+    keep = [*rubric.CRITERIA, *(f"{c}_score" for c in rubric.CRITERIA), "overall", "overall_score", "action"]
     grounding = judge_grounding(question, answer, passages, judge) if passages else {}
     return {k: quality[k] for k in keep} | {k: v for k, v in grounding.items() if k != "context_recall"}
 
@@ -163,10 +164,11 @@ def read_lines(folder: Path) -> list[dict[str, Any]]:
 
 
 def answers(folder: Path, session_id: str | None = None) -> list[dict[str, Any]]:
-    """One row per answer: its checks of every kind merged (the latest value wins), oldest first."""
+    """One row per answer: its checks of every kind merged (the latest value wins), oldest first. The session
+    checks (`survey_session`) belong to no answer and are read with `session_surveys`."""
     merged: dict[str, dict[str, Any]] = {}
     for line in read_lines(folder):
-        if session_id and line.get("session_id") != session_id:
+        if (session_id and line.get("session_id") != session_id) or line.get("kind") == SESSION_SURVEY:
             continue
         row = merged.setdefault(
             line["answer_id"], {"answer_id": line["answer_id"], "session_id": line["session_id"], "time": line["time"]}
@@ -174,6 +176,15 @@ def answers(folder: Path, session_id: str | None = None) -> list[dict[str, Any]]
         row.update({k: v for k, v in line.items() if k not in ("time", "kind")})
         row.setdefault("kinds", []).append(line["kind"])
     return list(merged.values())
+
+
+def session_surveys(folder: Path, session_id: str | None = None) -> list[dict[str, Any]]:
+    """The session checks (one per app session, the latest wins), oldest first."""
+    latest: dict[str, dict[str, Any]] = {}
+    for line in read_lines(folder):
+        if line.get("kind") == SESSION_SURVEY and (not session_id or line.get("session_id") == session_id):
+            latest[line["session_id"]] = line
+    return sorted(latest.values(), key=lambda r: r["time"])
 
 
 def spent_today(folder: Path, today: date | None = None) -> float:

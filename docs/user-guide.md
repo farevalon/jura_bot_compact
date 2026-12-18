@@ -190,13 +190,17 @@ you learned of it. For compensation, give your monthly gross salary.
 - **App log:** the end of `logs/app.jsonl` (one JSON object per line), filtered by level, event and text (an
   id, a model or a tool), with counts and a download. Select a line to see every line of its answer: the model
   calls, tool calls with their duration, and the result. The log holds ids, counts and timings, never your text.
-- **Evaluations**, in three views:
+- **Evaluations**, in four views:
   - *Baseline & re-runs:* the experiments (E1 system prompt, E2 retrieval, E3 model, E4 embedding model,
     E5 chunking). For a run: whether the factor mattered (difference to the reference condition with its 95%
     interval, as a table and a forest plot), the spread per condition, one line per question across the
     conditions, every metric per question with a heatmap, for E1 the guardrail's confusion matrix, how far two
     measures of the same thing agree, for E3 the best model per metric and cost against quality. A re-run is
     compared with the frozen baseline: *non-inferior*, *inconclusive* or *regressed*.
+  - *Human review:* for experts: rate a blind sample of a frozen experiment's answers on the same statements as
+    the judge (plus the action and legal correctness), one answer at a time with a pseudonym, resumable; then
+    the results per condition, against the judge and between reviewers; a task log and the usability
+    questionnaire (SUS).
   - *Production monitor:* the checks of every answer (see [Production evaluation](#production-evaluation)):
     this session's answers, a review list of failed checks and low ratings, the queue of feedback waiting for
     review (accept, edit or reject), the trend over sessions with marks where the model, prompt or retrieval
@@ -357,6 +361,19 @@ the answers. Evaluations 2 and 3 show their expected cost before you start.
 evaluation)* and give each answer one to five stars. The app then shows your average, the judge's average and
 how often you and the judge are at most one star apart. This tells you how far you can trust the judge. The
 CSV download includes your stars.
+
+## Rating answers and sessions
+
+- **Stars** under an answer: how satisfied you are with it, one click.
+- After the stars, **one more statement** (optional), a different one for each answer, e.g. *It tells me what
+  to do next* or *I trust this answer*, from *strongly disagree* to *strongly agree* (or *can't judge*).
+- After one or two stars, **What was the problem?**: pick one or more reasons (wrong law, missed facts, wrong
+  deadline or amount, sources, too long, didn't answer).
+- **How was this session?** (below the answers, about 20 seconds, optional): four statements on the session; in
+  some sessions two more on the app as a whole. *Not now* hides it for this session.
+
+Only the numbers and the chosen reasons are stored, no text. They show, with the judge's scores, in
+*Settings → Developer* (*Production monitor* and *Live*).
 
 ## Feedback on an answer
 

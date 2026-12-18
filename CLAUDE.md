@@ -149,6 +149,12 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
   (`evaluation/smoke.py`, `config.SMOKE_CASES`). Monitor files hold scores only (`config.MONITOR_DIR`). Tests:
   the autouse `production_sandbox` fixture in `tests/conftest.py` redirects these folders and replaces `POOL`.
   Views: `ui/evaluation_panel.py` (Baseline & re-runs, Production monitor), opened from `ui/devtools.py`.
+  Human evaluation (`evaluation/survey.py`): the judge's six criteria + trust + sources as labelled 5-point
+  Likert statements (texts `sv_*` in `ui/i18n.py`); baseline expert review of a blind sample in
+  `ui/human_review.py` (Evaluations → Human review, `evaluation/results/human/`); production: stars, then one
+  rotating statement (`survey.rotating_item`) and reasons under each answer, a session check
+  (`session_check`, UMUX-Lite in ~1 of 5 sessions); monitor kinds `survey` / `survey_session`
+  (`monitor.session_surveys`); scores and fixed labels only.
 - Settings view in `main.py`: sections *Model and prompt* (name kept; it holds model, retrieval and the
   system prompt), *Knowledge base* (laws form `laws_form` first), *Usage and ratings*, *Evaluation*, *Developer*; its widgets
   use `persist_state="session"` so they keep values while hidden. `render_prompt` is the prompt viewer

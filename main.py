@@ -56,7 +56,7 @@ from jura_bot_compact.core.logs import LOG_FILE, SESSION_ID, log_context, log_ev
 from jura_bot_compact.core.prompts import load_prompt, prompt_profile
 from jura_bot_compact.core.usage import UsageTracker
 from jura_bot_compact.data import federal_laws
-from jura_bot_compact.evaluation import behaviour, human, judge, load_questions, production
+from jura_bot_compact.evaluation import behaviour, human, judge, load_questions, production, survey
 from jura_bot_compact.evaluation.harness import judge_settings
 from jura_bot_compact.evaluation.retrieval import evaluate
 from jura_bot_compact.privacy.pseudonymizer import Pseudonymizer
@@ -300,6 +300,84 @@ def rate(session: dict[str, Any], message_id: str) -> None:
         production.record_rating(session["id"], message_id, value + 1 if value is not None else None)
     except OSError as exc:  # boundary: a full or read-only disk must not break the rating
         log_event(log, "evaluation_failed", logging.WARNING, kind="rating", error=type(exc).__name__)
+
+
+def message_of(session: dict[str, Any], message_id: str) -> dict[str, Any]:
+    return next(m for m in session["messages"] if m.get("id") == message_id)
+
+
+def save_answer_survey(session: dict[str, Any], message_id: str, item: str) -> None:
+    """The rotating Likert item under an answer, or the reasons after a low rating (scores and labels only)."""
+    msg = message_of(session, message_id)
+    answers = msg.setdefault("survey", {})
+    if item == "reasons":
+        value = list(ss.get(f"sv_reasons_{message_id}") or [])
+        record = {"h_reasons": value}
+    else:
+        value = ss.get(f"sv_{message_id}")
+        record = {survey.field(item): value, "h_item": item}
+    answers[item] = value
+    persist(session)
+    try:
+        production.record_survey(session["id"], message_id, record)
+    except OSError as exc:  # boundary: a full or read-only disk must not break the rating
+        log_event(log, "evaluation_failed", logging.WARNING, kind="survey", error=type(exc).__name__)
+
+
+def send_session_survey(session: dict[str, Any], sent: bool) -> None:
+    """The session check: the Likert items (and UMUX-Lite) when sent, a skip otherwise."""
+    sid = session["id"]
+    items = [*survey.SESSION_ITEMS, *(survey.UMUX_ITEMS if survey.with_umux(sid) else [])]
+    values: dict[str, Any] = {"skipped": True}
+    if sent:
+        values = {survey.field(i): ss.get(f"svs_{i}_{sid}") for i in items if ss.get(f"svs_{i}_{sid}") is not None}
+    session["survey"] = "done" if sent else "skipped"
+    persist(session)
+    try:
+        production.record_session_survey(sid, values)
+    except OSError as exc:  # boundary: as above
+        log_event(log, "evaluation_failed", logging.WARNING, kind="survey_session", error=type(exc).__name__)
+
+
+def survey_under_answer(session: dict[str, Any], msg: dict[str, Any]) -> None:
+    """After the stars: one rotating quality statement (labelled 5-point Likert) and, on 1-2 stars, reasons."""
+    item = survey.rotating_item(msg["id"])
+    answers = msg.get("survey", {})
+    st.segmented_control(
+        f"{T('sv_more')}: *{T(f'sv_{item}')}*", [*survey.LIKERT, survey.CANT_JUDGE], key=f"sv_{msg['id']}",
+        default=answers.get(item), format_func=lambda v: T(f"sv_scale_{v}"),
+        on_change=save_answer_survey, args=(session, msg["id"], item),
+    )  # fmt: skip
+    if (msg.get("rating") or 5) <= 2:
+        st.pills(
+            T("sv_reasons"), survey.REASONS, selection_mode="multi", key=f"sv_reasons_{msg['id']}",
+            default=answers.get("reasons") or None, format_func=lambda r: T(f"sv_reason_{r}"),
+            on_change=save_answer_survey, args=(session, msg["id"], "reasons"),
+        )  # fmt: skip
+
+
+def session_check(session: dict[str, Any]) -> None:
+    """The short check at the end of a session's answers: four Likert statements, UMUX-Lite in some sessions."""
+    if session.get("survey") == "done":
+        st.caption(T("sv_thanks"))
+        return
+    if session.get("survey") == "skipped":
+        return
+    sid = session["id"]
+    with st.expander(T("sv_session_title"), icon=":material/fact_check:"):
+        with st.form(f"sv_session_{sid}", border=False):
+            for item in survey.SESSION_ITEMS:
+                st.segmented_control(T(f"sv_{item}"), [*survey.LIKERT, survey.CANT_JUDGE], key=f"svs_{item}_{sid}",
+                                     format_func=lambda v: T(f"sv_scale_{v}"))  # fmt: skip
+            if survey.with_umux(sid):
+                st.caption(T("sv_umux_scale"))
+                for item in survey.UMUX_ITEMS:
+                    st.segmented_control(T(f"sv_{item}"), list(range(1, 8)), key=f"svs_{item}_{sid}")
+            with st.container(horizontal=True):
+                st.form_submit_button(T("sv_send"), on_click=send_session_survey, args=(session, True),
+                                      key=f"sv_send_{sid}")  # fmt: skip
+                st.form_submit_button(T("sv_skip"), on_click=send_session_survey, args=(session, False),
+                                      key=f"sv_skip_{sid}")  # fmt: skip
 
 
 def question_of(session: dict[str, Any], message_id: str) -> str:
@@ -957,6 +1035,8 @@ if ss.view == "session":
                         on_change=rate,
                         args=(session, msg["id"]),
                     )
+                    if msg.get("rating"):  # one click first; then one optional statement
+                        survey_under_answer(session, msg)
                     if done := msg.get("feedback"):
                         st.caption(T(f"feedback_{done}"))
                     else:
@@ -968,6 +1048,8 @@ if ss.view == "session":
                                             help=T("feedback_consent_help"))  # fmt: skip
                                 st.form_submit_button(T("feedback_send"), on_click=send_feedback,
                                                       args=(session, msg["id"]))  # fmt: skip
+            if any(m["role"] == "assistant" and m.get("model") for m in session["messages"]):
+                session_check(session)
             if len(session["messages"]) == 1:
                 if st.button(
                     T("assess"),
