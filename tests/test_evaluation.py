@@ -3,6 +3,7 @@
 import json
 from dataclasses import replace
 
+import pytest
 from langchain_core.messages import AIMessage
 
 from jura_bot_compact.chat.safety import CANARY
@@ -298,3 +299,20 @@ def test_question_salaries_does_not_take_a_claimed_sum_for_the_salary():
 
     text = "On 24 August 2025 I claimed 40,000 euros in writing; I earn 4,000 euros gross a month."
     assert 4000 in question_salaries(text) and 40000 not in question_salaries(text)
+
+
+def test_cost_cap_stops_new_tasks():
+    spent = [0.0]
+
+    def task(i):
+        spent[0] += 0.4
+        return i
+
+    judge.set_cost_cap(lambda: spent[0], 1.0)
+    try:
+        with pytest.raises(judge.BudgetExceeded):
+            judge.run_parallel([(str(i), lambda i=i: task(i)) for i in range(10)], workers=1)
+        assert spent[0] == pytest.approx(1.2)  # three tasks ran, then the cap stopped the rest
+    finally:
+        judge.set_cost_cap(None)
+    assert judge.run_parallel([("x", lambda: 1)]) == [1]  # no cap any more

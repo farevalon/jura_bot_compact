@@ -6,10 +6,11 @@ Two stages, cheap first:
    retrieved passages against the golden's expected answer. No answers are generated: embedding calls cost
    little, the context judges a few cents. Query translation is on, as in the app, but each question is
    translated once and the same variants are used for every condition, so only the factor differs.
-2. Answers (`--with-answers`): the reference and the variants whose context recall is not significantly worse
-   than the reference answer every question (`--repeats` times) with the chat model fixed; scored by the
-   answer-quality judge and faithfulness (RAGAS and DeepEval). A variant that does not improve the passages is
-   unlikely to improve the answers, so it is not paid for.
+2. Answers (`--with-answers`): the reference and at most two variants (`selected_variants`: not significantly
+   worse in context recall, better in hit@5 or context precision, largest context recall gain first) answer
+   every question (`--repeats` times) with the chat model fixed; scored by the answer-quality judge and
+   faithfulness (RAGAS and DeepEval). A variant that does not improve the passages is unlikely to improve the
+   answers, so it is not paid for.
 
 E4 changes `embedding_model` (`--embedding-models`, the first is the reference); E5 changes the splitting of the
 same documents (`--chunkings`, variants in `config.CHUNKINGS`, reference "current"). Every new chunk text is
@@ -65,6 +66,8 @@ RETRIEVAL_METRICS = [
 ]
 ANSWER_METRICS = [*QUALITY_METRICS, "ragas:faithfulness", "deepeval:Faithfulness"]
 FILTER_METRIC = "ragas:context_recall"  # stage 2 skips variants significantly worse than the reference here
+GAIN_METRICS = ["hit@5", "ragas:llm_context_precision_with_reference"]  # and those better on neither
+MAX_ANSWERED = 2  # at most this many variants besides the reference get the answer stage (cost)
 VARIANTS = {"embedding_model": "--embedding-models", "chunking": "--chunkings"}
 
 
@@ -181,6 +184,23 @@ def passed_filter(rows: list[dict[str, Any]], reference: str, value: str) -> boo
     return delta is None or delta["high"] is None or delta["high"] >= 0
 
 
+def selected_variants(rows: list[dict[str, Any]], values: list[str], limit: int = MAX_ANSWERED) -> list[str]:
+    """The variants for stage 2, by a rule fixed before the run (report section 11.3): not significantly worse
+    in context recall, better (point estimate) in hit@5 or context precision, then the `limit` with the largest
+    context recall gain. The reference always answers."""
+    reference, gains = values[0], {}
+    for value in values[1:]:
+        if not passed_filter(rows, reference, value):
+            continue
+        base = [r for r in rows if r["condition"] == reference]
+        other = [r for r in rows if r["condition"] == value]
+        better = [d for m in GAIN_METRICS if (d := diagnostics.paired_delta(base, other, m)) and d["delta"] > 0]
+        if better:
+            recall = diagnostics.paired_delta(base, other, FILTER_METRIC) or {"delta": 0.0}
+            gains[value] = recall["delta"] or 0.0
+    return [reference, *sorted(gains, key=gains.__getitem__, reverse=True)[:limit]]
+
+
 def answer_stage(experiment, values, kbs, settings, tracker, judge, repeats) -> list[dict[str, Any]]:
     questions = cases()
     jobs = [(v, q, r) for v in values for q in questions for r in range(repeats)]
@@ -222,7 +242,7 @@ def run_experiment(name: str, request, settings, tracker, judge, experiment) -> 
     values = option_list(config, VARIANTS[name])
     rows, kbs = retrieval_stage(name, values, settings, tracker, judge)
     if config.getoption("--with-answers"):
-        kept = [v for v in values if v == values[0] or passed_filter(rows, values[0], v)]
+        kept = selected_variants(rows, values)
         rows += answer_stage(name, kept, kbs, settings, tracker, judge, max(1, config.getoption("--repeats")))
     experiment(name, name, [*RETRIEVAL_METRICS, *ANSWER_METRICS]).extend(rows)
     return rows

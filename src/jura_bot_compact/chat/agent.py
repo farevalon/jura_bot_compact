@@ -127,8 +127,23 @@ def run_agent(
             results = "\n\n".join(str(m.content) for m in messages if isinstance(m, ToolMessage))
             final = HumanMessage(f"{FINAL_NUDGE}\n\nTool results so far:\n\n{results}")
             reply = llm.invoke([*(m for m in messages if not _has_tool_calls(m)), final], config=config)
+    if not str(reply.content).strip():
+        log_empty_reply(reply)
     answer = check_answer(str(reply.content).strip()) or "Sorry, I could not produce an answer."
     return AgentResult(answer, ctx.steps, ctx.sources, round(time.monotonic() - started, 1))
+
+
+def log_empty_reply(reply: BaseMessage) -> None:
+    """Why the model returned no text: finish reason and token counts (no text), e.g. `length` with every output
+    token spent on reasoning."""
+    meta = getattr(reply, "response_metadata", None) or {}
+    usage = meta.get("token_usage") or {}
+    details = usage.get("completion_tokens_details") or {}
+    log_event(
+        log, "empty_answer", logging.WARNING, finish_reason=meta.get("finish_reason"),
+        output_tokens=usage.get("completion_tokens"), reasoning_tokens=details.get("reasoning_tokens"),
+        content_type=type(reply.content).__name__, tool_calls=len(getattr(reply, "tool_calls", None) or []),
+    )  # fmt: skip
 
 
 def laws_in(ctx: ToolContext) -> str:

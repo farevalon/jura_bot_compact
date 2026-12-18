@@ -104,6 +104,28 @@ def key_fact_recall(answer: str, key_facts: list[str]) -> float:
     return sum(fact.lower() in text for fact in key_facts) / len(key_facts)
 
 
+class BudgetExceeded(RuntimeError):
+    """An evaluation run reached its cost cap (`set_cost_cap`); the remaining tasks are not started."""
+
+
+_CAP: tuple[Callable[[], float], float] | None = None  # (spent so far, limit in USD); None = no cap
+
+
+def set_cost_cap(spent: Callable[[], float] | None, limit: float = 0.0) -> None:
+    """Stop starting evaluation tasks once `spent()` reaches `limit` (USD); `None` or a limit <= 0 removes it."""
+    global _CAP
+    _CAP = (spent, limit) if spent and limit > 0 else None
+
+
+def _capped(task: Callable[[], Any]) -> Callable[[], Any]:
+    def run() -> Any:
+        if _CAP and _CAP[0]() >= _CAP[1]:
+            raise BudgetExceeded(f"cost cap of ${_CAP[1]:.2f} reached (${_CAP[0]():.4f} spent)")
+        return task()
+
+    return run
+
+
 def run_parallel(
     tasks: Sequence[tuple[str, Callable[[], Any]]],
     on_done: Callable[[int, int, str], None] = lambda _done, _total, _label: None,
@@ -112,11 +134,13 @@ def run_parallel(
     """Run (label, task) pairs `workers` at a time; results in task order.
 
     The evaluation calls wait for the API, so threads overlap the waiting. `on_done(done, total, label)` runs in
-    the calling thread after each task, so it may update the UI. Tasks must not touch the UI themselves.
+    the calling thread after each task, so it may update the UI. Tasks must not touch the UI themselves. With a
+    cost cap (`set_cost_cap`) a task is not started once the cap is reached: it raises `BudgetExceeded`, so at
+    most the tasks already running overshoot it.
     """
     results: list[Any] = [None] * len(tasks)
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
-        futures = {pool.submit(task): i for i, (_, task) in enumerate(tasks)}
+        futures = {pool.submit(_capped(task)): i for i, (_, task) in enumerate(tasks)}
         for done, future in enumerate(as_completed(futures), start=1):
             i = futures[future]
             results[i] = future.result()

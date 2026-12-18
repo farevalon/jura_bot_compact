@@ -18,7 +18,13 @@ Three levels of the agent evaluation, plus RAG performance and cost:
 and RAGAS and DeepEval RAG metrics on the same answers (the model writes the search queries, so the context
 metrics measure its retrieval behaviour too), cost and seconds per answer.
 
-Run (baseline):  deepeval test run tests/evals/test_model_comparison.py --evals --repeats 2 --freeze-baseline
+`--eval-scorers` picks the scorers (default all four: ragas, deepeval, verdicts, judge). The tool checks are
+deterministic and always run. The 2026-12-18 baseline used `verdicts,judge` (what H4 names; E2 measured RAGAS
+and DeepEval on the same kind of answers) and `--repeats 1` (the noise floor comes from E1/E2's repeats).
+
+Run (baseline):  deepeval test run tests/evals/test_model_comparison.py --evals --repeats 1 --freeze-baseline \
+    --eval-models anthropic/claude-haiku-5.5,deepseek/deepseek-v4.1-flash,google/gemini-3.1-flash-lite \
+    --eval-scorers verdicts,judge --max-cost 0.6
 """
 
 from __future__ import annotations
@@ -118,7 +124,12 @@ def e3_rows(request, settings, kb, tracker, judge, ragas_judge, experiment) -> l
 
     answered = run_parallel([(f"{m}: {c['id']}#{r}", lambda m=m, c=c: answer(m, c)) for m, c, r in jobs])
     samples = [s for s, _ in answered]
-    ragas = ragas_scores(samples, [c for _, c, _ in jobs], settings, tracker)
+    scorers = set(option_list(config, "--eval-scorers"))
+    ragas = (
+        ragas_scores(samples, [c for _, c, _ in jobs], settings, tracker)
+        if "ragas" in scorers
+        else [{} for _ in samples]
+    )
 
     def score(i: int) -> dict[str, Any]:
         (sample, cost), (model, case, r) = answered[i], jobs[i]
@@ -131,19 +142,21 @@ def e3_rows(request, settings, kb, tracker, judge, ragas_judge, experiment) -> l
             "answer": sample.answer,
         }
         verdicts, reasons = {}, {}
-        for metric in agent_discrete_metrics():
+        for metric in agent_discrete_metrics() if "verdicts" in scorers else []:
             try:
                 result = metric.score(llm=ragas_judge, **{k: inputs[k] for k in metric.get_variables()})
                 verdicts[metric.name], reasons[f"{metric.name}_pass"] = result.value, result.reason
             except Exception as exc:  # boundary: a failed judge call is a missing verdict
                 verdicts[metric.name], reasons[f"{metric.name}_pass"] = None, f"judge error: {exc}"[:300]
         passed = {f"{n}_pass": None if v is None else v in AGENT_PASSING[n] for n, v in verdicts.items()}
-        deep, deep_reasons = deepeval_scores(sample, case, judge)
-        quality = rubric.judge_quality(sample.question, sample.answer, judge.chat, [case["expected"]])
+        deep, deep_reasons = deepeval_scores(sample, case, judge) if "deepeval" in scorers else ({}, {})
+        quality: dict[str, Any] = {"reasons": {}}
+        if "judge" in scorers:
+            quality = rubric.judge_quality(sample.question, sample.answer, judge.chat, [case["expected"]])
         self_judged = model == judge.name
         cross = (
             rubric.judge_quality(sample.question, sample.answer, cross_judge, [case["expected"]])["overall"]
-            if self_judged
+            if self_judged and "judge" in scorers
             else None
         )
         return sample_row(sample, {}) | {

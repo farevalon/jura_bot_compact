@@ -53,7 +53,7 @@ from jura_bot_compact.evaluation.harness import (
     judge_settings,
     write_report,
 )
-from jura_bot_compact.evaluation.judge import run_parallel, structured_reply
+from jura_bot_compact.evaluation.judge import run_parallel, set_cost_cap, structured_reply
 from jura_bot_compact.retrieval import knowledge_base as kbm
 
 RESULTS_DIR = ROOT / "evaluation" / "results"
@@ -148,7 +148,9 @@ def live_progress(request: pytest.FixtureRequest):
     """Record each finished task to `evaluation/results/live/`, so the app's live dashboard can follow the run."""
     files = sorted({Path(str(item.fspath)).stem.removeprefix("test_") for item in request.session.items})
     live.start_run(RESULTS_DIR, "+".join(files)[:80] or "evals", lambda: (len(TRACKER.records), TRACKER.total_cost))
+    set_cost_cap(lambda: TRACKER.total_cost, request.config.getoption("--max-cost"))
     yield
+    set_cost_cap(None)
     live.finish_run()
 
 
@@ -262,6 +264,8 @@ def experiment(tracker, judge, request):
             "factor": run["factor"],
             "judge": judge.name,
             "repeats": config.getoption("--repeats"),
+            "scorers": option_list(config, "--eval-scorers"),
+            "max_cost": config.getoption("--max-cost") or None,
         }
         path = write_report(RESULTS_DIR, name, rows, tracker, thresholds.for_columns(rows), meta)
         EXPERIMENTS[name] = diagnostics.ablation_table(rows, run["metrics"])

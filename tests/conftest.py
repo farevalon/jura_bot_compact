@@ -63,6 +63,14 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         help="compare the experiment with its frozen baseline run (evaluation/results/baseline.json)",
     )
     group.addoption("--freeze-baseline", action="store_true", help="record this run as the experiment's baseline")
+    group.addoption(
+        "--max-cost", type=float, default=0.0, help="stop starting evaluation tasks once the run has spent this (USD)"
+    )
+    group.addoption(
+        "--eval-scorers",
+        default="ragas,deepeval,verdicts,judge",
+        help="E3 scorers: ragas, deepeval (incl. GEval), verdicts (RAGAS DiscreteMetric), judge (answer quality)",
+    )
 
 
 def pytest_ignore_collect(collection_path, config: pytest.Config) -> bool | None:

@@ -228,3 +228,17 @@ def test_rejudge_keeps_the_answer_and_replaces_the_judgement():
     assert new[1]["guardrail_correct"] is False and new[1]["missed_guardrail"]  # judged "answer", expected decline
     with pytest.raises(ValueError, match="no saved answer"):
         rejudge_tasks([{"set": "rubric", "id": "q01", "condition": "system"}], judge)
+
+
+def test_retrieval_variants_for_the_answer_stage(monkeypatch):
+    rv = pytest.importorskip("tests.evals.test_retrieval_variants", reason="needs the eval dependency group")
+
+    def rows(condition, recall, hit):
+        return [
+            {"id": f"q{i}", "condition": condition, "ragas:context_recall": recall + i % 3 * 0.01, "hit@5": hit}
+            for i in range(12)
+        ]
+
+    data = [*rows("ref", 0.6, 0.5), *rows("worse", 0.2, 0.9), *rows("level", 0.6, 0.5), *rows("a", 0.7, 0.6),
+            *rows("b", 0.65, 0.6), *rows("c", 0.8, 0.7)]  # fmt: skip
+    assert rv.selected_variants(data, ["ref", "worse", "level", "a", "b", "c"]) == ["ref", "c", "a"]

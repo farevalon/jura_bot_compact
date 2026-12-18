@@ -567,6 +567,26 @@ is reported. E4 and E5 run the retrieval stage first (hit@k, MRR, RAGAS and Deep
 recall; query variants written once and shared by all conditions) and answer only with `--with-answers`, and
 only for the variants whose context recall is not significantly worse than the reference.
 
+**Decisions for the E3–E5 runs, fixed on 2026-12-18 before they ran** (budget: under $2 in all):
+
+- **One answer per case** (`--repeats 1`) in E3–E5 and the No-RAG re-run. All cases stay in; the run-to-run
+  noise is taken from the repeats of E1 and E2 on the same kind of questions and reported next to the
+  intervals, and a difference smaller than that noise is not claimed.
+- **E3:** three models from three vendors: Claude Haiku 5.5 (reference), DeepSeek V4.1 Flash, Gemini 3.1 Flash
+  Lite. Mistral Large 4 is left out for cost (its answers alone ≈ $0.55, more than the other three together)
+  and is future work. Scorers (`--eval-scorers verdicts,judge`): the deterministic tool checks, the RAGAS
+  DiscreteMetric verdicts and the answer-quality judge, which is what H4 names; RAGAS and DeepEval RAG metrics
+  are not run, as E2 measured both on 140 answers of the same pipeline. DeepSeek's answers are also judged by
+  Gemini 3.1 Flash Lite (`overall_crosscheck`).
+- **E4/E5 stage 2** (`selected_variants`): a variant answers only if it is not significantly worse than the
+  reference in context recall and better (point estimate) in hit@5 or context precision; at most two per
+  experiment, those with the largest context recall gain.
+- **No RAG (E2):** find the cause of the empty answers with a few probe calls and fix it with a test; then
+  re-run the No-RAG condition on all 20 cases once and pair it with E2's first repeat of the other conditions.
+  Not only the failed cases: re-running a selection would bias the comparison.
+- **Cost cap:** every run has `--max-cost`; when it is reached no new task starts and the run fails without
+  results, so no partial run is reported as complete.
+
 ### 11.4 Production evaluation
 
 - **Every answer:** citation integrity, § named in a cited passage, *Result:* line, notice, tool argument
