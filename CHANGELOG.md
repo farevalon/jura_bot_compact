@@ -33,6 +33,8 @@ All notable changes to this project are documented here, in the
 
 #### Changed
 
+- **Judge:** DeepSeek V4.1 Flash is now `config.JUDGE_MODEL` for every evaluation (chat model Claude Haiku 5.5);
+  Gemini 4 Hydrogen (`FALLBACK_JUDGE_MODEL`) judges DeepSeek's own answers and is E3's second judge.
 - `evaluation/prompt_checks.json` and `scope_cases.json` carry an `expected_action`; `dataset_version()` includes
   the rubric cases.
 

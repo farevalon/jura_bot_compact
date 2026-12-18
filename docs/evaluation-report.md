@@ -513,9 +513,11 @@ and judge. A re-run is compared with the baseline only on the same dataset versi
 
 ### 11.2 Method
 
-- **Judge:** fixed per run and stored in it (`harness.judge_settings`: DeepSeek V4.1 Flash while the chat model
-  is Claude Haiku 5.5). In E3, the judge's own model is marked *self-judged* and cross-checked by a second
-  judge (`overall_crosscheck`).
+- **Models:** chat model Claude Haiku 5.5, judge DeepSeek V4.1 Flash (`config.JUDGE_MODEL`), fixed and stored
+  in every run. In E3, DeepSeek's own row is judged by DeepSeek like every row (the same judge for the paired
+  comparison), marked *self-judged*, and scored a second time by a different model, Gemini 4 Hydrogen
+  (`config.FALLBACK_JUDGE_MODEL`, column `overall_crosscheck`); the gap between the two shows any
+  self-preference. Claude Haiku 5.5 is not the second judge because it is E3's reference model.
 - **Answer quality:** one judge prompt (`prompts/answer_quality_judge.md`): an action label (answer, decline,
   ask back), the key aspects covered, counts of statements and unsupported statements, and six criteria scored
   1–5 with the reason first (relevance, completeness, actionability, clarity, explanation, tone). The overall

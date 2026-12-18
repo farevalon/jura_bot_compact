@@ -374,10 +374,11 @@ system prompt evaluation tests the prompt's rules directly (see [Evaluation](#ev
 German questions to compare across languages. Every evaluation runs on **jura_bot's corpus only**:
 `kb.subset(kbm.corpus_names())` (`KnowledgeBase.subset` copies the vectors of the named documents and builds
 its own BM25 index), so the related laws and the user's documents are left out and the results compare with
-jura_bot and with earlier runs. The judge is `config.JUDGE_MODEL` (`anthropic/claude-haiku-5.5`); when the chat
-model is the judge model itself, as with the default chat model (Claude Haiku 5.5 since 2026-12-17, see the
-[evaluation report](evaluation-report.md#33-synthetic-goldens-run-blocked)), `FALLBACK_JUDGE_MODEL`
-(`deepseek/deepseek-v4.1-flash`) judges instead, so no model judges its own answers. Judges run without
+jura_bot and with earlier runs. The chat model is Claude Haiku 5.5 (the default since 2026-12-17, see the
+[evaluation report](evaluation-report.md#33-synthetic-goldens-run-blocked)) and the judge is
+`config.JUDGE_MODEL` (`deepseek/deepseek-v4.1-flash`, fixed since 2026-12-18); when the chat model is the judge
+model itself, `FALLBACK_JUDGE_MODEL` (`google/gemini-4-hydrogen`) judges instead, so no model judges its own
+answers. Judges run without
 reasoning where the provider allows it (`config.REASONING_SWITCH_MODELS`).
 
 **Two tiers** (design and results in the [evaluation report](evaluation-report.md#11-baseline-experiments-and-production-evaluation)):

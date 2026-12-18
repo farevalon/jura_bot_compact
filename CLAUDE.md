@@ -122,8 +122,9 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
   `tests/evals/metrics.py`, thresholds in `evaluation/thresholds.py`. Collected only with `--evals` (`tests/conftest.py`), need `uv sync --group eval`,
   run every call through `core.llm` (adapters in `tests/evals/conftest.py`), keep telemetry off, upload nothing
   to Confident AI; `-p no:deepeval` in `pyproject.toml` must stay; on Windows set `PYTHONUTF8=1`.
-  All judges use `harness.judge_settings`: Claude Haiku 5.5, or DeepSeek V4.1 Flash when the chat model is the
-  judge (the default chat model is Claude Haiku 5.5 since OpenAI blocked the account); reasoning off where
+  All judges use `harness.judge_settings`: DeepSeek V4.1 Flash (the default chat model is Claude Haiku 5.5 since
+  OpenAI blocked the account), or Gemini 4 Hydrogen when DeepSeek is the chat model (E3's DeepSeek row and its
+  second judge); reasoning off where
   `config.REASONING_SWITCH_MODELS` allows it (reasoning tokens count against `max_tokens`).
 - Two-tier evaluation (docs/evaluation-report.md section 11). **Baseline** experiments, one factor each, paired
   on the same cases, rows carry `condition` and `repeat`: E1 `test_answer_quality.py` (system prompt;

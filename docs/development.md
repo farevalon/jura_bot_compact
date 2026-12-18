@@ -137,9 +137,9 @@ the pass rates per system prompt, which compares the prompts.
   suites give it DeepEval's `CallbackHandler`, and an `@observe` root span groups one answer's calls into a
   trace that `assert_test(golden=...)` scores. Traces stay local: without a Confident AI key DeepEval exports
   nothing, and the conftest removes `CONFIDENT_API_KEY` from the environment.
-- **Judges:** `harness.judge_settings` picks `config.JUDGE_MODEL` (Claude Haiku 5.5) or, when the chat model is
-  the judge model itself (the default), `config.FALLBACK_JUDGE_MODEL` (DeepSeek V4.1 Flash), so no model judges
-  its own answers; temperature 0, 4,000 output tokens and **no model reasoning** where the provider accepts
+- **Judges:** `harness.judge_settings` picks `config.JUDGE_MODEL` (DeepSeek V4.1 Flash; the chat model is Claude
+  Haiku 5.5) or, when the chat model is the judge model itself (DeepSeek's row in the model comparison),
+  `config.FALLBACK_JUDGE_MODEL` (Gemini 4 Hydrogen), so no model judges its own answers; temperature 0, 4,000 output tokens and **no model reasoning** where the provider accepts
   the switch (`config.REASONING_SWITCH_MODELS`). Reasoning tokens count against `max_tokens`: Claude Haiku 5.5
   spent 3,723 of 4,000 tokens on reasoning, and Mistral Large 4, which reasons whatever the setting, returned
   empty verdicts, so it is not used as a judge.

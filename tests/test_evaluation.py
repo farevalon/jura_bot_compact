@@ -178,11 +178,11 @@ def test_harness_answers_with_the_retrieved_passages(kb, embeddings, monkeypatch
     assert harness.judge_settings(Settings(model=config.JUDGE_MODEL)).model == config.FALLBACK_JUDGE_MODEL
     assert harness.judge_settings(settings).temperature == 0.0
     assert harness.judge_settings(settings).max_tokens == harness.JUDGE_MAX_TOKENS > settings.max_tokens
-    luna = replace(settings, model="openai/gpt-6-luna")  # judged by Claude Haiku 5.5, which reasons by default
-    assert harness.judge_settings(luna).reasoning is False and settings.reasoning is None
-    assert harness.judge_settings(Settings(model=config.JUDGE_MODEL)).reasoning is False  # DeepSeek accepts it
-    assert harness.judge_settings(Settings(model="openai/gpt-6-luna", reasoning=None)).model == config.JUDGE_MODEL
-    other = replace(settings, model="mistralai/mistral-large-4-0")  # judged by Claude Haiku 5.5
+    assert harness.judge_settings(settings).model == "deepseek/deepseek-v4.1-flash"  # Haiku answers, DeepSeek judges
+    assert harness.judge_settings(settings).reasoning is False and settings.reasoning is None  # DeepSeek accepts it
+    gemini = harness.judge_settings(Settings(model=config.JUDGE_MODEL))  # DeepSeek's own answers: Gemini judges
+    assert gemini.model == "google/gemini-4-hydrogen" and gemini.reasoning is None  # the switch is not sent
+    other = replace(settings, model="mistralai/mistral-large-4-0")  # judged by DeepSeek
     assert harness.judge_settings(other).reasoning is False
 
     row = harness.sample_row(sample, {"faithfulness": 0.9})
