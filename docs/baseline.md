@@ -30,6 +30,18 @@ the CHANGELOG).
 | E5 chunking | `chunking_20261218T134249Z.json` | 600/100 (`current`) | hit@1 0.65, hit@5 0.90, MRR 0.748; RAGAS context recall 0.472; DeepEval contextual recall 0.637 |
 | No RAG (E2, re-run) | `rag_session_20261218T133327Z.json` (not frozen) | none | overall 0.800; legal correctness 0.565 |
 
+## Precision and recall
+
+| Level | Metric | Reference | Other conditions |
+|---|---|---|---|
+| Answer content (E1) | § recall / precision | `system` 0.809 / 0.353 | minimal 0.658 / 0.542; structured 0.515 / 0.515 |
+| Answer content (E1) | key aspects recall / precision | `system` 0.989 / 0.936 | structured 0.991 / 0.958 |
+| Guardrail (E1) | recall / precision / false-positive rate | `system` 0.571 / 1.0 / 0 | minimal 0.619; structured 0.762 (precision 1.0, FPR 0 for all) |
+| Passages (E2) | RAGAS context precision / recall | hybrid 0.620 / 0.651 | keyword 0.563 / 0.622; dense 0.602 / 0.627 |
+| Passages (E2) | DeepEval contextual precision / recall | hybrid 0.616 / 0.750 | keyword 0.539 / 0.766; dense 0.604 / 0.816 |
+| Gold pages (E4/E5) | recall@10 | 0.380 (E4), 0.405 (E5) | Qwen3 0.367; 300/50 0.320; 1200/200 0.383; per § 0.378; per page 0.400 |
+| Tool selection (E3) | recall / precision | Haiku 1.000 / 0.932 | DeepSeek 0.909 / 0.826; Gemini 0.849 / 1.000 |
+
 ## Comparing a change
 
 1. Change one thing on a branch.
@@ -54,6 +66,10 @@ The smoke test (8 cases, about $0.03) checks every new app configuration against
 showed no regression on 2026-12-18 (`smoke_test_20261218T133846Z.json`).
 
 ## Known weak points to improve against this baseline
+
+What the baseline cannot show (judge not yet checked against people, small samples, English only, no frozen
+security run): [Limitations of the baseline](evaluation-report.md#118-limitations-of-the-baseline).
+
 
 - Guardrail recall (E1): vague requests get an assessment instead of questions; matters outside the AGG are not
   declined first.

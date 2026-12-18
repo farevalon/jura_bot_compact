@@ -5,7 +5,26 @@ All notable changes to this project are documented here, in the
 
 ## [Unreleased]
 
-### Baseline reference committed ([#24](https://github.com/farevalon/jura_bot_compact/pull/24), not merged yet)
+### Evaluation limitations and requirements map (docs/evaluation-limitations, not opened yet)
+
+#### Changed
+
+- **Requirements map** (`docs/requirements.md`): test count, evaluation sets, the frozen baseline and the
+  limitations updated to the 2026-12-18 results (retrieval, legal correctness, citations, guardrails, judge
+  not yet checked against people).
+- **Baseline reference:** precision and recall per level (answer content, guardrail, passages, gold pages,
+  tool selection) and a link to the limitations.
+
+#### Added
+
+- **Limitations of the baseline** (evaluation report §11.8): judge validation, ceiling, faithfulness metrics,
+  sample size and noise, multiple comparisons, one judge vendor, English only, draft datasets, security outside
+  the frozen baseline, model coverage, corpus, synthetic goldens, no production data.
+
+**OpenRouter usage:** 0 calls, 0 tokens, $0.0000 (source: no API calls; documentation only).
+Coding-assistant tokens are not included.
+
+### Baseline reference committed ([#24](https://github.com/farevalon/jura_bot_compact/pull/24), merged 2026-12-18)
 
 #### Added
 

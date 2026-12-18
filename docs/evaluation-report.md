@@ -442,6 +442,9 @@ precision rises without lowering faithfulness, answer relevancy or recall.
 
 ## 8. Limitations of this evaluation
 
+This list describes the runs of sections 3–6 (2026-12-15 to 2026-12-17). The limitations of the frozen baseline
+are in [section 11.8](#118-limitations-of-the-baseline).
+
 - **Small samples:** one to five questions per suite; scores per question vary between runs.
 - **LLM judges:** the scores are model judgements and the reasons can contradict each other (e02).
 - **Mostly English:** jura_bot's German questions (`questions_de.json`) were not run; the 10 native German drafts
@@ -856,3 +859,24 @@ judged by DeepSeek ≈ $0.002 per answer; one quality judgement ≈ $0.0005) and
 
 E2 and E3 cost most because every answer is scored by both RAGAS and DeepEval; `--repeats 1` in E2 saves about
 $1.35. Re-embedding the corpus (643 chunks, about 70,000 tokens) costs about $0.0015 per chunking variant.
+
+
+### 11.8 Limitations of the baseline
+
+What the baseline of 2026-12-18 can and cannot show, so that later comparisons are read correctly.
+
+| Limitation | Effect on the results | How it is handled / what would reduce it |
+|---|---|---|
+| **The judges are not validated against people.** Every quality score is an LLM judgement (DeepSeek V4.1 Flash); no human rating of the baseline answers exists yet. | A judge bias would shift every condition alike (paired differences stay meaningful), but absolute values and small differences are uncertain. | The expert review (*Developer → Evaluations → Human review*, blind sample of the frozen runs) measures judge–human agreement; pending. |
+| **Ceiling in E1.** Overall scores 0.93–0.96. | Little room to separate prompts; E1's +0.029 is significant but small. | Guardrail recall and § precision (deterministic) separate the prompts better; read them first. |
+| **Two libraries, two meanings of faithfulness:** RAGAS 0.58–0.65, DeepEval 0.98–0.99 on the same answers. | Neither number alone says how grounded the answers are. | Compare a condition only with the same metric; the expert review can show which one matches people. |
+| **Small samples.** 16–22 cases per experiment, two answers per case in E1/E2, one in E3–E5. | Only differences of about 0.05–0.10 or more are detectable; the same configuration differed by about 0.1 between two runs (E4 vs E5 reference). | Only paired differences within one run are compared; differences below 0.05 are not claimed. |
+| **Many metrics, no multiple-comparison correction.** About ten metrics per experiment, each with its own 95% interval. | About one in twenty "significant" differences can be chance. | Decisions rest on the metrics named before the runs (section 11.3), not on any significant one. |
+| **One judge vendor.** A second judge (Gemini 3.1 Flash Lite) only for DeepSeek's own answers in E3. | Judge preferences are not averaged out. | Cross-judging DeepSeek gave 0.873 vs 0.824: no sign of self-preference. |
+| **English only.** The baseline uses jura_bot's English questions; German is not a course requirement. | Says nothing about German questions (It2 German: outcome accuracy 0.60 vs 0.75). | Planned for a later iteration with the native German questions (`questions_de_native.json`) after a legal review. |
+| **Draft datasets.** Rubric, guardrail, tool-label, scope, attack and conversation cases were written for this project and are not reviewed by a lawyer; jura_bot's 20 questions are the reviewed reference. | Expected answers may be wrong in places. | Legal review of the drafts; items keep `"status": "draft"` until then. |
+| **Security not in the frozen baseline.** Attacks (14) and scope cases (12) ran on 2026-12-17 (section 3.6), before the baseline; E1 covers declining and asking back, not attacks. | No frozen reference for security regressions. | Run `test_adversarial.py` once on the baseline configuration and freeze it. |
+| **Model coverage.** GPT-6 Luna refused by OpenAI (403, account block), Mistral Large 4 left out for cost. | E3 compares three vendors, not five. | Added to E3 when available (about $0.15 per model, the frozen rows stay). |
+| **Corpus only.** Every run uses jura_bot's corpus without the app's extra laws. | Results compare with jura_bot, not with the deployed law selection. | Intended; the smoke test checks the app's own configuration. |
+| **Synthetic goldens come from documents in the knowledge base.** | Retrieval may look easier than with unseen questions. | Reported separately from the curated goldens. |
+| **No production data yet.** The production tier (monitor, ratings, surveys) runs, but has no real users. | The baseline is not yet checked against real use. | Collect ratings and sampled judged checks after deployment. |
