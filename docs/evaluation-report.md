@@ -741,6 +741,38 @@ grounding metrics.
 - **Next:** find why No RAG sometimes returns no text (a run with the raw responses logged), then repeat its 12
   cases; a prompt rule on citing the passage for every legal claim, measured on citation accuracy.
 
+### 11.6c Results E3: chat model (2026-12-18, baseline)
+
+Run `model_comparison_20261218T132554Z.json`, frozen; 22 cases (20 questions + 2 tool cases) × 1 answer per
+model; scorers: deterministic tool checks, RAGAS DiscreteMetric verdicts, the answer-quality judge (DeepSeek V4.1
+Flash; DeepSeek's own answers also judged by Gemini 3.1 Flash Lite). Answers $0.34, scoring $0.11. Δ = paired
+difference to Claude Haiku 5.5 with its 95% bootstrap interval (* = excludes 0).
+
+| Metric | Haiku 5.5 | DeepSeek V4.1 Flash (Δ) | Gemini 3.1 Flash Lite (Δ) |
+|---|---|---|---|
+| Tool match (exact expected tools) | 0.864 | −0.091 [−0.227, 0.000] | −0.182 [−0.455, +0.091] |
+| Tool selection F1 | 0.955 | −0.106 [−0.242, −0.008] * | −0.054 |
+| Parameter match (18 labelled cases) | 1.000 | −0.111 [−0.278, 0.000] | −0.278 [−0.500, −0.111] * |
+| Verdict: parameters reasonable | 1.000 | −0.045 | 0.000 |
+| Verdict: faithful | 0.727 | −0.045 | −0.091 |
+| Answer quality (overall) | 0.864 | −0.040 [−0.195, +0.094] | −0.021 [−0.095, +0.051] |
+| Clarity | 0.852 | −0.045 | +0.045 |
+| Tone | 1.000 | −0.136 [−0.273, 0.000] | 0.000 |
+| Cost per answer | $0.006 | +$0.001 | −$0.002 * |
+| Seconds per answer | 41.5 | +41.0 * | −26.5 * |
+
+- **H4 supported (direction):** the models differ in the agent's tool use (Gemini's parameter match −0.28,
+  DeepSeek's tool selection −0.11, both significant), not in answer quality (every overall Δ within ±0.04, no
+  interval excludes 0). With one answer per case the intervals are wide; differences below about 0.05 are not
+  claimed.
+- **Haiku stays the default:** best tool use, equal answer quality. Gemini Flash Lite is the cheap and fast
+  alternative (a third cheaper, 2.8× faster), but in 5 deadline questions (e05, e06, e08, e18, e19) it never
+  calls the deadline calculator and only searches, so the labelled arguments (amount, unit, start date) are
+  missing: a tool-selection gap that shows up as parameter match.
+- **DeepSeek:** 3 of 22 answers empty (the reasoning-length failure found in E2, fixed after this run); judged
+  by itself 0.824, by Gemini 0.873, so no sign that it favours its own answers. Twice as slow as Haiku.
+- **GPT-6 Luna** could not be evaluated: OpenAI refuses this account (403). Mistral Large 4 left out for cost.
+
 ### 11.7 Cost estimate (2026-12-18)
 
 From the measured runs of 2026-12-17 (one Claude Haiku 5.5 answer with its tool calls ≈ $0.005; a DeepEval metric
