@@ -8,6 +8,7 @@ Features planned for a later version, not built yet. Open tasks for the current 
 | [Anonymization of cases and queries](#anonymization-of-cases-and-queries) | Case texts reach the provider and the knowledge base unmasked | medium |
 | [Voice chat](#voice-chat) | Talk to the assistant instead of typing | medium |
 | [Authentication](#authentication) | Anyone with the URL can use the app and see every session | small (shared login) to medium (per-person) |
+| [Graph RAG](#graph-rag) | Statutes and cases cross-reference each other; vector search misses those links | medium to large |
 | [Legal sources through MCP](#legal-sources-through-mcp) | The case notes are fictitious; no real court decisions | medium |
 
 ## Anonymization of cases and queries
@@ -60,6 +61,31 @@ uploads and the API budget.
 2. **Per-person data:** sessions, uploads, ratings and feedback stored per user id (`sessions/<user>/`),
    developer mode and Settings → *Evaluation* only for an admin role, and a per-user daily spending cap.
    Needed before the app is offered to more than one person.
+
+## Graph RAG
+
+**Today:** retrieval is hybrid (dense + BM25, fused with RRF) over independent chunks. It finds passages that
+resemble the question, but not what they are linked to: a case note that applies § 15 AGG, the section that
+§ 15 (4) refers to, or the exception in § 20 that limits § 19.
+
+**Planned:**
+
+- **Graph:** nodes for statute sections (and their paragraphs), case notes, protected grounds, areas (work,
+  housing, goods and services), outcomes and time limits; edges for *cites* (case → section, section →
+  section, found in the text by the `§ n` / `Art. n` patterns already used for headings and the § checks),
+  *concerns* (case → ground, area) and *excepts* (§ 8–10 → § 7, § 20 → § 19). Mostly built in code from the
+  existing metadata and citations; an LLM extracts only what the patterns miss (grounds, outcomes), checked
+  against a small labelled set.
+- **Retrieval:** the current search finds the entry chunks; the graph adds their neighbours one or two hops
+  away (the cited sections, the exceptions, similar cases with the same ground and area), ranked and capped
+  so the context stays small. A new strategy (`graph`) next to `dense`, `bm25` and `hybrid`, so it can be
+  compared in experiment E2 on the same questions.
+- **Tool:** a `related_provisions(section)` tool for the agent, and the path (case → § 15 → § 15 (4)) shown in
+  the search trace view.
+- **Storage:** a small in-process graph (NetworkX), saved with the knowledge base fingerprint; no graph
+  database is needed at this size (~1,200 chunks, ~11,800 with all laws).
+- **Evaluation:** context recall and precision and § recall against hybrid search (paired, like E2), plus the
+  extra cost of the extraction calls.
 
 ## Legal sources through MCP
 
