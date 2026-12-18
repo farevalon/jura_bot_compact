@@ -34,6 +34,10 @@ import pytest
 pytest.importorskip("deepeval", reason="needs the eval dependency group: uv sync --group eval")
 pytest.importorskip("ragas", reason="needs the eval dependency group: uv sync --group eval")
 
+import hashlib
+import re
+import sys
+
 from deepeval.integrations.langchain import CallbackHandler
 from deepeval.models import DeepEvalBaseLLM
 from deepeval.tracing import observe, update_current_trace
@@ -45,6 +49,7 @@ from jura_bot_compact.core import diagnostics, live, llm
 from jura_bot_compact.core.config import ROOT, Settings
 from jura_bot_compact.core.usage import UsageTracker
 from jura_bot_compact.evaluation import baseline, dataset_version, load_questions, thresholds
+from jura_bot_compact.evaluation import judge as judge_module
 from jura_bot_compact.evaluation.experiments import compare_with_baseline
 from jura_bot_compact.evaluation.harness import (
     Sample,
@@ -53,7 +58,7 @@ from jura_bot_compact.evaluation.harness import (
     judge_settings,
     write_report,
 )
-from jura_bot_compact.evaluation.judge import run_parallel, set_cost_cap, structured_reply
+from jura_bot_compact.evaluation.judge import Checkpoints, run_parallel, set_checkpoints, set_cost_cap, structured_reply
 from jura_bot_compact.retrieval import knowledge_base as kbm
 
 RESULTS_DIR = ROOT / "evaluation" / "results"
@@ -149,8 +154,18 @@ def live_progress(request: pytest.FixtureRequest):
     files = sorted({Path(str(item.fspath)).stem.removeprefix("test_") for item in request.session.items})
     live.start_run(RESULTS_DIR, "+".join(files)[:80] or "evals", lambda: (len(TRACKER.records), TRACKER.total_cost))
     set_cost_cap(lambda: TRACKER.total_cost, request.config.getoption("--max-cost"))
+    # The same command (files and options, without --max-cost) resumes a run that stopped early.
+    command = " ".join(sys.argv[1:])
+    command = re.sub(r"--max-cost[= ]\S+", "", command).split()
+    key = hashlib.sha256(json.dumps([files, command, dataset_version()]).encode()).hexdigest()[:12]
+    store = Checkpoints(RESULTS_DIR / "checkpoints" / key)
+    set_checkpoints(store)
     yield
+    set_checkpoints(None)
     set_cost_cap(None)
+    if store.resumed:
+        print(f"\nResumed {store.resumed} finished tasks from {store.folder}")
+    store.finish()
     live.finish_run()
 
 
@@ -266,6 +281,8 @@ def experiment(tracker, judge, request):
             "repeats": config.getoption("--repeats"),
             "scorers": option_list(config, "--eval-scorers"),
             "max_cost": config.getoption("--max-cost") or None,
+            # tasks loaded from a stopped run: their cost is in that run's usage, not in this file's
+            "resumed_tasks": judge_module._STORE.resumed if judge_module._STORE else 0,
         }
         path = write_report(RESULTS_DIR, name, rows, tracker, thresholds.for_columns(rows), meta)
         EXPERIMENTS[name] = diagnostics.ablation_table(rows, run["metrics"])

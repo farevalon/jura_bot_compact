@@ -316,3 +316,35 @@ def test_cost_cap_stops_new_tasks():
     finally:
         judge.set_cost_cap(None)
     assert judge.run_parallel([("x", lambda: 1)]) == [1]  # no cap any more
+
+
+def test_checkpoints_resume_a_stopped_run(tmp_path):
+    ran: list[int] = []
+
+    def task(i):
+        if i == 3 and not ran.count(-1):
+            ran.append(-1)
+            raise judge.BudgetExceeded("cap")
+        ran.append(i)
+        return {"i": i}
+
+    tasks = [(f"t{i}", lambda i=i: task(i)) for i in range(5)]
+    store = judge.Checkpoints(tmp_path / "run")
+    judge.set_checkpoints(store)
+    try:
+        with pytest.raises(judge.BudgetExceeded):
+            judge.run_parallel(tasks, workers=1)
+        assert store.incomplete and sorted(i for i in ran if i >= 0) == [0, 1, 2, 4]  # the others still ran
+        store.finish()
+        assert (tmp_path / "run").exists()  # kept for the resume
+
+        ran.clear()
+        ran.append(-1)  # the cap is gone now
+        resumed = judge.Checkpoints(tmp_path / "run")
+        judge.set_checkpoints(resumed)
+        assert judge.run_parallel(tasks, workers=1) == [{"i": i} for i in range(5)]
+        assert [i for i in ran if i >= 0] == [3] and resumed.resumed == 4  # only the missing task ran
+        resumed.finish()
+        assert not (tmp_path / "run").exists()
+    finally:
+        judge.set_checkpoints(None)
