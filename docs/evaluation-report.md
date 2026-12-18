@@ -791,6 +791,14 @@ difference to Claude Haiku 5.5 with its 95% bootstrap interval (* = excludes 0).
   by itself 0.824, by Gemini 0.873, so no sign that it favours its own answers. Twice as slow as Haiku.
 - **GPT-6 Luna** could not be evaluated: OpenAI refuses this account (403). Mistral Large 4 left out for cost.
 
+### 11.6d Smoke test against the frozen baselines (2026-12-18)
+
+Run `smoke_test_20261218T133846Z.json` ($0.031): the 8 smoke cases with the app's configuration (Claude Haiku
+5.5, `system`, hybrid; jura_bot's corpus as in the baselines), paired with E1's `system` and E3's Haiku rows.
+Overall Δ +0.035 [−0.017, +0.077], actionability +0.12 [+0.02, +0.25]; relevance, tone, tool match, parameter
+match and guardrail unchanged (non-inferior); completeness, clarity and explanation inconclusive (8 cases).
+No regression: the current configuration, with the empty-answer fix, matches its baselines.
+
 ### 11.7 Cost estimate (2026-12-18)
 
 From the measured runs of 2026-12-17 (one Claude Haiku 5.5 answer with its tool calls ≈ $0.005; a DeepEval metric
