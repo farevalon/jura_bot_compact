@@ -672,6 +672,49 @@ ask-backs that go on to explain as "answer" (FPR 0, recall 0.57–0.71, first ru
 "undecidable" as ask-backs (FPR 0.375 for every prompt); the final wording defines "ask_back" as asking for
 the facts *instead of* applying the law to them, and a reasoned assessment as "answer" whatever its result.
 
+### 11.6b Results E2: retrieval strategy (2026-12-18, baseline)
+
+Run `rag_session_20261218T110436Z.json`, frozen; dataset `4fbf6c40c298`; chat model Claude Haiku 5.5, judge
+DeepSeek V4.1 Flash, default system prompt; 20 curated goldens × 2 repeats per condition, plus 10 synthetic
+and 10 statute goldens for hybrid (not in the paired comparison); 8,453 calls, $3.13. Means over the 20 curated
+cases; Δ = paired difference to hybrid with its 95% bootstrap interval (* = excludes 0).
+
+| Metric | hybrid | keyword (Δ) | dense (Δ) |
+|---|---|---|---|
+| RAGAS faithfulness | 0.617 | −0.009 | +0.004 |
+| RAGAS answer relevancy | 0.409 | +0.056 | +0.045 |
+| RAGAS context precision (with ref.) | 0.620 | −0.057 [−0.096, −0.013] * | −0.018 |
+| RAGAS context recall | 0.651 | −0.029 | −0.025 |
+| DeepEval faithfulness | 0.984 | +0.011 | +0.009 |
+| DeepEval contextual precision | 0.616 | −0.077 [−0.120, −0.035] * | −0.012 |
+| DeepEval contextual recall | 0.750 | +0.015 | +0.066 |
+| GEval grounded legal reasoning | 0.635 | −0.095 [−0.173, −0.010] * | −0.040 |
+| GEval citation accuracy | 0.450 | −0.068 | −0.092 [−0.162, −0.023] * |
+| GEval legal correctness | 0.682 | +0.040 | +0.005 |
+| Answer quality (overall) | 0.828 | +0.033 | +0.019 |
+
+**No RAG.** On all 40 answers, every retrieval strategy beats No RAG clearly (overall +0.24 to +0.27, legal
+correctness +0.21 to +0.25, all significant). But 12 of the 40 No-RAG answers are empty ("Sorry, I could not
+produce an answer": the model returned no text, after about 14 s, without a tool call; 1 of 40 for hybrid).
+Without those, No RAG and hybrid are level on the 15 cases left (overall Δ +0.000 [−0.047, +0.046], legal
+correctness −0.027 [−0.107, +0.057]). So the measured gain of retrieval is mostly the empty answers. What
+retrieval adds without doubt is what No RAG cannot have: checkable sources (citations to passages) and the
+grounding metrics.
+
+**Reading.**
+- **H3 partly supported.** Retrieval beats No RAG only through No RAG's empty answers (to fix, see below). Hybrid
+  is at least as good as dense or keyword: never significantly worse; better than keyword on context precision
+  (both libraries) and grounded legal reasoning, better than dense on citation accuracy.
+- **The libraries disagree on faithfulness:** DeepEval 0.98–0.99, RAGAS 0.59–0.65. RAGAS checks every statement
+  of the long legal answers against the passages and counts general legal knowledge as unsupported; DeepEval
+  only looks for contradictions. Treat RAGAS faithfulness as "share of statements backed by a passage", not as
+  "free of hallucination". Both score the empty answers as faithful (DeepEval 1.0), so read them with the answer.
+- **Below the thresholds for every strategy:** RAGAS answer relevancy (0.41–0.47), citation accuracy
+  (0.36–0.45), and RAGAS faithfulness for keyword and hybrid. RAGAS answer relevancy rewards short direct
+  answers, so it is low for structured assessments; citation accuracy is a real gap.
+- **Next:** find why No RAG sometimes returns no text (a run with the raw responses logged), then repeat its 12
+  cases; a prompt rule on citing the passage for every legal claim, measured on citation accuracy.
+
 ### 11.7 Cost estimate (2026-12-18)
 
 From the measured runs of 2026-12-17 (one Claude Haiku 5.5 answer with its tool calls ≈ $0.005; a DeepEval metric
