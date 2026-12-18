@@ -5,7 +5,7 @@ All notable changes to this project are documented here, in the
 
 ## [Unreleased]
 
-### The baseline in the deployed app (feature/online-baseline, not opened yet)
+### The baseline in the deployed app ([#26](https://github.com/farevalon/jura_bot_compact/pull/26))
 
 #### Added
 
