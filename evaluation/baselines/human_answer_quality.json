@@ -1,7 +1,7 @@
 {
  "experiment": "answer_quality",
  "run": "answer_quality_20261218T093758Z.json",
- "frozen": "2026-12-18T20:43:05+00:00",
+ "frozen": "2026-12-18T20:45:23+00:00",
  "scores_only": true,
  "reviewers": 1,
  "reviews": 30,

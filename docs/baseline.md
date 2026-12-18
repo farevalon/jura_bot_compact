@@ -1,8 +1,11 @@
 # Baseline reference (frozen 2026-12-18)
 
 Every later change to the prompt, retrieval, model, embeddings or chunking is compared with these numbers. They
-are frozen per experiment and committed in `evaluation/baselines/` (scores only: no answers, judge reasons or
-search queries), so a fresh clone or CI compares with the same reference. How they were made and what they mean:
+are frozen per experiment and committed complete in `evaluation/baselines/`: the run files with every answer,
+the judges' scores and reasons, the expert ratings (`human/*.jsonl`, pseudonyms replaced by `expert-1`) and
+their summaries (`human_*.json`). A fresh clone or CI compares with, re-judges (`scripts/rejudge.py`) and
+reviews the same reference; nothing of it exists only on one computer. The answers concern fictitious cases and
+hold no personal data; the folder is EUPL-1.2 like the rest of `evaluation/`. How they were made and what they mean:
 [evaluation report, section 11](evaluation-report.md#11-baseline-experiments-and-production-evaluation).
 
 ## Fixed conditions
@@ -89,7 +92,8 @@ judge, the rubric or the dataset changes.
 
 ### Results (2026-12-18, one expert)
 
-Frozen in `evaluation/baselines/human_knowledge_base.json` and `human_answer_quality.json` (scores only).
+Frozen in `evaluation/baselines/human_knowledge_base.json` and `human_answer_quality.json` (summaries), the
+raw ratings in `evaluation/baselines/human/`.
 Means on 0–1 (1 = strongly agree) with 95% intervals; top-2 = share of 4–5.
 
 | Part | Statement | Median | Top-2 | Mean [95% CI] |

@@ -143,8 +143,9 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
   `config.CHUNKINGS`; retrieval stage first, `--with-answers` for stage 2). The `experiment` fixture in
   `tests/evals/conftest.py` saves the run with judge/factor/repeats; `--freeze-baseline` / `--compare-baseline`
   use `evaluation/baseline.py`; stats in `core/diagnostics.py` (`paired_delta`, `non_inferiority`,
-  `run_table`, `ablation_table`, `agreement`). Frozen baselines are committed scores-only in
-  `evaluation/baselines/` (`config.BASELINE_DIR`, `baseline.publish` on every freeze; reference values in
+  `run_table`, `ablation_table`, `agreement`). Frozen baselines are committed complete (answers, judge
+  reasons; `config.PUBLISH_TEXTS`) in `evaluation/baselines/` (`config.BASELINE_DIR`, `baseline.publish` on every
+  freeze, `baseline.run_path` = local run or the committed copy; reference values in
   `docs/baseline.md`); tests redirect `BASELINE_DIR` to a temporary folder. **Production** (`evaluation/production.py`, called from
   `main.py`): `monitor.free_checks` on every answer, judged checks in a background `POOL` (sampled, daily
   budget; `prompts/grounding_judge.md`), feedback form → `feedback.candidate` (opt-in) → review queue →
@@ -157,7 +158,8 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
   baseline parameters: *Expert: knowledge base* (`ui/knowledge_review.py`, 30 of the 100 case notes,
   `config.KB_SAMPLE`, `survey.KB_ITEMS`) and *Expert: chatbot* (`ui/human_review.py`, the answers to 30 test cases
   of the frozen E1 run in `config.HUMAN_CONDITION`, `survey.EXPERT_ITEMS`); results in `evaluation/results/human/`,
-  *Freeze* writes scores only to `evaluation/baselines/human_*.json`; the same as a two-tab Excel workbook
+  *Freeze* writes the summaries to `evaluation/baselines/human_*.json` and the raw ratings to
+  `evaluation/baselines/human/*.jsonl` (`survey.publish_ratings`, pseudonyms → `expert-N`); the same as a two-tab Excel workbook
   (`scripts/expert_workbooks.py`); production: stars, then one
   rotating statement (`survey.rotating_item`) and reasons under each answer, a session check
   (`session_check`, UMUX-Lite in ~1 of 5 sessions); monitor kinds `survey` / `survey_session`

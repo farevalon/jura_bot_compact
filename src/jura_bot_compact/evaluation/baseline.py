@@ -1,11 +1,12 @@
 """The frozen baseline of each experiment: which run file it is, on which dataset version, with which judge.
 
-Two places: the local pointer `evaluation/results/baseline.json` with the full run files (gitignored: they hold
-answers and judge reasons), and the committed copy in `config.BASELINE_DIR` (`evaluation/baselines/`): the same
-pointers and the runs with scores only (`publish`, done on every freeze), so a fresh clone or CI compares with
-the same reference. Per experiment the most recent freeze of the two wins. A re-run with `--compare-baseline`
-is compared with its experiment's baseline only when dataset version and judge match; otherwise the comparison
-is refused, because the difference could come from the data or the judge.
+Two places: the local pointer `evaluation/results/baseline.json` with the run files (gitignored working data),
+and the committed copy in `config.BASELINE_DIR` (`evaluation/baselines/`): the same pointers and the complete
+runs, with answers and judge reasons (`publish`, done on every freeze; `config.PUBLISH_TEXTS = False` publishes
+scores only), so a fresh clone or CI compares with, re-judges and reviews the same reference. Per experiment
+the most recent freeze of the two wins. A re-run with `--compare-baseline` is compared with its experiment's
+baseline only when dataset version and judge match; otherwise the comparison is refused, because the
+difference could come from the data or the judge.
 """
 
 from __future__ import annotations
@@ -49,14 +50,17 @@ def scores_only(run: dict[str, Any]) -> dict[str, Any]:
     return {**run, "rows": rows, "scores_only": True}
 
 
-def publish(folder: Path, experiment: str, store: Path | None = None) -> Path:
-    """Copy the experiment's frozen run, scores only, and its pointer to the committed baseline folder."""
+def publish(folder: Path, experiment: str, store: Path | None = None, texts: bool | None = None) -> Path:
+    """Copy the experiment's frozen run (complete, or scores only with `texts=False`; default
+    `config.PUBLISH_TEXTS`) and its pointer to the committed baseline folder."""
     store = store or config.BASELINE_DIR
+    texts = config.PUBLISH_TEXTS if texts is None else texts
     entry = _pointers(folder)[experiment]
     run = json.loads((folder / entry["file"]).read_text(encoding="utf-8"))
     store.mkdir(parents=True, exist_ok=True)
     target = store / entry["file"]
-    target.write_text(json.dumps(scores_only(run), indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    content = run if texts else scores_only(run)
+    target.write_text(json.dumps(content, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     pointers = _pointers(store)
     old = pointers.get(experiment, {}).get("file")
     if old and old != entry["file"]:
@@ -80,11 +84,24 @@ def freeze(folder: Path, experiment: str, run_file: Path) -> dict[str, Any]:
     return entry
 
 
+def run_path(folder: Path, experiment: str, store: Path | None = None) -> Path | None:
+    """The frozen run file of an experiment: the local one when it exists, else the committed copy; None when
+    neither exists."""
+    store = store or config.BASELINE_DIR
+    entry = baselines(folder, store).get(experiment)
+    if not entry:
+        return None
+    for path in (folder / entry["file"], store / entry["file"]):
+        if path.exists():
+            return path
+    return None
+
+
 def baseline_rows(
     folder: Path, experiment: str, dataset: str, judge: str, store: Path | None = None
 ) -> tuple[list[dict[str, Any]], str]:
     """The baseline's rows and "" when it can be compared; otherwise [] and the reason it cannot. The local run
-    file when it exists (with texts), else the committed scores-only copy."""
+    file when it exists, else the committed copy."""
     store = store or config.BASELINE_DIR
     entry = baselines(folder, store).get(experiment)
     if not entry:
@@ -93,7 +110,7 @@ def baseline_rows(
         return [], f"dataset changed since the baseline ({entry.get('dataset')} -> {dataset}): freeze a new baseline"
     if entry.get("judge") != judge:
         return [], f"judge changed since the baseline ({entry.get('judge')} -> {judge})"
-    path = folder / entry["file"] if (folder / entry["file"]).exists() else store / entry["file"]
-    if not path.exists():
+    path = run_path(folder, experiment, store)
+    if path is None:
         return [], f"baseline run file {entry['file']} is missing"
     return json.loads(path.read_text(encoding="utf-8")).get("rows", []), ""

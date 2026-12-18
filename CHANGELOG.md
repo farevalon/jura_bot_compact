@@ -29,6 +29,10 @@ All notable changes to this project are documented here, in the
   (`evaluation/baselines/human_knowledge_base.json`, `human_answer_quality.json`): case notes realistic 0.98,
   legally correct 0.88, clear 0.84; baseline answers 0.93–0.99, legally correct 0.95; expert and judge agree on
   the level (0.951 vs 0.942), kappa ≈ 0 at the ceiling (`docs/baseline.md`).
+- **The complete baseline in the repo:** the five frozen runs with every answer and the judges' reasons
+  (`config.PUBLISH_TEXTS`, was scores only) and the raw expert ratings (`evaluation/baselines/human/`,
+  pseudonyms replaced by `expert-1`; `survey.publish_ratings`), so the baseline can be re-judged and reviewed from
+  a fresh clone (`baseline.run_path`). The folder is EUPL-1.2 like the rest of `evaluation/`.
 - **Excel workbook** for the same evaluation, two tabs with one row per case and a drop-down per statement
   (`scripts/expert_workbooks.py export` / `import FILE`; `openpyxl` as a dev dependency).
 - **Limitations of the baseline** (evaluation report §11.8): judge validation, ceiling, faithfulness metrics,

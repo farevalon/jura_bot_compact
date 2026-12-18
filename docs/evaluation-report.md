@@ -627,7 +627,7 @@ answers are ordinal: reported as n, median, top-2-box share (4–5) and mean on 
   the reference configuration (`system` prompt, Claude Haiku 5.5, hybrid retrieval), one per case, rated on the
   judge's six statements and "It is legally correct". Results: per statement; against the judge on the same
   answers (quadratic-weighted kappa, share within one point, bias = judge minus human, Spearman's rho); between
-  experts when there are several (Krippendorff's alpha, ordinal). Frozen scores-only with the baseline
+  experts when there are several (Krippendorff's alpha, ordinal). Frozen with the baseline (summaries and raw ratings)
   (`evaluation/baselines/human_*.json`).
   **Result (2026-12-18, one expert, 29 minutes for the answers):** case notes realistic (mean 0.98 on 0–1),
   legal assessment correct (0.88), facts clear and complete (0.84); the baseline answers 0.93–0.99 on every

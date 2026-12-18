@@ -63,12 +63,14 @@ def _results(reviews: list[dict[str, Any]], sample: list[str], key: str) -> None
     if st.button("Freeze as part of the baseline", icon=":material/ac_unit:", key=f"kb_freeze_{key}",
                  help="Scores only, to evaluation/baselines/"):  # fmt: skip
         path = survey.freeze_knowledge_review(summary)
-        st.success(f"Saved `{path.name}`: commit it with the baseline.", icon=":material/task_alt:")
+        survey.publish_ratings(Path(st.session_state["kb_results"]), survey.KB_REVIEW)
+        st.success(f"Saved `{path.name}` and the ratings: commit them with the baseline.", icon=":material/task_alt:")
 
 
 @st.fragment
 def render_knowledge_review(results: Path, key: str) -> None:
     """Rate the sampled case notes one by one, then see the results."""
+    st.session_state["kb_results"] = str(results)
     notes = case_notes()
     sample = survey.kb_sample(list(notes))
     st.caption(

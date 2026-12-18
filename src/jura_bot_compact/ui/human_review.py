@@ -21,7 +21,6 @@ import streamlit as st
 from jura_bot_compact.core import config
 from jura_bot_compact.evaluation import baseline, survey
 from jura_bot_compact.evaluation.experiments import e1_cases
-from jura_bot_compact.ui.evaluation_panel import load
 
 EXPERIMENT = "answer_quality"
 STATEMENTS = {  # the English statements of ui/i18n.py, kept here so the panel needs no language switch
@@ -99,19 +98,18 @@ def _results(reviews: list[dict[str, Any]], rows: list[dict[str, Any]], run: str
     if st.button("Freeze as the baseline's human reference", icon=":material/ac_unit:", key=f"hr_freeze_{key}",
                  help="Scores only, to evaluation/baselines/"):  # fmt: skip
         path = survey.freeze_reference(survey.human_reference(reviews, rows, EXPERIMENT, run))
-        st.success(f"Saved `{path.name}`: commit it with the baseline.", icon=":material/task_alt:")
+        survey.publish_ratings(Path(st.session_state["hr_results"]), EXPERIMENT, run=run)
+        st.success(f"Saved `{path.name}` and the ratings: commit them with the baseline.", icon=":material/task_alt:")
 
 
 @st.fragment
 def render_human_review(results: Path, key: str) -> None:
     """Rate the chatbot's answers of the frozen baseline one by one, then see the results."""
     st.session_state["hr_results"] = str(results)
-    frozen = baseline.baselines(results).get(EXPERIMENT)
-    if not frozen or not (results / frozen["file"]).exists():
+    run, rows = frozen_rows(results)
+    if not rows:
         st.info("No frozen E1 run with answers here: run it with `--freeze-baseline` first.", icon=":material/person:")
         return
-    run = frozen["file"]
-    rows = load(results / run).get("rows", [])
     order = survey.baseline_sample(rows)
     st.caption(
         f"The chatbot's answers to {len(order)} test cases in the baseline configuration ({config.HUMAN_CONDITION} "
@@ -136,8 +134,9 @@ def render_human_review(results: Path, key: str) -> None:
 
 
 def frozen_rows(results: Path) -> tuple[str, list[dict[str, Any]]]:
-    """(run file, rows) of the frozen E1 run; ('', []) without one."""
-    frozen = baseline.baselines(results).get(EXPERIMENT)
-    if not frozen or not (results / frozen["file"]).exists():
+    """(run file, rows with answers) of the frozen E1 run, local or committed; ('', []) without one."""
+    path = baseline.run_path(results, EXPERIMENT)
+    if path is None:
         return "", []
-    return frozen["file"], json.loads((results / frozen["file"]).read_text(encoding="utf-8")).get("rows", [])
+    rows = json.loads(path.read_text(encoding="utf-8")).get("rows", [])
+    return path.name, rows if any((r.get("texts") or {}).get("answer") for r in rows) else []
