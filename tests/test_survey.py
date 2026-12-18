@@ -299,3 +299,15 @@ def test_published_ratings_keep_the_pseudonyms(tmp_path):
     lines = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
     assert [r["reviewer"] for r in lines] == ["Experta", "Other", "Experta"] and lines[2]["h_kb_legal"] == 3
     assert path == store / "human" / "knowledge_base.jsonl"
+
+
+def test_knowledge_base_view_shows_the_committed_ratings(tmp_path):
+    first = survey.kb_sample([f"c{i:03d}" for i in range(1, 101)])[0]
+    local = tmp_path / "work"
+    survey.save_review(local, "knowledge_base", {"reviewer": "Experta", "id": first,
+                                                 **{survey.field(i): 4 for i in survey.KB_ITEMS}})  # fmt: skip
+    survey.publish_ratings(local, "knowledge_base")
+    at = AppTest.from_function(_render_kb, args=(str(tmp_path / "deployed"),)).run()
+    assert not at.exception
+    assert any("frozen with the baseline" in c.value for c in at.caption)
+    assert len(at.dataframe) >= 1

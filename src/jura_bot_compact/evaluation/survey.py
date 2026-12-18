@@ -474,10 +474,13 @@ COMPARED_MEASURES = [*JUDGE_CRITERIA, "overall", "aspect_recall", "aspect_precis
                      "section_precision", "ground_precision", "guardrail_correct"]  # fmt: skip
 
 
-def expert_reviews(results: Path, run: str, store: Path | None = None) -> list[dict[str, Any]]:
-    """The expert ratings of a run: the local review file, else the committed copy (`human/answer_quality.jsonl`)."""
-    reviews = load_reviews(results, "answer_quality", run)
-    return reviews or load_reviews(store or config.BASELINE_DIR, "answer_quality", run)
+def expert_reviews(
+    results: Path, run: str | None = None, store: Path | None = None, kind: str = "answer_quality"
+) -> list[dict[str, Any]]:
+    """The expert ratings of a review (`kind`; of one `run`): the local review file, else the committed copy
+    (`evaluation/baselines/human/<kind>.jsonl`), so a deployment without local results shows the baseline's."""
+    reviews = load_reviews(results, kind, run)
+    return reviews or load_reviews(store or config.BASELINE_DIR, kind, run)
 
 
 def with_expert(rows: list[dict[str, Any]], reviews: list[dict[str, Any]]) -> list[dict[str, Any]]:

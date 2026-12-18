@@ -79,7 +79,9 @@ def render_knowledge_review(results: Path, key: str) -> None:
     )
     reviewer = st.text_input("Reviewer (a pseudonym)", key=f"kb_reviewer_{key}", max_chars=40,
                              placeholder="e.g. expert-1").strip()  # fmt: skip
-    reviews = [r for r in survey.load_reviews(results, survey.KB_REVIEW) if r.get("id") in sample]
+    reviews = [r for r in survey.expert_reviews(results, kind=survey.KB_REVIEW) if r.get("id") in sample]
+    if reviews and not survey.load_reviews(results, survey.KB_REVIEW):
+        st.caption("Showing the ratings frozen with the baseline (`evaluation/baselines/human/`).")
     if not reviewer:
         st.info("Enter a reviewer pseudonym to start or resume.", icon=":material/badge:")
     else:

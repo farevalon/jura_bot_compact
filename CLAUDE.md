@@ -161,7 +161,8 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
   *Freeze* writes the summaries to `evaluation/baselines/human_*.json` and the raw ratings to
   `evaluation/baselines/human/*.jsonl` (`survey.publish_ratings`, pseudonyms as entered); the same as a two-tab Excel workbook
   (`scripts/expert_workbooks.py`); in *Baseline & re-runs* the ratings join E1's rows as `expert:*` metrics
-  (`survey.with_expert`, `expert_comparison`; local reviews or the committed copy); production: stars, then one
+  (`survey.with_expert`, `expert_comparison`; local reviews or the committed copy, `survey.expert_reviews`;
+  *Baseline & re-runs* lists the local runs and the committed baseline runs, so the deployed app shows them); production: stars, then one
   rotating statement (`survey.rotating_item`) and reasons under each answer, a session check
   (`session_check`, UMUX-Lite in ~1 of 5 sessions); monitor kinds `survey` / `survey_session`
   (`monitor.session_surveys`); scores and fixed labels only.
