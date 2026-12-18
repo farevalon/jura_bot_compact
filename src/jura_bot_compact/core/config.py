@@ -26,20 +26,24 @@ load_dotenv(ROOT / ".env")
 CHAT_MODELS = {
     "Anthropic Claude Haiku 5.5 (default)": "anthropic/claude-haiku-5.5",
     "OpenAI GPT-6 Luna (cheap)": "openai/gpt-6-luna",
-    "Google Gemini 4 Hydrogen": "google/gemini-4-hydrogen",
+    "Google Gemini 3.1 Flash Lite": "google/gemini-3.1-flash-lite",  # Gemini 4 Hydrogen: blocked by the guardrail
     "Mistral Large 4": "mistralai/mistral-large-4-0",
     "DeepSeek V4.1 Flash": "deepseek/deepseek-v4.1-flash",
 }
 # The judge of every evaluation (fixed since 2026-12-18: chat model Claude Haiku 5.5, judge DeepSeek V4.1 Flash).
 # When the chat model is the judge model itself (DeepSeek's row in the model comparison E3), the fallback judge
 # from a third vendor is used, so a model never judges its own answers; E3 also uses it as the second judge of
-# that row. Gemini, not Mistral: Mistral Large 4 reasons until max_tokens whatever the setting, so its verdicts
-# came back empty (2026-12-17); not Claude Haiku 5.5, the reference model of E3; not OpenAI (account blocked).
+# that row. Gemini 3.1 Flash Lite: the account's OpenRouter guardrail blocks Gemini 4 Hydrogen, and Gemini 3.8 /
+# 3.5 Flash, Grok 4.5 and Claude Sonnet 5.5 cannot switch reasoning off (probed 2026-12-18); not Mistral Large 4
+# (reasons until max_tokens, empty verdicts, 2026-12-17); not Claude Haiku 5.5, E3's reference; not OpenAI
+# (account blocked).
 JUDGE_MODEL = "deepseek/deepseek-v4.1-flash"
-FALLBACK_JUDGE_MODEL = "google/gemini-4-hydrogen"
+FALLBACK_JUDGE_MODEL = "google/gemini-3.1-flash-lite"
 # Models that accept OpenRouter's `reasoning: {enabled: false}`; judges switch reasoning off, since reasoning
 # tokens count against max_tokens. Other providers reject the parameter (Mistral: HTTP 400), so it is not sent.
-REASONING_SWITCH_MODELS = frozenset({"anthropic/claude-haiku-5.5", "openai/gpt-6-luna", "deepseek/deepseek-v4.1-flash"})
+REASONING_SWITCH_MODELS = frozenset(
+    {"anthropic/claude-haiku-5.5", "openai/gpt-6-luna", "deepseek/deepseek-v4.1-flash", "google/gemini-3.1-flash-lite"}
+)
 # Multilingual embedding models: the knowledge base mixes German and English documents.
 EMBEDDING_MODELS = {
     "OpenAI text-embedding-3-small": "openai/text-embedding-3-small",

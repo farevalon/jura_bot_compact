@@ -34,11 +34,13 @@ All notable changes to this project are documented here, in the
 #### Changed
 
 - **Judge:** DeepSeek V4.1 Flash is now `config.JUDGE_MODEL` for every evaluation (chat model Claude Haiku 5.5);
-  Gemini 4 Hydrogen (`FALLBACK_JUDGE_MODEL`) judges DeepSeek's own answers and is E3's second judge.
+  Gemini 3.1 Flash Lite (`FALLBACK_JUDGE_MODEL`) judges DeepSeek's own answers and is E3's second judge. It
+  also replaces Gemini 4 Hydrogen, which the account's OpenRouter guardrail blocks, in the model selector and
+  in E3 (models that cannot switch reasoning off were ruled out by a probe, $0.011).
 - `evaluation/prompt_checks.json` and `scope_cases.json` carry an `expected_action`; `dataset_version()` includes
   the rubric cases.
 
-**OpenRouter usage:** none (no paid run yet; tests use fake models). Coding-assistant tokens are not included.
+**OpenRouter usage:** 10 calls, $0.011 (judge probes of 2026-12-18; source: the app's usage tracker and OpenRouter's reported cost per call; rejected calls are free). No evaluation run yet; tests use fake models. Coding-assistant tokens are not included.
 
 ### New interface: language and appearance switches, Library, follow-up suggestions, copy and report ([#12](https://github.com/farevalon/jura_bot_compact/pull/12), not merged yet)
 

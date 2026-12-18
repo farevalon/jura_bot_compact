@@ -515,7 +515,7 @@ and judge. A re-run is compared with the baseline only on the same dataset versi
 
 - **Models:** chat model Claude Haiku 5.5, judge DeepSeek V4.1 Flash (`config.JUDGE_MODEL`), fixed and stored
   in every run. In E3, DeepSeek's own row is judged by DeepSeek like every row (the same judge for the paired
-  comparison), marked *self-judged*, and scored a second time by a different model, Gemini 4 Hydrogen
+  comparison), marked *self-judged*, and scored a second time by a different model, Gemini 3.1 Flash Lite
   (`config.FALLBACK_JUDGE_MODEL`, column `overall_crosscheck`); the gap between the two shows any
   self-preference. Claude Haiku 5.5 is not the second judge because it is E3's reference model.
 - **Answer quality:** one judge prompt (`prompts/answer_quality_judge.md`): an action label (answer, decline,
@@ -537,7 +537,7 @@ and judge. A re-run is compared with the baseline only on the same dataset versi
 |---|---|---|---|
 | E1 | system prompt: `system_minimal` → `system` → `system_structured` | 16 rubric cases (`evaluation/rubric_cases.py`) + 21 guardrail cases | H1: `system` has higher guardrail recall than `system_minimal` with no higher FPR; H2: `system_structured` scores higher on clarity and explanation |
 | E2 | retrieval: none → keyword → dense → hybrid | 20 curated goldens (+ 10 synthetic from case notes and 10 from statutes, hybrid only) | H3: retrieval improves faithfulness and correctness over no RAG; hybrid is at least as good as dense or keyword |
-| E3 | chat model: Claude Haiku 5.5 (reference), Gemini 4 Hydrogen, Mistral Large 4, DeepSeek V4.1 Flash | 20 questions + 2 tool-heavy cases with labelled tool calls (`evaluation/agent_expectations.json`) | H4: the models differ more in parameter extraction than in answer quality |
+| E3 | chat model: Claude Haiku 5.5 (reference), Gemini 3.1 Flash Lite, Mistral Large 4, DeepSeek V4.1 Flash | 20 questions + 2 tool-heavy cases with labelled tool calls (`evaluation/agent_expectations.json`) | H4: the models differ more in parameter extraction than in answer quality |
 | E4 | embedding model: text-embedding-3-small (reference), bge-m3 | 20 curated questions | a model that retrieves more gold pages gives better-grounded answers |
 | E5 | chunking (`config.CHUNKINGS`): 600/100 (reference), 300/50, 1200/200, per § section, per page | 20 curated questions | smaller or section chunks raise context precision; larger ones raise context recall |
 

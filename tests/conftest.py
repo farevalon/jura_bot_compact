@@ -42,7 +42,7 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     group.addoption("--repeats", type=int, default=2, help="answers per case and condition in the experiments")
     group.addoption(
         "--eval-models",
-        default="anthropic/claude-haiku-5.5,google/gemini-4-hydrogen,mistralai/mistral-large-4-0,"
+        default="anthropic/claude-haiku-5.5,google/gemini-3.1-flash-lite,mistralai/mistral-large-4-0,"
         "deepseek/deepseek-v4.1-flash",
         help="chat models for the model comparison (the first is the reference)",
     )

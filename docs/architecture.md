@@ -377,7 +377,7 @@ its own BM25 index), so the related laws and the user's documents are left out a
 jura_bot and with earlier runs. The chat model is Claude Haiku 5.5 (the default since 2026-12-17, see the
 [evaluation report](evaluation-report.md#33-synthetic-goldens-run-blocked)) and the judge is
 `config.JUDGE_MODEL` (`deepseek/deepseek-v4.1-flash`, fixed since 2026-12-18); when the chat model is the judge
-model itself, `FALLBACK_JUDGE_MODEL` (`google/gemini-4-hydrogen`) judges instead, so no model judges its own
+model itself, `FALLBACK_JUDGE_MODEL` (`google/gemini-3.1-flash-lite`) judges instead, so no model judges its own
 answers. Judges run without
 reasoning where the provider allows it (`config.REASONING_SWITCH_MODELS`).
 

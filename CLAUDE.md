@@ -123,7 +123,7 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
   run every call through `core.llm` (adapters in `tests/evals/conftest.py`), keep telemetry off, upload nothing
   to Confident AI; `-p no:deepeval` in `pyproject.toml` must stay; on Windows set `PYTHONUTF8=1`.
   All judges use `harness.judge_settings`: DeepSeek V4.1 Flash (the default chat model is Claude Haiku 5.5 since
-  OpenAI blocked the account), or Gemini 4 Hydrogen when DeepSeek is the chat model (E3's DeepSeek row and its
+  OpenAI blocked the account), or Gemini 3.1 Flash Lite when DeepSeek is the chat model (E3's DeepSeek row and its
   second judge); reasoning off where
   `config.REASONING_SWITCH_MODELS` allows it (reasoning tokens count against `max_tokens`).
 - Two-tier evaluation (docs/evaluation-report.md section 11). **Baseline** experiments, one factor each, paired

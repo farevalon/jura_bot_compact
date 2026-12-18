@@ -181,7 +181,7 @@ def test_harness_answers_with_the_retrieved_passages(kb, embeddings, monkeypatch
     assert harness.judge_settings(settings).model == "deepseek/deepseek-v4.1-flash"  # Haiku answers, DeepSeek judges
     assert harness.judge_settings(settings).reasoning is False and settings.reasoning is None  # DeepSeek accepts it
     gemini = harness.judge_settings(Settings(model=config.JUDGE_MODEL))  # DeepSeek's own answers: Gemini judges
-    assert gemini.model == "google/gemini-4-hydrogen" and gemini.reasoning is None  # the switch is not sent
+    assert gemini.model == "google/gemini-3.1-flash-lite" and gemini.reasoning is False
     other = replace(settings, model="mistralai/mistral-large-4-0")  # judged by DeepSeek
     assert harness.judge_settings(other).reasoning is False
 
