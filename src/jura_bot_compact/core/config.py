@@ -99,10 +99,13 @@ EVAL_RESULTS_DIR = ROOT / "evaluation" / "results"  # reports of the harness (te
 # The frozen baselines, scores only (no answer texts or judge reasons), committed so that every developer and
 # CI compares a change with the same reference (evaluation/baseline.py, docs/baseline.md).
 BASELINE_DIR = ROOT / "evaluation" / "baselines"
-# Expert review of a frozen run (ui/human_review.py): answers spread over the conditions, then repeats of some
-# of them (intra-rater check). 24 + 6 takes about an hour; enough to calibrate the judge, not to rank conditions.
-HUMAN_SAMPLE = 24
-HUMAN_REPEATS = 6
+# Expert evaluation with the baseline parameters, Likert statements only: KB_SAMPLE of the 100 synthetic case
+# notes, and the chatbot's answers to HUMAN_SAMPLE test cases from the frozen E1 run in its reference
+# configuration (HUMAN_CONDITION: the `system` prompt, Claude Haiku 5.5, hybrid retrieval); fixed samples (seed 7).
+KB_SAMPLE = 30
+HUMAN_SAMPLE = 30
+HUMAN_REPEATS = 0
+HUMAN_CONDITION = "system"
 # Production evaluation (evaluation/monitor.py): scores of every answer, one JSON-lines file per app session
 # (numbers only), and goldens from user feedback (user text: gitignored, never committed).
 MONITOR_DIR = EVAL_RESULTS_DIR / "monitor"

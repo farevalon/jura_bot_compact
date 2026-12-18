@@ -197,22 +197,15 @@ you learned of it. For compensation, give your monthly gross salary.
     conditions, every metric per question with a heatmap, for E1 the guardrail's confusion matrix, how far two
     measures of the same thing agree, for E3 the best model per metric and cost against quality. A re-run is
     compared with the frozen baseline: *non-inferior*, *inconclusive* or *regressed*.
-  - *Expert 1: test cases:* for experts, the first step: check the test cases the evaluation is built on (E1
-    cases, jura_bot's reference questions, the tool expectations of E3), one at a time: how realistic the
-    question is (1–5, or can't judge), whether the expected answer is legally correct, problems, a corrected
-    version of any field and a comment. Results per set, a CSV download with the corrections and *Freeze as
-    part of the baseline*. The same review is available as an Excel workbook with one tab per case
-    (`uv run python scripts/expert_workbooks.py export`, then `import FILE`).
-  - *Expert 3: answers (Human review):* for experts: rate a blind sample of a frozen experiment's answers (24 + 6 repeats, about an
-    hour) on the same statements as the judge, plus legal correctness (both required) and optionally trust,
-    sources, the action and problems, one answer at a time with a pseudonym, resumable; then the results per
-    condition, against the judge and between reviewers, and *Freeze as the baseline's human reference*; a task
-    log and the usability questionnaire (SUS).
-  - *Expert 2: knowledge base:* for experts: read the 100 synthetic case notes of the knowledge base one by one and rate
-    how realistic each is (1 not at all ... 5 very realistic, or can't judge) and whether its legal assessment
-    and result are correct; optionally problems, a correction and a comment. Notes can be revisited (✓ marks
-    the rated ones); the results show the realism, the notes flagged and a CSV download with the corrections;
-    *Freeze as part of the baseline* keeps the scores. Also as an Excel workbook, one tab per case note.
+  - *Expert: knowledge base:* for an expert: rate 30 of the 100 synthetic case notes (a fixed sample), one at a
+    time with a pseudonym, resumable, on three statements from 1 strongly disagree to 5 strongly agree (the case
+    is realistic; the facts are clear and complete; its legal assessment and result are correct). Then the
+    results per statement and *Freeze as part of the baseline*.
+  - *Expert: chatbot:* rate the chatbot's answers to 30 test cases from the frozen baseline (system prompt,
+    Claude Haiku 5.5, hybrid retrieval) on the judge's six statements and "It is legally correct", all
+    required; then the results, the agreement with the judge and *Freeze as the baseline's human reference*.
+    Both parts also come as one Excel workbook with two tabs (`uv run python scripts/expert_workbooks.py
+    export`; `import FILE` reads the filled file back).
   - *Production monitor:* the checks of every answer (see [Production evaluation](#production-evaluation)):
     this session's answers, a review list of failed checks and low ratings, the queue of feedback waiting for
     review (accept, edit or reject), the trend over sessions with marks where the model, prompt or retrieval

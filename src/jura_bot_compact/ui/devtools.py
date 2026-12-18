@@ -8,8 +8,8 @@ follows the usual practice for its kind of data:
 - Tool log: one row per tool call, grouped by answer, with arguments, a short result and its duration.
 - App log: the structured log (`logs/app.jsonl`) filtered by level, event and text; selecting a line shows
   every line of its answer, i.e. the answer's trace.
-- Evaluations: six views; the expert evaluation in three steps: *Expert 1: test cases* (`ui/test_case_review.py`),
-  *Expert 2: knowledge base* (`ui/knowledge_review.py`), *Expert 3: answers* (`ui/human_review.py`).
+- Evaluations: five views; the expert evaluation with the baseline parameters, Likert statements only:
+  *Expert: knowledge base* (`ui/knowledge_review.py`) and *Expert: chatbot* (`ui/human_review.py`).
   *Baseline & re-runs* and *Production monitor* are in `ui/evaluation_panel.py`;
   *All runs*: pick a suite; each metric over its runs (95% interval band, pass threshold; click a point to
   open that run); for the open run: headline metrics with the change against the previous run, a chart per
@@ -34,7 +34,6 @@ from jura_bot_compact.ui.evaluation_panel import render_baseline, render_product
 from jura_bot_compact.ui.human_review import render_human_review
 from jura_bot_compact.ui.knowledge_review import render_knowledge_review
 from jura_bot_compact.ui.live_dashboard import render_live_dashboard
-from jura_bot_compact.ui.test_case_review import render_test_case_review
 
 THRESHOLD_COLOR = "#d62728"
 
@@ -458,9 +457,8 @@ def render_eval_runs(folder: Path, key: str) -> None:
 
 EVALUATION_VIEWS = {
     "baseline": ":material/science: Baseline & re-runs",
-    "test_cases": ":material/fact_check: Expert 1: test cases",
-    "knowledge": ":material/library_books: Expert 2: knowledge base",
-    "human": ":material/person_check: Expert 3: answers",
+    "knowledge": ":material/library_books: Expert: knowledge base",
+    "human": ":material/person_check: Expert: chatbot",
     "production": ":material/monitoring: Production monitor",
     "runs": ":material/analytics: All runs",
 }
@@ -476,8 +474,6 @@ def render_evaluations(results: Path, session: dict[str, Any], budget: float, ke
         render_baseline(results, key)
     elif view == "human":
         render_human_review(results, key)
-    elif view == "test_cases":
-        render_test_case_review(results, key)
     elif view == "knowledge":
         render_knowledge_review(results, key)
     elif view == "production":

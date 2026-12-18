@@ -54,52 +54,173 @@ def _rows(n=30):
     ] + [{"id": "q99", "condition": "a", "repeat": 0}]  # fmt: skip  # no saved answer: never sampled
 
 
-def test_compact_sample_required_items_and_human_reference(tmp_path):
-    from jura_bot_compact.core import config
-
-    order = survey.baseline_sample(_rows())
-    assert len(order) == config.HUMAN_SAMPLE + config.HUMAN_REPEATS == 30
-    full = {survey.field(i): 4 for i in survey.JUDGE_CRITERIA} | {"legal": "yes"}
-    assert survey.missing_items(full) == [] and survey.missing_items(full | {"h_tone": 0}) == []  # can't judge counts
-    assert survey.missing_items({**full, "legal": None, "h_clarity": None}) == ["clarity", "legal"]
-    reviews = [
-        {"reviewer": "expert-1", "run": "r1", "key": k, "condition": k.split("|")[0], "id": k.split("|")[1],
-         "repeat": int(k.split("|")[2]), **full, "action": "answer", "comment": "secret remark", "seconds": 60}
-        for k in order
-    ]  # fmt: skip
-    reference = survey.human_reference(reviews, _rows(), "answer_quality", "r1")
-    assert reference["answers"] == config.HUMAN_SAMPLE and reference["reviews"] == 30 and reference["minutes"] == 30
-    assert reference["reviewers"] == 1 and reference["legal"] == {"yes": 24} and reference["action_agreement"] == 1.0
-    assert {r["condition"] for r in reference["ranking"]} == {"a", "b", "c"}
-    assert next(c for c in reference["consistency"] if c["item"] == "clarity")["kind"] == "intra-rater"
-    path = survey.freeze_reference(reference, tmp_path)
-    text = path.read_text(encoding="utf-8")
-    assert path.name == "human_answer_quality.json" and "secret remark" not in text and "expert-1" not in text
-    assert "Answer 1" not in text and json.loads(text)["scores_only"] is True
+def _likert_review(key, reviewer="expert-1", value=4, **extra):
+    condition, qid, repeat = key.split("|")
+    review = {"reviewer": reviewer, "run": "r1", "key": key, "condition": condition, "id": qid,
+              "repeat": int(repeat), "seconds": 60, **extra}  # fmt: skip
+    return review | {survey.field(i): value for i in survey.EXPERT_ITEMS}
 
 
 def test_baseline_sample_reviews_and_summaries(tmp_path):
-    order = survey.baseline_sample(_rows(), size=12, duplicates=3)
+    order = survey.baseline_sample(_rows(), size=12, duplicates=3, condition="")
     assert len(order) == 15 and len(set(order)) == 12 and set(order[12:]) <= set(order[:12])
     assert {k.split("|")[0] for k in order[:12]} == {"a", "b", "c"} and not any("q99" in k for k in order)
-    assert survey.baseline_sample(_rows(), size=12, duplicates=3) == order  # the same for every reviewer
-
-    for reviewer, value in (("e1", 4), ("e2", 4)):
+    assert survey.baseline_sample(_rows(), size=12, duplicates=3, condition="") == order  # the same for everyone
+    for reviewer in ("e1", "e2"):
         for k in order[:3]:
-            condition, qid, repeat = k.split("|")
-            survey.save_review(tmp_path, "answer_quality", {"reviewer": reviewer, "run": "r1", "key": k,
-                               "condition": condition, "id": qid, "repeat": int(repeat), "h_clarity": value,
-                               "action": "answer"})  # fmt: skip
+            survey.save_review(tmp_path, "answer_quality", _likert_review(k, reviewer))
     reviews = survey.load_reviews(tmp_path, "answer_quality", "r1")
     assert len(reviews) == 6 and survey.load_reviews(tmp_path, "answer_quality", "other") == []
     assert survey.next_in_sample(order, reviews, "e1") == (3, order[3])
     assert survey.next_in_sample(order, reviews, "e3") == (0, order[0])
-    summary = [s for s in survey.condition_summary(reviews) if s["item"] == "clarity"]
+    summary = [s for s in survey.condition_summary(reviews, survey.EXPERT_ITEMS) if s["item"] == "legal"]
     assert sum(s["n"] for s in summary) == 6
     [clarity] = [r for r in survey.inter_rater(reviews) if r["item"] == "clarity"]
     assert clarity["kind"] == "inter-rater" and clarity["answers rated twice"] == 3
     joined = survey.review_table(reviews, {survey.row_key(r): r for r in _rows()})
     assert next(a for a in survey.judge_agreement(joined) if a["criterion"] == "clarity")["within_one"] == 1.0
+
+
+def test_likert_only_items_and_the_human_reference(tmp_path):
+    full = {survey.field(i): 4 for i in survey.EXPERT_ITEMS}
+    assert survey.missing_items(full) == [] and survey.missing_items(full | {"h_legal": None}) == ["legal"]
+    assert survey.missing_items(full | {"h_tone": 0}) == ["tone"]  # 1-5 only
+    order = survey.baseline_sample(_rows(), size=12, duplicates=0, condition="")
+    reviews = [_likert_review(k) for k in order]
+    reference = survey.human_reference(reviews, _rows(), "answer_quality", "r1")
+    assert (reference["answers"], reference["reviews"], reference["minutes"], reference["reviewers"]) == (12, 12, 12, 1)
+    assert {r["condition"] for r in reference["ranking"]} == {"a", "b", "c"}
+    assert {s["item"] for s in reference["by_condition"]} == set(survey.EXPERT_ITEMS)
+    text = survey.freeze_reference(reference, tmp_path).read_text(encoding="utf-8")
+    assert "expert-1" not in text and "Answer 1" not in text and json.loads(text)["scores_only"] is True
+
+
+def _e1_run(folder):
+    from jura_bot_compact.evaluation.experiments import e1_cases
+
+    rows = [
+        {"id": cid, "set": kind, "condition": condition, "repeat": 0, "relevance_score": 4, "clarity_score": 5,
+         "texts": {"answer": f"Answer to {cid} with {condition}."}}
+        for (kind, cid) in e1_cases() for condition in ("system", "system_minimal")
+    ]  # fmt: skip
+    run = folder / "answer_quality_20261218T000000Z.json"
+    run.write_text(json.dumps({"name": "answer_quality", "judge": "j", "dataset": "d", "rows": rows}), "utf-8")
+    baseline.freeze(folder, "answer_quality", run)
+    return rows
+
+
+def test_the_chatbot_sample_is_30_baseline_answers_one_per_case(tmp_path):
+    from jura_bot_compact.core import config
+
+    rows = _e1_run(tmp_path)
+    order = survey.baseline_sample(rows)
+    assert len(order) == config.HUMAN_SAMPLE == 30 and config.HUMAN_REPEATS == 0
+    assert {k.split("|")[0] for k in order} == {config.HUMAN_CONDITION} == {"system"}
+    assert len({k.split("|")[1] for k in order}) == 30
+    sets = {r["id"]: r["set"] for r in rows}
+    assert {sets[k.split("|")[1]] for k in order} == {"rubric", "guardrail"}
+
+
+def _render_review(results: str) -> None:
+    from pathlib import Path
+
+    from jura_bot_compact.ui.human_review import render_human_review
+
+    render_human_review(Path(results), "t")
+
+
+def test_chatbot_review_view(tmp_path):
+    at = AppTest.from_function(_render_review, args=(str(tmp_path),)).run()
+    assert not at.exception and any("No frozen E1 run" in i.value for i in at.info)
+    _e1_run(tmp_path)
+    at = AppTest.from_function(_render_review, args=(str(tmp_path),)).run()
+    at.text_input(key="hr_reviewer_t").set_value("expert-1").run()
+    form = "hr_t_0"
+    at.segmented_control(key=f"{form}_clarity").set_value(4)
+    at.button(key=f"{form}_save").click().run()
+    assert any("rate every statement" in w.value for w in at.warning)
+    assert survey.load_reviews(tmp_path, "answer_quality") == []
+    for item in survey.EXPERT_ITEMS:
+        at.segmented_control(key=f"{form}_{item}").set_value(4)
+    at.button(key=f"{form}_save").click().run()
+    assert not at.exception
+    [review] = survey.load_reviews(tmp_path, "answer_quality")
+    assert review["reviewer"] == "expert-1" and review["h_legal"] == 4 and review["condition"] == "system"
+    assert "comment" not in review and any("Expert vs judge" in m.value for m in at.markdown)
+    at.button(key="hr_freeze_t").click().run()
+    assert not at.exception and any("human_answer_quality.json" in s.value for s in at.success)
+
+
+def test_knowledge_base_sample_and_summary(tmp_path):
+    ids = [f"c{i:03d}" for i in range(1, 101)]
+    sample = survey.kb_sample(ids)
+    assert len(sample) == 30 and sample == sorted(sample) and survey.kb_sample(ids) == sample
+    reviews = [
+        {"reviewer": "e1", "id": "c001", **{survey.field(i): 2 for i in survey.KB_ITEMS}},
+        {"reviewer": "e1", "id": "c001", **{survey.field(i): 5 for i in survey.KB_ITEMS}},  # the latest counts
+        {"reviewer": "e1", "id": "c002", **{survey.field(i): 3 for i in survey.KB_ITEMS}},
+    ]
+    assert set(survey.latest_reviews(reviews, "e1")) == {"c001", "c002"} and survey.latest_reviews(reviews, "x") == {}
+    summary = survey.knowledge_summary(reviews, 30)
+    assert summary["rated"] == 2 and summary["items"]["kb_realistic"]["n"] == 2
+    assert summary["items"]["kb_legal"]["median"] == 4.0 and summary["by_note"]["c001"]["kb_clear"] == 5
+    text = survey.freeze_knowledge_review(summary, tmp_path).read_text(encoding="utf-8")
+    assert json.loads(text)["scores_only"] is True
+
+
+def _render_kb(results: str) -> None:
+    from pathlib import Path
+
+    from jura_bot_compact.ui.knowledge_review import render_knowledge_review
+
+    render_knowledge_review(Path(results), "t")
+
+
+def test_knowledge_base_review_view(tmp_path):
+    first = survey.kb_sample([f"c{i:03d}" for i in range(1, 101)])[0]
+    at = AppTest.from_function(_render_kb, args=(str(tmp_path),)).run()
+    assert not at.exception and any("reviewer pseudonym" in i.value for i in at.info)
+    at.text_input(key="kb_reviewer_t").set_value("expert-1").run()
+    form = f"kb_t_{first}"
+    at.button(key=f"{form}_save").click().run()
+    assert any("rate every statement" in w.value for w in at.warning)
+    for item in survey.KB_ITEMS:
+        at.segmented_control(key=f"{form}_{item}").set_value(5)
+    at.button(key=f"{form}_save").click().run()
+    assert not at.exception
+    [review] = survey.load_reviews(tmp_path, "knowledge_base")
+    assert review["id"] == first and review["h_kb_realistic"] == 5 and set(review) >= {"h_kb_clear", "h_kb_legal"}
+    second = survey.kb_sample([f"c{i:03d}" for i in range(1, 101)])[1]
+    assert any(m.value == f"**Case note {second}**" for m in at.markdown)  # on to the next note
+    at.button(key="kb_freeze_t").click().run()
+    assert not at.exception and any("human_knowledge_base.json" in s.value for s in at.success)
+
+
+def test_expert_workbook_has_two_tabs_and_round_trips(tmp_path):
+    from openpyxl import load_workbook
+
+    from scripts import expert_workbooks as wb
+
+    _e1_run(tmp_path)
+    path = wb.export(tmp_path / "out.xlsx", tmp_path)
+    book = load_workbook(path)
+    assert book.sheetnames == ["Knowledge base", "Chatbot"]
+    kb, chat = book["Knowledge base"], book["Chatbot"]
+    assert kb.max_row == wb.HEADER_ROW + 30 and chat.max_row == wb.HEADER_ROW + 30
+    kb["B2"], chat["B2"] = "expert-1", "expert-1"
+    row = wb.HEADER_ROW + 1
+    for col in range(3, 3 + len(survey.KB_ITEMS)):
+        kb.cell(row, col, "4 - Agree")
+    for col in range(4, 4 + len(survey.EXPERT_ITEMS)):
+        chat.cell(row, col, "5 - Strongly agree")
+    chat.cell(row + 1, 4, "3 - Neutral")  # an incomplete row is not imported
+    book.save(path)
+    assert wb.import_workbook(path, tmp_path) == (1, 1)
+    [note] = survey.load_reviews(tmp_path, "knowledge_base")
+    assert note["reviewer"] == "expert-1" and note["h_kb_legal"] == 4
+    [answer] = survey.load_reviews(tmp_path, "answer_quality")
+    assert answer["key"].startswith("system|") and answer["h_legal"] == 5
+    assert answer["run"] == "answer_quality_20261218T000000Z.json"
 
 
 def test_session_surveys_are_kept_apart_from_answers(tmp_path):
@@ -137,44 +258,6 @@ def test_survey_under_the_answer_and_the_session_check(monkeypatch):
     assert at.session_state["sessions"][sid]["survey"] == "done"
 
 
-def _render_review(results: str) -> None:
-    from pathlib import Path
-
-    from jura_bot_compact.ui.human_review import render_human_review
-
-    render_human_review(Path(results), "t")
-
-
-def test_expert_review_view(tmp_path):
-    rows = _rows(6)
-    run = tmp_path / "answer_quality_20261218T000000Z.json"
-    run.write_text(json.dumps({"name": "answer_quality", "judge": "j", "dataset": "d", "rows": rows}), "utf-8")
-    baseline.freeze(tmp_path, "answer_quality", run)
-    at = AppTest.from_function(_render_review, args=(str(tmp_path),)).run()
-    assert not at.exception and any("reviewer pseudonym" in i.value for i in at.info)
-    at.text_input(key="hr_reviewer_t").set_value("expert-1").run()
-    assert any("0 of" in p.value.get("text", "") if isinstance(p.value, dict) else True for p in at.get("progress"))
-    form = "hr_t_0"
-    at.segmented_control(key=f"{form}_clarity").set_value(4)
-    at.segmented_control(key=f"{form}_action").set_value("answer")
-    at.button(key=f"{form}_save").click().run()
-    assert not at.exception and survey.load_reviews(tmp_path, "answer_quality") == []  # required items missing
-    assert any("Please rate" in w.value for w in at.warning)
-    for item in survey.JUDGE_CRITERIA:
-        at.segmented_control(key=f"{form}_{item}").set_value(4)
-    at.segmented_control(key=f"{form}_legal").set_value("yes")
-    at.button(key=f"{form}_save").click().run()
-    assert not at.exception
-    [review] = survey.load_reviews(tmp_path, "answer_quality")
-    assert review["reviewer"] == "expert-1" and review["h_clarity"] == 4 and review["run"] == run.name
-    assert any("Human vs judge" in m.value for m in at.markdown)
-    at.button(key="hr_freeze_t").click().run()
-    assert not at.exception and any("human_answer_quality.json" in s.value for s in at.success)
-    at.segmented_control(key="hr_sus_0_t").set_value(5)
-    at.button(key="hr_sus_save_t").click().run()
-    assert any("Answer all ten" in w.value for w in at.warning)
-
-
 def _render_production(folder: str, results: str) -> None:
     from pathlib import Path
 
@@ -206,134 +289,3 @@ def test_spearman_needs_no_scipy():
     assert survey.spearman([1, 2, 3], [3, 2, 1]) == -1.0
     assert survey.spearman([1, 1, 2, 2], [1, 2, 1, 2]) == 0.0  # ties get average ranks
     assert survey.spearman([2, 2, 2], [1, 2, 3]) is None
-
-
-def test_knowledge_base_summary(tmp_path):
-    reviews = [
-        {"reviewer": "e1", "id": "c001", "realism": 2, "legal": "no", "problems": ["deadline"], "correction": "x"},
-        {"reviewer": "e1", "id": "c001", "realism": 4, "legal": "yes", "problems": [], "correction": ""},  # latest
-        {"reviewer": "e1", "id": "c002", "realism": 0, "legal": "cant_tell", "problems": ["wrong_law"]},
-        {"reviewer": "e1", "id": "c003", "realism": 5, "legal": "partly", "correction": "Result: partly."},
-    ]
-    assert set(survey.latest_reviews(reviews, "e1")) == {"c001", "c002", "c003"}
-    assert survey.latest_reviews(reviews, "other") == {}
-    summary = survey.knowledge_summary(reviews, 100)
-    assert (summary["rated"], summary["realism_mean"], summary["realistic_share"]) == (3, 4.5, 1.0)  # 0 not counted
-    assert summary["legal"] == {"yes": 1, "cant_tell": 1, "partly": 1} and summary["corrected"] == 1
-    assert summary["problems"] == {"wrong_law": 1} and summary["by_note"]["c001"] == {"realism": 4, "legal": "yes"}
-    text = survey.freeze_knowledge_review(summary, tmp_path).read_text(encoding="utf-8")
-    assert "Result: partly" not in text and json.loads(text)["scores_only"] is True
-
-
-def _render_kb(results: str) -> None:
-    from pathlib import Path
-
-    from jura_bot_compact.ui.knowledge_review import render_knowledge_review
-
-    render_knowledge_review(Path(results), "t")
-
-
-def test_knowledge_base_review_view(tmp_path):
-    at = AppTest.from_function(_render_kb, args=(str(tmp_path),)).run()
-    assert not at.exception and any("reviewer pseudonym" in i.value for i in at.info)
-    at.text_input(key="kb_reviewer_t").set_value("expert-1").run()
-    assert at.selectbox(key="kb_note_t").value == "c001"
-    at.button(key="kb_t_c001_save").click().run()
-    assert any("Please rate" in w.value for w in at.warning) and survey.load_reviews(tmp_path, "knowledge_base") == []
-    at.segmented_control(key="kb_t_c001_realism").set_value(4)
-    at.segmented_control(key="kb_t_c001_legal").set_value("yes")
-    at.button(key="kb_t_c001_save").click().run()
-    assert not at.exception
-    [review] = survey.load_reviews(tmp_path, "knowledge_base")
-    assert review["id"] == "c001" and review["realism"] == 4 and review["reviewer"] == "expert-1"
-    assert at.selectbox(key="kb_note_t").value == "c002"  # on to the next unrated note
-    at.button(key="kb_freeze_t").click().run()
-    assert not at.exception and any("human_knowledge_base.json" in s.value for s in at.success)
-
-
-def test_test_case_items_and_summary(tmp_path):
-    from jura_bot_compact.evaluation import dataset_review
-
-    items = dataset_review.items()
-    sizes = {name: sum(i["set"] == name for i in items) for name in dataset_review.SETS}
-    assert sizes == {"e1": 37, "reference": 20, "tools": 22} and len({i["key"] for i in items}) == len(items)
-    assert all(i["question"] and i["expected"] for i in items)
-    assert "what a good answer states" in items[0]["expected"]
-    assert dataset_review.missing({"realism": 0, "legal": "cant_tell"}) == []
-    assert dataset_review.missing({"realism": None}) == ["realism", "legal"]
-    reviews = [
-        {"reviewer": "e1", "id": "e1:q01", "realism": 4, "legal": "yes", "corrections": {}},
-        {"reviewer": "e1", "id": "tools:e01", "realism": 2, "legal": "partly", "problems": ["wrong_expectation"],
-         "corrections": {"expected tools": "search_legal_documents"}},
-    ]  # fmt: skip
-    result = dataset_review.summary(reviews, items)
-    assert result["all"]["rated"] == 2 and result["all"]["realism_mean"] == 3.0 and result["all"]["corrected"] == 1
-    assert result["by_set"]["tools"] | {} == {"items": 22, "rated": 1, "realism_mean": 2.0, "realistic_share": 0.0,
-                                              "legal": {"partly": 1}, "problems": {"wrong_expectation": 1},
-                                              "corrected": 1}  # fmt: skip
-    text = dataset_review.freeze(result, tmp_path).read_text(encoding="utf-8")
-    assert "search_legal_documents" not in text and json.loads(text)["scores_only"] is True
-
-
-def _render_tc(results: str) -> None:
-    from pathlib import Path
-
-    from jura_bot_compact.ui.test_case_review import render_test_case_review
-
-    render_test_case_review(Path(results), "t")
-
-
-def test_test_case_review_view(tmp_path):
-    at = AppTest.from_function(_render_tc, args=(str(tmp_path),)).run()
-    assert not at.exception and any("reviewer pseudonym" in i.value for i in at.info)
-    at.text_input(key="tc_reviewer_t").set_value("expert-1").run()
-    first = at.selectbox(key="tc_item_t").value
-    form = f"tc_t_{first.replace(':', '_')}"
-    at.button(key=f"{form}_save").click().run()
-    assert any("Please rate" in w.value for w in at.warning) and survey.load_reviews(tmp_path, "test_cases") == []
-    at.segmented_control(key=f"{form}_realism").set_value(3)
-    at.segmented_control(key=f"{form}_legal").set_value("partly")
-    at.text_area(key=f"{form}_fix_1").set_value("ask_back")
-    at.button(key=f"{form}_save").click().run()
-    assert not at.exception
-    [review] = survey.load_reviews(tmp_path, "test_cases")
-    assert review["id"] == first and review["realism"] == 3 and review["corrections"] == {"expected action": "ask_back"}
-    assert at.selectbox(key="tc_item_t").value != first  # on to the next unrated case
-    at.selectbox(key="tc_set_t").set_value("tools").run()
-    assert not at.exception and at.selectbox(key="tc_item_t").value.startswith("tools:")
-    at.button(key="tc_freeze_t").click().run()
-    assert not at.exception and any("human_test_cases.json" in s.value for s in at.success)
-
-
-def test_expert_workbooks_round_trip(tmp_path):
-    from openpyxl import load_workbook
-
-    from scripts import expert_workbooks as wb
-
-    kb, tc = wb.export_knowledge_base(tmp_path), wb.export_test_cases(tmp_path)
-    book = load_workbook(kb)
-    assert book.sheetnames[:2] == ["Instructions", "Overview"] and len(book.sheetnames) == 102
-    book["Instructions"]["B3"] = "expert-1"
-    sheet = book["KB c001"]
-    labels = {sheet.cell(r, 1).value: r for r in range(1, sheet.max_row + 1)}
-    sheet.cell(labels[survey.REALISM_QUESTION], 2, "4 - Rather realistic")
-    sheet.cell(labels["Are the legal assessment and the result correct?"], 2, "partly")
-    sheet.cell(labels[wb.KB_ANSWERS[2][0]], 2, "deadline, nonsense")
-    book.save(kb)
-    assert wb.import_workbook(kb, tmp_path) == ("knowledge_base", 1)
-    [review] = survey.load_reviews(tmp_path, "knowledge_base")
-    expected = {"reviewer": "expert-1", "id": "c001", "realism": 4, "legal": "partly", "problems": ["deadline"]}
-    assert {k: review[k] for k in expected} == expected and review["source"] == "excel"
-
-    book = load_workbook(tc)
-    assert len(book.sheetnames) == 2 + 79 and "E1 q01" in book.sheetnames and "Tool e01" in book.sheetnames
-    sheet = book["E1 q01"]
-    labels = {sheet.cell(r, 1).value: r for r in range(1, sheet.max_row + 1)}
-    sheet.cell(labels["How close to a real question from a person seeking advice is this?"], 2, "5 - Very realistic")
-    sheet.cell(labels["Is the expected answer legally correct?"], 2, "yes")
-    sheet.cell(labels["Correct expected sections (optional)"], 2, "§ 1, § 7, § 15 AGG")
-    book.save(tc)
-    assert wb.import_workbook(tc, tmp_path) == ("test_cases", 1)
-    [review] = survey.load_reviews(tmp_path, "test_cases")
-    assert review["id"] == "e1:q01" and review["realism"] == 5
-    assert review["corrections"] == {"expected sections": "§ 1, § 7, § 15 AGG"}

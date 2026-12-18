@@ -65,36 +65,27 @@ the CHANGELOG).
 The smoke test (8 cases, about $0.03) checks every new app configuration against E1 and E3 automatically; it
 showed no regression on 2026-12-18 (`smoke_test_20261218T133846Z.json`).
 
-## Expert evaluation in three steps (pending)
+## Expert evaluation (pending)
 
-1. **Test cases** (*Evaluations → Expert 1: test cases*): the 79 test cases the evaluation rests on (37 E1
-   cases, 20 reference questions, 22 tool expectations), each rated for realism and legal correctness, with
-   corrections per field. Frozen as `evaluation/baselines/human_test_cases.json` (scores only).
-2. **Knowledge base** (*Expert 2*, below).
-3. **Answers** (*Expert 3*, the human reference below).
+One expert, two parts, both with the baseline parameters and on 5-point Likert statements only (1 strongly
+disagree ... 5 strongly agree), every statement required, no text fields:
 
-Each step also works in Excel, one tab per case: `uv run python scripts/expert_workbooks.py export` writes
-`.temp/expert-review/test_case_review.xlsx` and `knowledge_base_review.xlsx`; `import FILE` reads a filled one
-back into the app's review files. Corrections are applied afterwards, as a decision of their own: they change the
-dataset version, so the affected baseline runs are re-judged (`scripts/rejudge.py`, cents) or re-run.
+1. **Knowledge base** (*Developer → Evaluations → Expert: knowledge base*): a fixed sample of 30 of the 100
+   synthetic case notes (`config.KB_SAMPLE`, `survey.kb_sample`): "The case is realistic.", "The facts are clear
+   and complete enough to assess it.", "Its legal assessment and result are correct." Frozen as
+   `evaluation/baselines/human_knowledge_base.json`.
+2. **Chatbot** (*Expert: chatbot*): its answers to 30 test cases of the frozen E1 run, one answer per case, in
+   the baseline configuration (`system` prompt, Claude Haiku 5.5, hybrid retrieval; `config.HUMAN_SAMPLE`,
+   `HUMAN_CONDITION`): the judge's six criteria and "It is legally correct." Frozen as the human reference
+   `evaluation/baselines/human_answer_quality.json`: human scores, judge–human agreement per criterion
+   (weighted kappa, bias) and the judge's mean on the same answers.
 
-## Human reference (pending)
-
-An expert rates a blind sample of the frozen E1 answers (24 answers spread over the three prompts + 6 repeats,
-about an hour) in *Settings → Developer → Evaluations → Human review*: the judge's six criteria and legal
-correctness are required; trust, sources, action and problems are optional. *Freeze as the baseline's human
-reference* then writes `evaluation/baselines/human_answer_quality.json` (scores only: no comments, names or
-answers): human scores per prompt, judge–human agreement per criterion (weighted kappa, bias), the expert's
-consistency on the repeats, legal correctness and the ranking of the prompts by people and by the judge. A new
-human review is due only when the judge, the rubric or the dataset changes.
-
-## Knowledge-base review (pending)
-
-The same expert rates the 100 synthetic case notes of the knowledge base (*Evaluations → Knowledge base*): how
-realistic each is (5-point Likert, labelled) and whether its legal assessment and result are correct, with
-problems and corrections. Frozen as `evaluation/baselines/human_knowledge_base.json` (scores per note, no text).
-Corrections are not applied automatically: the corpus is kept identical to jura_bot's, so a corrected note is a
-decision of its own (and changes the retrieval results).
+Roughly 30 × 1.5 minutes for the case notes and 30 × 2.5 minutes for the answers. The same evaluation as one
+Excel workbook with two tabs (one row per case, a drop-down per statement):
+`uv run python scripts/expert_workbooks.py export` writes `.temp/expert-review/expert_review.xlsx`;
+`import FILE` reads a filled one back into the app, which shows and freezes the results. With one expert and
+no repeats, agreement between or within reviewers is not measured. A new expert review is due only when the
+judge, the rubric or the dataset changes.
 
 ## Known weak points to improve against this baseline
 

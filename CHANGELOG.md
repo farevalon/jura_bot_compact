@@ -17,19 +17,16 @@ All notable changes to this project are documented here, in the
 
 #### Added
 
-- **Compact expert review for the baseline:** 24 answers + 6 repeats (about an hour, `config.HUMAN_SAMPLE`,
-  `HUMAN_REPEATS`; was 40 + 10); the six judge criteria and legal correctness are required, the rest optional;
-  *Freeze as the baseline's human reference* writes the results scores-only to `evaluation/baselines/`
-  (`survey.human_reference`, `survey.freeze_reference`).
-- **Expert evaluation in three steps** under *Developer → Evaluations*: *Expert 1: test cases* (new,
-  `ui/test_case_review.py`, `evaluation/dataset_review.py`: the 79 test cases rated for realism and legal
-  correctness, with corrections per field), *Expert 2: knowledge base*, *Expert 3: answers*.
-- **Excel workbooks** for the same reviews, one tab per case, with an overview tab
+- **Expert evaluation with the baseline parameters**, Likert statements only (1–5, all required, no text), in
+  two parts under *Developer → Evaluations*: *Expert: knowledge base* (new, `ui/knowledge_review.py`: 30 of the
+  100 synthetic case notes, `config.KB_SAMPLE`; realistic, clear and complete, legally correct) and *Expert:
+  chatbot* (`ui/human_review.py`: the answers to 30 test cases of the frozen E1 run in the `system` / Claude
+  Haiku 5.5 / hybrid configuration, `config.HUMAN_SAMPLE`, `HUMAN_CONDITION`; the judge's six criteria and legal
+  correctness). Both freeze scores-only into `evaluation/baselines/` (`survey.human_reference`,
+  `survey.knowledge_summary`). Replaces the earlier sample over all prompts (40 + 10 repeats) with its optional
+  items, the action, reasons, comments and the usability questionnaire.
+- **Excel workbook** for the same evaluation, two tabs with one row per case and a drop-down per statement
   (`scripts/expert_workbooks.py export` / `import FILE`; `openpyxl` as a dev dependency).
-- **Knowledge-base review** (*Developer → Evaluations → Knowledge base*, `ui/knowledge_review.py`): an expert
-  rates each of the 100 synthetic case notes for realism (labelled 5-point Likert) and legal correctness, with
-  problems, a correction and a comment; results with a CSV download, frozen scores-only to
-  `evaluation/baselines/human_knowledge_base.json`.
 - **Limitations of the baseline** (evaluation report §11.8): judge validation, ceiling, faithfulness metrics,
   sample size and noise, multiple comparisons, one judge vendor, English only, draft datasets, security outside
   the frozen baseline, model coverage, corpus, synthetic goldens, no production data.

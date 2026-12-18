@@ -10,9 +10,10 @@ Scales: labelled 5-point Likert (1 strongly disagree ... 5 strongly agree; 0 = "
 UMUX-Lite on its standard 7-point scale. The statements are UI text in `ui/i18n.py` (`sv_<item>`), EN and DE.
 
 Tiers:
-- **Baseline:** 1-3 experts rate a blind, shuffled sample of a frozen experiment's answers on every item, the
-  action, legal correctness and reasons (`baseline_sample`, `save_review`); agreement between experts
-  (Krippendorff's alpha, ordinal) and with the judge (`judge_agreement`).
+- **Baseline:** experts rate, with the baseline parameters and on Likert statements only, a fixed sample of the
+  knowledge base's case notes (`kb_sample`, `KB_ITEMS`) and the chatbot's answers to a fixed sample of test
+  cases from the frozen E1 run (`baseline_sample`, `EXPERT_ITEMS`: the judge's criteria and legal
+  correctness); agreement with the judge (`judge_agreement`) and between experts (Krippendorff's alpha).
 - **Production:** per answer the stars plus one rotating quality item (`rotating_item`), reasons on a low
   rating; per session the session check. Stored as scores in the monitor files (kinds `survey`,
   `survey_session`), never text.
@@ -42,11 +43,9 @@ SESSION_ITEMS = ["useful", "trust_session", "effort", "real_case"]
 UMUX_ITEMS = ["umux_needs", "umux_easy"]  # 7-point
 UMUX_EVERY = 5  # the UMUX-Lite items join the session check of about every 5th session
 REASONS = ["wrong_law", "missed_facts", "wrong_numbers", "sources", "too_long", "no_answer"]
-ACTIONS = ["answer", "decline", "ask_back"]
-LEGAL = ["yes", "partly", "no", "cant_tell"]
 SUS_ITEMS = 10
 HUMAN_FOLDER = "human"
-REQUIRED_ITEMS = [*JUDGE_CRITERIA, "legal"]  # what an expert review must rate (0 = can't judge counts as rated)
+EXPERT_ITEMS = [*JUDGE_CRITERIA, "legal"]  # the expert's Likert statements on an answer, all required
 
 
 # ---------- items ----------
@@ -248,17 +247,30 @@ def row_key(row: dict[str, Any]) -> str:
 
 
 def baseline_sample(
-    rows: list[dict[str, Any]], size: int | None = None, duplicates: int | None = None, seed: int = 7
+    rows: list[dict[str, Any]],
+    size: int | None = None,
+    duplicates: int | None = None,
+    seed: int = 7,
+    condition: str | None = None,
 ) -> list[str]:
-    """A blind review order: `size` answers stratified over conditions and cases (round robin), shuffled, then
-    `duplicates` of them again (shuffled) for the intra-rater check. Rows without a saved answer are skipped."""
+    """A blind review order: `size` answers, then `duplicates` of them again (shuffled) for the intra-rater check.
+    With `condition` (default `config.HUMAN_CONDITION`, when the run has it) only that condition's answers, one
+    per case, stratified over the case sets (rubric, guardrail); otherwise stratified over the conditions (round
+    robin). Rows without a saved answer are skipped."""
     size = config.HUMAN_SAMPLE if size is None else size
     duplicates = config.HUMAN_REPEATS if duplicates is None else duplicates
+    condition = config.HUMAN_CONDITION if condition is None else condition
     rng = random.Random(seed)
     usable = [r for r in rows if (r.get("texts") or {}).get("answer")]
+    group_by = "condition"
+    if condition and any(r.get("condition") == condition for r in usable):
+        mine = [r for r in usable if r.get("condition") == condition]
+        rng.shuffle(mine)
+        usable = list({str(r.get("id")): r for r in sorted(mine, key=lambda r: r.get("repeat", 0))[::-1]}.values())
+        group_by = "set"
     by_condition: dict[str, list[dict[str, Any]]] = {}
     for r in usable:
-        by_condition.setdefault(str(r.get("condition", "-")), []).append(r)
+        by_condition.setdefault(str(r.get(group_by, "-")), []).append(r)
     for group in by_condition.values():
         rng.shuffle(group)
     picked: list[str] = []
@@ -339,15 +351,20 @@ def inter_rater(reviews: list[dict[str, Any]], items: list[str] = QUALITY_ITEMS)
     return table
 
 
-def missing_items(review: dict[str, Any]) -> list[str]:
-    """The required items a review has not rated yet (`REQUIRED_ITEMS`)."""
-    return [i for i in REQUIRED_ITEMS if review.get(field(i) if i != "legal" else "legal") is None]
+def sample_ids(rows: list[dict[str, Any]]) -> list[str]:
+    """The case ids of the expert sample, in review order, without the repeats."""
+    return list(dict.fromkeys(key.split("|")[1] for key in baseline_sample(rows)))
+
+
+def missing_items(review: dict[str, Any], items: list[str] = EXPERT_ITEMS) -> list[str]:
+    """The Likert statements a review has not rated yet (all are required)."""
+    return [i for i in items if review.get(field(i)) not in LIKERT]
 
 
 def human_reference(reviews: list[dict[str, Any]], rows: list[dict[str, Any]], experiment: str, run: str) -> dict:
     """The expert review of a frozen run as a scores-only reference for the baseline: per condition and item,
-    judge-human agreement, the reviewers' consistency, legal correctness and the ranking of the conditions by
-    people and by the judge on the same answers. No comments, no answer text, no reviewer names."""
+    judge-human agreement, the reviewers' consistency (with repeats or several reviewers) and the mean of people
+    and of the judge on the same answers. No answer text, no reviewer names."""
     judged = {row_key(r): r for r in rows}
     joined = review_table(reviews, judged)
     first = {}
@@ -365,8 +382,6 @@ def human_reference(reviews: list[dict[str, Any]], rows: list[dict[str, Any]], e
         human = mean_unit([r.get(field(i)) for r in mine for i in JUDGE_CRITERIA])
         judge = mean_unit([r.get(f"{i}_score") for r in mine for i in JUDGE_CRITERIA])
         ranking.append({"condition": condition, "answers": len(mine), "human": human, "judge": judge})
-    legal = Counter(str(r.get("legal") or "-") for r in once)
-    actions = [(r.get("action"), judged.get(r["key"], {}).get("action")) for r in once if r.get("action")]
     return {
         "experiment": experiment,
         "run": run,
@@ -376,12 +391,10 @@ def human_reference(reviews: list[dict[str, Any]], rows: list[dict[str, Any]], e
         "reviews": len(reviews),
         "answers": len(once),
         "minutes": round(sum(float(r.get("seconds") or 0) for r in reviews) / 60, 1),
-        "by_condition": condition_summary(once),
+        "by_condition": condition_summary(once, EXPERT_ITEMS),
         "ranking": ranking,
         "judge_agreement": judge_agreement(once),
-        "consistency": inter_rater(reviews),
-        "legal": dict(legal),
-        "action_agreement": round(sum(a == b for a, b in actions) / len(actions), 3) if actions else None,
+        "consistency": inter_rater(reviews, EXPERT_ITEMS),
     }
 
 
@@ -395,14 +408,21 @@ def freeze_reference(reference: dict[str, Any], store: Path | None = None) -> Pa
     return target
 
 
-# Expert review of the knowledge base: each case note rated for realism and legal plausibility, with an optional
-# correction. Kind "knowledge_base" in the human folder; the latest rating per reviewer and note counts.
+# Expert review of the knowledge base: a fixed sample of the synthetic case notes, each rated on Likert statements
+# (all required). Kind "knowledge_base" in the human folder; the latest rating per reviewer and note counts.
 KB_REVIEW = "knowledge_base"
-REALISM_QUESTION = "How close to a real case is this case note?"
-REALISM = {5: "Very realistic", 4: "Rather realistic", 3: "Partly realistic", 2: "Rather unrealistic",
-           1: "Not at all realistic", 0: "Can't judge"}  # fmt: skip
-KB_LEGAL = ["yes", "partly", "no", "cant_tell"]  # is the note's legal assessment and result correct?
-KB_PROBLEMS = ["unrealistic_facts", "wrong_law", "wrong_result", "deadline", "missing_facts", "inconsistent"]
+KB_ITEMS = {
+    "kb_realistic": "The case is realistic.",
+    "kb_clear": "The facts are clear and complete enough to assess it.",
+    "kb_legal": "Its legal assessment and result are correct.",
+}
+
+
+def kb_sample(note_ids: list[str], size: int | None = None, seed: int = 7) -> list[str]:
+    """The case notes of the expert review: a fixed random sample (`config.KB_SAMPLE`), in file order."""
+    size = config.KB_SAMPLE if size is None else size
+    picked = set(random.Random(seed).sample(sorted(note_ids), min(size, len(note_ids))))
+    return [n for n in sorted(note_ids) if n in picked]
 
 
 def latest_reviews(reviews: list[dict[str, Any]], reviewer: str | None = None) -> dict[str, dict[str, Any]]:
@@ -415,22 +435,15 @@ def latest_reviews(reviews: list[dict[str, Any]], reviewer: str | None = None) -
 
 
 def knowledge_summary(reviews: list[dict[str, Any]], notes: int) -> dict[str, Any]:
-    """Scores only: how many notes are rated, realism (mean, median, share 4-5; 'can't judge' not counted), legal
-    plausibility counts, problems, corrections, and each note's realism and legal label by id."""
+    """Scores only: how many sampled notes are rated, per statement n, median, top-2-box and mean (0-1) with its
+    interval, and each note's ratings by id."""
     latest = latest_reviews(reviews)
-    realism = [int(r["realism"]) for r in latest.values() if r.get("realism") in LIKERT]
-    problems = Counter(p for r in latest.values() for p in r.get("problems") or [])
     return {
         "notes": notes,
         "rated": len(latest),
         "reviewers": len({r.get("reviewer") for r in reviews}),
-        "realism_mean": round(float(np.mean(realism)), 2) if realism else None,
-        "realism_median": float(np.median(realism)) if realism else None,
-        "realistic_share": round(sum(v >= 4 for v in realism) / len(realism), 3) if realism else None,
-        "legal": dict(Counter(str(r.get("legal")) for r in latest.values() if r.get("legal"))),
-        "problems": dict(problems),
-        "corrected": sum(bool(r.get("correction")) for r in latest.values()),
-        "by_note": {k: {"realism": r.get("realism"), "legal": r.get("legal")} for k, r in sorted(latest.items())},
+        "items": {item: likert_summary([r.get(field(item)) for r in latest.values()]) for item in KB_ITEMS},
+        "by_note": {k: {i: r.get(field(i)) for i in KB_ITEMS} for k, r in sorted(latest.items())},
     }
 
 

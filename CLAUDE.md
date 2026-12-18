@@ -26,7 +26,7 @@ uv run pre-commit run --all-files           # exactly what CI's lint job runs (p
 uvx --with-requirements docs/requirements.txt mkdocs build --strict           # docs site
 uv run python scripts/fetch_laws.py         # re-download knowledge/laws/ (network; check the NRW URLs)
 uv run python scripts/warm_cache.py         # fill data/embeddings/ (Render's build step; --all for every law)
-uv run python scripts/expert_workbooks.py export   # Excel workbooks for the expert review (.temp/expert-review/; `import FILE` reads one back)
+uv run python scripts/expert_workbooks.py export   # the expert evaluation as Excel (.temp/expert-review/; `import FILE` reads it back)
 uv run python scripts/rejudge.py --freeze       # re-judge the saved E1 answers after a judge-prompt change (API cost)
 uv run --group eval python -m pytest tests/evals --evals   # LLM evaluation (DeepEval, RAGAS): real API calls, costs money
 uv run --group eval python -m pytest tests/evals/test_answer_quality.py --evals --freeze-baseline   # one experiment (E1)
@@ -153,14 +153,12 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
   the autouse `production_sandbox` fixture in `tests/conftest.py` redirects these folders and replaces `POOL`.
   Views: `ui/evaluation_panel.py` (Baseline & re-runs, Production monitor), opened from `ui/devtools.py`.
   Human evaluation (`evaluation/survey.py`): the judge's six criteria + trust + sources as labelled 5-point
-  Likert statements (texts `sv_*` in `ui/i18n.py`); baseline expert review of a blind sample in
-  `ui/human_review.py` (Evaluations → Human review, `evaluation/results/human/`; `config.HUMAN_SAMPLE` + `HUMAN_REPEATS`
-  answers, the six criteria and legal correctness required; *Freeze* writes `survey.human_reference`, scores only, to
-  `evaluation/baselines/human_<experiment>.json`); the expert evaluation runs in three steps under Evaluations: *Expert 1: test cases* (`ui/test_case_review.py`,
-  `evaluation/dataset_review.py`), *Expert 2: knowledge base*, *Expert 3: answers*; the same reviews as Excel
-  workbooks, one tab per case (`scripts/expert_workbooks.py`); the 100 synthetic case notes rated for realism and legal
-  correctness in `ui/knowledge_review.py` ( `survey.knowledge_summary`, frozen to
-  `evaluation/baselines/human_knowledge_base.json`); production: stars, then one
+  Likert statements (texts `sv_*` in `ui/i18n.py`); baseline expert evaluation, Likert only, with the
+  baseline parameters: *Expert: knowledge base* (`ui/knowledge_review.py`, 30 of the 100 case notes,
+  `config.KB_SAMPLE`, `survey.KB_ITEMS`) and *Expert: chatbot* (`ui/human_review.py`, the answers to 30 test cases
+  of the frozen E1 run in `config.HUMAN_CONDITION`, `survey.EXPERT_ITEMS`); results in `evaluation/results/human/`,
+  *Freeze* writes scores only to `evaluation/baselines/human_*.json`; the same as a two-tab Excel workbook
+  (`scripts/expert_workbooks.py`); production: stars, then one
   rotating statement (`survey.rotating_item`) and reasons under each answer, a session check
   (`session_check`, UMUX-Lite in ~1 of 5 sessions); monitor kinds `survey` / `survey_session`
   (`monitor.session_surveys`); scores and fixed labels only.
