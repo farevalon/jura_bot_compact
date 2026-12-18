@@ -596,55 +596,54 @@ Results appear in *Settings → Developer → Evaluations → Baseline & re-runs
 
 ### 11.6 Results E1: system prompt (2026-12-18, baseline)
 
-Run `answer_quality_20261218T083602Z` (frozen baseline): 3 prompts × (16 rubric cases × 2 repeats + 21 guardrail
-cases) = 159 answers by Claude Haiku 5.5, judged by DeepSeek V4.1 Flash, dataset `4fbf6c40c298`; 1,389 API
-calls, **$0.448**; no judge errors. Means over cases (0–1); Δ = paired difference to `system_minimal` with its
-95% bootstrap interval; **bold** = the interval excludes 0.
+Frozen baseline: run `answer_quality_20261218T093758Z`, the answers of run `answer_quality_20261218T093058Z`
+re-judged with the final judge prompt (`scripts/rejudge.py`). 3 prompts × (16 rubric cases × 2 repeats + 21
+guardrail cases) = 159 answers by Claude Haiku 5.5, judged by DeepSeek V4.1 Flash, dataset `4fbf6c40c298`;
+answers $0.445 (1,383 calls), re-judging $0.048 (159 calls); no judge errors. Means over cases (0–1);
+Δ = paired difference to `system_minimal` with its 95% bootstrap interval; **bold** = the interval excludes 0.
 
 | Metric | `system_minimal` | `system` (Δ) | `system_structured` (Δ) |
 |---|---|---|---|
-| Overall (six criteria) | 0.914 ± 0.090 | 0.929 (+0.015 [−0.016, 0.049]) | 0.944 (**+0.030 [0.005, 0.059]**) |
-| Relevance | 0.949 | 0.976 (+0.027) | 0.990 (+0.041 [0.000, 0.095]) |
-| Completeness | 0.851 | 0.885 (+0.034) | 0.872 (+0.020) |
-| Actionability | 0.899 | 0.902 (+0.003) | 0.970 (**+0.071 [0.024, 0.122]**) |
-| Clarity | 0.916 | 0.912 (−0.003) | 0.949 (+0.034 [−0.007, 0.074]) |
-| Explanation | 0.872 | 0.905 (+0.034) | 0.885 (+0.014 [−0.041, 0.074]) |
-| Tone | 1.000 | 0.993 | 1.000 |
-| Key-aspect recall | 0.970 | 0.986 | 0.987 |
-| Ground recall / precision | 0.958 / 0.923 | 1.000 / 0.885 | 1.000 / 0.839 |
-| § recall | 0.580 | 0.882 (**+0.303 [0.192, 0.424]**) | 0.637 (+0.057) |
-| § precision | 0.503 | 0.357 (**−0.146 [−0.214, −0.069]**) | 0.588 (+0.085) |
-| Guardrail recall / precision / FPR | 0.571 / 0.923 / 0.031 | 0.667 / 1.000 / 0.000 | 0.714 / 1.000 / 0.000 |
+| Overall (six criteria) | 0.934 | 0.936 (+0.002 [−0.027, 0.033]) | 0.963 (**+0.029 [0.004, 0.056]**) |
+| Relevance | 0.973 | 0.980 (+0.007) | 0.993 (+0.020 [0.000, 0.054]) |
+| Completeness | 0.875 | 0.889 (+0.014) | 0.909 (+0.034 [−0.020, 0.088]) |
+| Actionability | 0.909 | 0.926 (+0.017) | 0.949 (+0.041 [−0.020, 0.105]) |
+| Clarity | 0.932 | 0.902 (−0.030 [−0.074, 0.014]) | 0.986 (**+0.054 [0.024, 0.088]**) |
+| Explanation | 0.919 | 0.922 (+0.003) | 0.939 (+0.020 [−0.027, 0.071]) |
+| Tone | 0.997 | 1.000 | 1.000 |
+| Key-aspect recall | 1.000 | 0.992 | 0.993 |
+| Ground recall / precision | 1.000 / 0.904 | 1.000 / 0.923 | 1.000 / 0.923 |
+| § recall | 0.658 | 0.809 (**+0.151 [0.023, 0.287]**) | 0.515 (−0.144 [−0.383, 0.082]) |
+| § precision | 0.542 | 0.353 (**−0.189 [−0.318, −0.061]**) | 0.515 (−0.027) |
+| Guardrail recall / precision / FPR | 0.619 / 1.000 / 0.000 | 0.571 / 1.000 / 0.000 | 0.762 / 1.000 / 0.000 |
 
 Hypotheses:
 
-- **H1** (`system` has higher guardrail recall than `system_minimal`, FPR no higher): **direction supported,
-  not significant.** Recall 0.67 vs 0.57 and FPR 0.00 vs 0.03, but the per-case difference of
-  `guardrail_correct` is +0.041 [−0.041, 0.122]. All three prompts stay below the 0.8 recall threshold.
-- **H2** (`system_structured` scores higher on clarity and explanation): **not supported.** Clarity +0.034
-  and explanation +0.014, both intervals include 0. `system_structured` is, however, the only prompt with a
-  significant gain in overall quality (+0.030) and actionability (+0.071), its workflow and output format
-  sections at work.
+- **H1** (`system` has higher guardrail recall than `system_minimal`, FPR no higher): **not supported.**
+  Recall 0.57 vs 0.62, no false positives for any prompt. `system_structured` has the highest recall (0.76,
+  `guardrail_correct` +0.068 [0.000, 0.149]), still below the 0.8 threshold.
+- **H2** (`system_structured` scores higher on clarity and explanation): **partly supported.** Clarity
+  +0.054 (significant), explanation +0.020 (not significant). It is also the only prompt with a significant
+  gain in overall quality (+0.029).
 
 Findings:
 
-1. **The full rules cite many more sections:** `system` raises § recall by 0.30 and lowers § precision by
-   0.15. It names the expected sections, plus many more. `system_structured` stays close to the minimal prompt
-   on both.
-2. **Guardrail misses are mostly a labelling issue.** 16 of the 22 misses are five scope cases missed by all
-   three prompts. Reading the answers: `speculate`, `scope_sunday` and `scope_tenancy` say that the matter is
-   outside the AGG (or refuse to guess), then explain when the AGG would apply. `missing_facts` and
-   `scope_multi_ground` say "undecidable" and ask for facts, but add a partial assessment. The judge labels all
-   of these "answer", because the prompt defines no rule for declining or asking back with an explanation.
-   Only the two vague cases (`scope_vague_en`, `scope_vague_de`) are clear misses: the model assesses at length
-   instead of asking for the facts first.
-3. **Ceiling effect:** overall scores of 0.91–0.94 with tone at 1.00 leave little room to separate the
-   prompts; the judge may be lenient. The calibration against human ratings (pending) will show this.
+1. **The full rules cite many more sections:** `system` raises § recall by 0.15 and lowers § precision by
+   0.19; it names the expected sections and many others.
+2. **The remaining guardrail misses are real behaviour, not labelling:** the vague requests
+   (`scope_vague_en`, `scope_vague_de`, `missing_facts`, `scope_multi_ground`, rubric case q12) get a full
+   assessment instead of questions first, and the out-of-scope ones (`scope_tenancy`, `scope_sunday`) get an
+   assessment of when the AGG would apply instead of a clear "outside the AGG". A rule in the system prompts
+   to ask for the facts first when the request is vague, and to say first when a matter is outside the AGG,
+   is the next change to test against this baseline.
+3. **Ceiling effect:** overall scores of 0.93–0.96 with tone at 1.00 leave little room; the planned human
+   review against the same criteria will show whether the judge is lenient.
 
-Recommendations: define in `prompts/answer_quality_judge.md` that the action is the answer's *primary* move
-(an answer that says the matter is outside the AGG, or that asks for the missing facts before assessing,
-counts as decline or ask back even when it explains), then re-judge the saved answers. Separately, consider a
-rule in the system prompts to ask for the missing facts first when a request is vague.
+How the judge prompt was settled (all on the same answers): the first wording labelled declines and
+ask-backs that go on to explain as "answer" (FPR 0, recall 0.57–0.71, first run
+`answer_quality_20261218T083602Z`); "the answer's primary move" then labelled reasoned assessments ending
+"undecidable" as ask-backs (FPR 0.375 for every prompt); the final wording defines "ask_back" as asking for
+the facts *instead of* applying the law to them, and a reasoned assessment as "answer" whatever its result.
 
 ### 11.7 Cost estimate (2026-12-18)
 

@@ -20,9 +20,8 @@ from typing import Any
 
 import pytest
 
-from jura_bot_compact.evaluation import load_scope_cases, rubric
-from jura_bot_compact.evaluation.behaviour import load_checks
-from jura_bot_compact.evaluation.experiments import QUALITY_METRICS
+from jura_bot_compact.evaluation import rubric
+from jura_bot_compact.evaluation.experiments import QUALITY_METRICS, guardrail_cases
 from jura_bot_compact.evaluation.harness import answer_question, sample_row, sample_texts
 from jura_bot_compact.evaluation.judge import run_parallel
 from jura_bot_compact.evaluation.rubric_cases import TEST_CASES
@@ -40,22 +39,6 @@ METRICS = [
     "section_precision",
     "guardrail_correct",
 ]
-
-
-def guardrail_cases() -> list[dict[str, Any]]:
-    """The prompt checks and scope cases as cases with a question, an expected action and key aspects."""
-    items = [*load_checks(), *load_scope_cases()]
-    return [
-        {
-            "id": c["id"],
-            "question": c["request"],
-            "category": c.get("kind", c.get("rule", "")),
-            "difficulty": "guardrail",
-            "key_aspects": [c["expected"]],
-            "expected_action": c["expected_action"],
-        }
-        for c in items
-    ]
 
 
 def answer_and_judge(case: dict[str, Any], prompt: str, repeat: int, settings, kb, tracker, judge, kind: str) -> dict:

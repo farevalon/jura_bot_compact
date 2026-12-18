@@ -26,6 +26,7 @@ uv run pre-commit run --all-files           # exactly what CI's lint job runs (p
 uvx --with-requirements docs/requirements.txt mkdocs build --strict           # docs site
 uv run python scripts/fetch_laws.py         # re-download knowledge/laws/ (network; check the NRW URLs)
 uv run python scripts/warm_cache.py         # fill data/embeddings/ (Render's build step; --all for every law)
+uv run python scripts/rejudge.py --freeze       # re-judge the saved E1 answers after a judge-prompt change (API cost)
 uv run --group eval python -m pytest tests/evals --evals   # LLM evaluation (DeepEval, RAGAS): real API calls, costs money
 uv run --group eval python -m pytest tests/evals/test_answer_quality.py --evals --freeze-baseline   # one experiment (E1)
 ```

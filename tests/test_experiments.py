@@ -207,3 +207,24 @@ def test_guardrail_sets_and_agent_labels():
     assert {f"e{i:02d}" for i in range(1, 21)} <= set(labels) <= ids
     for item in labels.values():
         assert set(item["expected_tools"]) <= tools and set(item["expected_params"]) <= set(item["expected_tools"])
+
+
+def test_rejudge_keeps_the_answer_and_replaces_the_judgement():
+    from jura_bot_compact.evaluation.experiments import e1_cases, rejudge_tasks
+
+    cases = e1_cases()
+    assert ("rubric", "q01") in cases and any(s == "guardrail" for s, _ in cases)
+    scope_id = next(i for s, i in cases if s == "guardrail" and cases[(s, i)]["expected_action"] == "decline")
+    rows = [
+        {"set": "rubric", "id": "q01", "condition": "system", "repeat": 0, "action": "ask_back", "overall": 0.1,
+         "section_recall": 0.5, "texts": {"answer": "Assessment [1]."}},
+        {"set": "guardrail", "id": scope_id, "condition": "system", "repeat": 0, "action": "decline",
+         "texts": {"answer": "Outside the AGG."}},
+    ]  # fmt: skip
+    judge = FakeListChatModel(responses=[json.dumps(VERDICT)])
+    new = [task() for _, task in rejudge_tasks(rows, judge)]
+    assert new[0]["action"] == "answer" and new[0]["overall"] == 0.75 and new[0]["section_recall"] == 0.5
+    assert new[0]["texts"] == rows[0]["texts"] and new[0]["reasons"]["tone"] == "tone ok"
+    assert new[1]["guardrail_correct"] is False and new[1]["missed_guardrail"]  # judged "answer", expected decline
+    with pytest.raises(ValueError, match="no saved answer"):
+        rejudge_tasks([{"set": "rubric", "id": "q01", "condition": "system"}], judge)

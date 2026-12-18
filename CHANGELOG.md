@@ -55,11 +55,13 @@ All notable changes to this project are documented here, in the
   as E4's second model.
 - **Answer-quality judge:** the action (answer / decline / ask back) is the answer's primary move, decided by
   its opening and conclusion: E1 labelled declines and ask-backs that go on to explain as "answer" (16 of 22
-  guardrail misses). Run files keep answers up to 20,000 characters (was 4,000), so a run can be re-judged.
+  guardrail misses), then "ask back" was narrowed to asking for facts *instead of* assessing (a reasoned
+  "undecidable" assessment is an answer). Run files keep answers up to 20,000 characters (was 4,000), and
+  `scripts/rejudge.py` re-judges a saved E1 run and can freeze it (`experiments.rejudge_tasks`).
 - `evaluation/prompt_checks.json` and `scope_cases.json` carry an `expected_action`; `dataset_version()` includes
   the rubric cases.
 
-**OpenRouter usage:** judge probes 10 calls, $0.011 (source: OpenRouter's reported cost per call; rejected calls are free); statute goldens $0.037 (source: DeepEval's cost report); E1 baseline 1,389 calls, $0.448, and its re-run with the fixed judge prompt 1,383 calls, $0.445 (source: the app's usage tracker in the run files). Tests use fake models. Coding-assistant tokens are not included.
+**OpenRouter usage:** judge probes 10 calls, $0.011 (source: OpenRouter's reported cost per call; rejected calls are free); statute goldens $0.037 (source: DeepEval's cost report); E1 baseline 1,389 calls, $0.448, its re-run with the fixed judge prompt 1,383 calls, $0.445, and the re-judging of those answers with the final judge prompt 159 calls, $0.048 (source: the app's usage tracker in the run files). Tests use fake models. Coding-assistant tokens are not included.
 
 ### New interface: language and appearance switches, Library, follow-up suggestions, copy and report ([#12](https://github.com/farevalon/jura_bot_compact/pull/12), not merged yet)
 
