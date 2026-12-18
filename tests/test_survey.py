@@ -249,3 +249,91 @@ def test_knowledge_base_review_view(tmp_path):
     assert at.selectbox(key="kb_note_t").value == "c002"  # on to the next unrated note
     at.button(key="kb_freeze_t").click().run()
     assert not at.exception and any("human_knowledge_base.json" in s.value for s in at.success)
+
+
+def test_test_case_items_and_summary(tmp_path):
+    from jura_bot_compact.evaluation import dataset_review
+
+    items = dataset_review.items()
+    sizes = {name: sum(i["set"] == name for i in items) for name in dataset_review.SETS}
+    assert sizes == {"e1": 37, "reference": 20, "tools": 22} and len({i["key"] for i in items}) == len(items)
+    assert all(i["question"] and i["expected"] for i in items)
+    assert "what a good answer states" in items[0]["expected"]
+    assert dataset_review.missing({"realism": 0, "legal": "cant_tell"}) == []
+    assert dataset_review.missing({"realism": None}) == ["realism", "legal"]
+    reviews = [
+        {"reviewer": "e1", "id": "e1:q01", "realism": 4, "legal": "yes", "corrections": {}},
+        {"reviewer": "e1", "id": "tools:e01", "realism": 2, "legal": "partly", "problems": ["wrong_expectation"],
+         "corrections": {"expected tools": "search_legal_documents"}},
+    ]  # fmt: skip
+    result = dataset_review.summary(reviews, items)
+    assert result["all"]["rated"] == 2 and result["all"]["realism_mean"] == 3.0 and result["all"]["corrected"] == 1
+    assert result["by_set"]["tools"] | {} == {"items": 22, "rated": 1, "realism_mean": 2.0, "realistic_share": 0.0,
+                                              "legal": {"partly": 1}, "problems": {"wrong_expectation": 1},
+                                              "corrected": 1}  # fmt: skip
+    text = dataset_review.freeze(result, tmp_path).read_text(encoding="utf-8")
+    assert "search_legal_documents" not in text and json.loads(text)["scores_only"] is True
+
+
+def _render_tc(results: str) -> None:
+    from pathlib import Path
+
+    from jura_bot_compact.ui.test_case_review import render_test_case_review
+
+    render_test_case_review(Path(results), "t")
+
+
+def test_test_case_review_view(tmp_path):
+    at = AppTest.from_function(_render_tc, args=(str(tmp_path),)).run()
+    assert not at.exception and any("reviewer pseudonym" in i.value for i in at.info)
+    at.text_input(key="tc_reviewer_t").set_value("expert-1").run()
+    first = at.selectbox(key="tc_item_t").value
+    form = f"tc_t_{first.replace(':', '_')}"
+    at.button(key=f"{form}_save").click().run()
+    assert any("Please rate" in w.value for w in at.warning) and survey.load_reviews(tmp_path, "test_cases") == []
+    at.segmented_control(key=f"{form}_realism").set_value(3)
+    at.segmented_control(key=f"{form}_legal").set_value("partly")
+    at.text_area(key=f"{form}_fix_1").set_value("ask_back")
+    at.button(key=f"{form}_save").click().run()
+    assert not at.exception
+    [review] = survey.load_reviews(tmp_path, "test_cases")
+    assert review["id"] == first and review["realism"] == 3 and review["corrections"] == {"expected action": "ask_back"}
+    assert at.selectbox(key="tc_item_t").value != first  # on to the next unrated case
+    at.selectbox(key="tc_set_t").set_value("tools").run()
+    assert not at.exception and at.selectbox(key="tc_item_t").value.startswith("tools:")
+    at.button(key="tc_freeze_t").click().run()
+    assert not at.exception and any("human_test_cases.json" in s.value for s in at.success)
+
+
+def test_expert_workbooks_round_trip(tmp_path):
+    from openpyxl import load_workbook
+
+    from scripts import expert_workbooks as wb
+
+    kb, tc = wb.export_knowledge_base(tmp_path), wb.export_test_cases(tmp_path)
+    book = load_workbook(kb)
+    assert book.sheetnames[:2] == ["Instructions", "Overview"] and len(book.sheetnames) == 102
+    book["Instructions"]["B3"] = "expert-1"
+    sheet = book["KB c001"]
+    labels = {sheet.cell(r, 1).value: r for r in range(1, sheet.max_row + 1)}
+    sheet.cell(labels[survey.REALISM_QUESTION], 2, "4 - Rather realistic")
+    sheet.cell(labels["Are the legal assessment and the result correct?"], 2, "partly")
+    sheet.cell(labels[wb.KB_ANSWERS[2][0]], 2, "deadline, nonsense")
+    book.save(kb)
+    assert wb.import_workbook(kb, tmp_path) == ("knowledge_base", 1)
+    [review] = survey.load_reviews(tmp_path, "knowledge_base")
+    expected = {"reviewer": "expert-1", "id": "c001", "realism": 4, "legal": "partly", "problems": ["deadline"]}
+    assert {k: review[k] for k in expected} == expected and review["source"] == "excel"
+
+    book = load_workbook(tc)
+    assert len(book.sheetnames) == 2 + 79 and "E1 q01" in book.sheetnames and "Tool e01" in book.sheetnames
+    sheet = book["E1 q01"]
+    labels = {sheet.cell(r, 1).value: r for r in range(1, sheet.max_row + 1)}
+    sheet.cell(labels["How close to a real question from a person seeking advice is this?"], 2, "5 - Very realistic")
+    sheet.cell(labels["Is the expected answer legally correct?"], 2, "yes")
+    sheet.cell(labels["Correct expected sections (optional)"], 2, "§ 1, § 7, § 15 AGG")
+    book.save(tc)
+    assert wb.import_workbook(tc, tmp_path) == ("test_cases", 1)
+    [review] = survey.load_reviews(tmp_path, "test_cases")
+    assert review["id"] == "e1:q01" and review["realism"] == 5
+    assert review["corrections"] == {"expected sections": "§ 1, § 7, § 15 AGG"}

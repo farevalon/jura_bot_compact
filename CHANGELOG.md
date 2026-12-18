@@ -21,6 +21,11 @@ All notable changes to this project are documented here, in the
   `HUMAN_REPEATS`; was 40 + 10); the six judge criteria and legal correctness are required, the rest optional;
   *Freeze as the baseline's human reference* writes the results scores-only to `evaluation/baselines/`
   (`survey.human_reference`, `survey.freeze_reference`).
+- **Expert evaluation in three steps** under *Developer → Evaluations*: *Expert 1: test cases* (new,
+  `ui/test_case_review.py`, `evaluation/dataset_review.py`: the 79 test cases rated for realism and legal
+  correctness, with corrections per field), *Expert 2: knowledge base*, *Expert 3: answers*.
+- **Excel workbooks** for the same reviews, one tab per case, with an overview tab
+  (`scripts/expert_workbooks.py export` / `import FILE`; `openpyxl` as a dev dependency).
 - **Knowledge-base review** (*Developer → Evaluations → Knowledge base*, `ui/knowledge_review.py`): an expert
   rates each of the 100 synthetic case notes for realism (labelled 5-point Likert) and legal correctness, with
   problems, a correction and a comment; results with a CSV download, frozen scores-only to

@@ -65,6 +65,19 @@ the CHANGELOG).
 The smoke test (8 cases, about $0.03) checks every new app configuration against E1 and E3 automatically; it
 showed no regression on 2026-12-18 (`smoke_test_20261218T133846Z.json`).
 
+## Expert evaluation in three steps (pending)
+
+1. **Test cases** (*Evaluations → Expert 1: test cases*): the 79 test cases the evaluation rests on (37 E1
+   cases, 20 reference questions, 22 tool expectations), each rated for realism and legal correctness, with
+   corrections per field. Frozen as `evaluation/baselines/human_test_cases.json` (scores only).
+2. **Knowledge base** (*Expert 2*, below).
+3. **Answers** (*Expert 3*, the human reference below).
+
+Each step also works in Excel, one tab per case: `uv run python scripts/expert_workbooks.py export` writes
+`.temp/expert-review/test_case_review.xlsx` and `knowledge_base_review.xlsx`; `import FILE` reads a filled one
+back into the app's review files. Corrections are applied afterwards, as a decision of their own: they change the
+dataset version, so the affected baseline runs are re-judged (`scripts/rejudge.py`, cents) or re-run.
+
 ## Human reference (pending)
 
 An expert rates a blind sample of the frozen E1 answers (24 answers spread over the three prompts + 6 repeats,

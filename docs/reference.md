@@ -100,4 +100,6 @@ Generated from the docstrings.
 
 ::: jura_bot_compact.ui.knowledge_review
 
+::: jura_bot_compact.ui.test_case_review
+
 ::: jura_bot_compact.ui.evaluation_panel
