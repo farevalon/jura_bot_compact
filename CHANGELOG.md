@@ -28,6 +28,16 @@ All notable changes to this project are documented here, in the
 - **Developer panel → Evaluations:** *Baseline & re-runs* and *Production monitor* views
   (`ui/evaluation_panel.py`): forest, box, paired, heatmap, confusion, agreement scatter, Pareto,
   non-inferiority and trend charts.
+- **Live dashboard** (developer mode, new first tab *Live*; `core/live.py`, `ui/live_dashboard.py`): the setup
+  of model, embeddings and retrieval with a viewer for the system prompt in use (and every other prompt); this
+  session's event stream (model calls, tool calls, evaluations), running totals, the checks of each answer
+  filling in as the background judges finish, and charts (tokens and cumulative cost, calls and cost per
+  feature, tools); the trend across sessions; the progress of a running pytest evaluation (running means per
+  condition, calls, cost, time left; `evaluation/results/live/`). Refreshes every 2–15 s between answers; in
+  developer mode each answer shows its own live trace while it is written and keeps it as *Trace*. The panel's
+  tabs now render only while open.
+- **Future features** page (`docs/future-features.md`): anonymization of cases and queries, voice chat,
+  authentication, graph RAG, MCP.
 - **Chunking variants** (`config.CHUNKINGS`, `chunking=` on the knowledge-base build; the app's default is
   unchanged) and per-question retrieval metrics (`retrieval.question_rows`).
 
@@ -41,6 +51,9 @@ All notable changes to this project are documented here, in the
   corrected, see the evaluation report 2.2.4).
 - **Embedding model:** Qwen3 Embedding 8B replaces BAAI bge-m3, which the guardrail blocks, in the settings and
   as E4's second model.
+- **Answer-quality judge:** the action (answer / decline / ask back) is the answer's primary move, decided by
+  its opening and conclusion: E1 labelled declines and ask-backs that go on to explain as "answer" (16 of 22
+  guardrail misses). Run files keep answers up to 20,000 characters (was 4,000), so a run can be re-judged.
 - `evaluation/prompt_checks.json` and `scope_cases.json` carry an `expected_action`; `dataset_version()` includes
   the rubric cases.
 

@@ -15,6 +15,8 @@ from __future__ import annotations
 import functools
 import logging
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import replace
 from datetime import date, datetime
 from pathlib import Path
@@ -38,7 +40,7 @@ from jura_bot_compact.chat.agent import AgentResult, run_agent
 from jura_bot_compact.chat.followups import suggest_followups
 from jura_bot_compact.chat.safety import RateLimiter, validate_question, validate_upload, wrap_document
 from jura_bot_compact.chat.tools import ToolContext
-from jura_bot_compact.core import config, diagnostics
+from jura_bot_compact.core import config, diagnostics, live
 from jura_bot_compact.core.config import (
     CHAT_MODELS,
     DEFAULT_LAWS,
@@ -50,7 +52,7 @@ from jura_bot_compact.core.config import (
     Settings,
 )
 from jura_bot_compact.core.llm import get_chat_model, get_embeddings
-from jura_bot_compact.core.logs import SESSION_ID, log_context, log_event, setup_logging
+from jura_bot_compact.core.logs import LOG_FILE, SESSION_ID, log_context, log_event, setup_logging
 from jura_bot_compact.core.prompts import load_prompt, prompt_profile
 from jura_bot_compact.core.usage import UsageTracker
 from jura_bot_compact.data import federal_laws
@@ -65,12 +67,15 @@ from jura_bot_compact.ui import examples, export, report
 from jura_bot_compact.ui.clipboard import copy_button
 from jura_bot_compact.ui.devtools import render_developer_panel
 from jura_bot_compact.ui.i18n import ANSWER_LANGUAGES, DEFAULT_LANGUAGE, LANGUAGES, t
+from jura_bot_compact.ui.live_dashboard import render_trace
 from jura_bot_compact.ui.themes import DEFAULT_THEME, THEMES, appearance_css, theme_css
 from jura_bot_compact.ui.views import render_case_matches, render_law_matches, render_message
 
 st.set_page_config(page_title="Jura Bot Compact", page_icon=":material/gavel:")
 
 setup_logging(config.LOG_DIR)  # JSON lines with ids, tool names, counts and timings, never question or document text
+live.install()  # the live feed of the developer dashboard (in memory)
+live.FEED.seed(config.LOG_DIR / LOG_FILE)  # once per process: earlier events of the open session
 log = logging.getLogger("jura_bot_compact.app")
 
 MODES = ("semantic", "keyword")
@@ -519,11 +524,33 @@ def run_question(
     return result
 
 
+@contextmanager
+def live_trace() -> Iterator[list[dict[str, Any]]]:
+    """Developer mode: a live trace of the answer being written (its model and tool calls), updated per event;
+    yields the events, which are kept with the answer."""
+    events: list[dict[str, Any]] = []
+    if not ss.dev_mode:
+        yield events
+        return
+    placeholder = st.empty()
+
+    def show(event: dict[str, Any]) -> None:
+        events.append(event)
+        render_trace(placeholder, events)
+
+    with live.FEED.watch(show):
+        yield events
+
+
 def answer(question: str, history: list[dict[str, Any]], feature: str, context: list[int] | None = None) -> dict:
     """Run the agent with live progress, suggest follow-up questions, and return the assistant message."""
     answer_id = uuid.uuid4().hex
     cost_before = tracker.total_cost
-    with log_context(answer_id=answer_id), st.status(f":shimmer[{T('working')}]", type="compact") as status:
+    with (
+        log_context(answer_id=answer_id),
+        st.status(f":shimmer[{T('working')}]", type="compact") as status,
+        live_trace() as trace,
+    ):
         result = run_question(question, history, status.write, feature, context, language=ANSWER_LANGUAGES[lang])
         followups: list[str] = []
         try:  # a side task: without suggestions the answer still stands
@@ -545,6 +572,7 @@ def answer(question: str, history: list[dict[str, Any]], feature: str, context: 
         "sources": result.sources,
         "seconds": result.seconds,
         "followups": followups,
+        "trace": trace[-live.TRACE_KEPT :],  # developer mode only: the answer's model and tool calls
         "feature": feature,  # the configuration, so the user's rating can be compared across settings
         "model": settings.model,
         "strategy": settings.strategy,
@@ -920,7 +948,7 @@ if ss.view == "session":
                         key=f"copy_assessment_{session['id']}",
                     )  # fmt: skip
             for msg in session["messages"][1:]:
-                render_message(msg)
+                render_message(msg, trace=ss.dev_mode)
                 if msg["role"] == "assistant" and msg.get("model"):  # not for error messages
                     st.feedback(
                         "stars",
@@ -1004,7 +1032,7 @@ if ss.view == "session":
                         if file_name:  # a document as context for this question only
                             message["attachment"] = {"name": file_name, "text": attached}
                         session["messages"].append(message)
-                        render_message(message)
+                        render_message(message, trace=ss.dev_mode)
                         full = f"{question}\n\n{wrap_document(file_name, attached)}" if file_name else question
                         safe_answer(session, full, "Follow-up")
                         st.rerun()

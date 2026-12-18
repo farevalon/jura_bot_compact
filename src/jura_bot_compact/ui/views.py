@@ -57,8 +57,14 @@ def render_sources(sources: list[dict[str, Any]], key: str) -> None:
             st.text(s["text"])
 
 
-def render_message(msg: dict[str, Any]) -> None:
+def render_message(msg: dict[str, Any], trace: bool = False) -> None:
+    """A chat message with its tool calls and sources; `trace` (developer mode) adds the answer's saved trace."""
     with st.chat_message(msg["role"]):
+        if trace and msg.get("trace"):
+            from jura_bot_compact.ui.live_dashboard import render_trace  # developer mode only
+
+            with st.status(f"Trace: {len(msg['trace'])} events", type="compact", state="complete"):
+                render_trace(st.empty(), msg["trace"])
         if steps := msg.get("steps"):
             label = f"Used {len(steps)} tool call{'s' if len(steps) != 1 else ''} in {msg.get('seconds', 0)} s"
             with st.status(label, type="compact", state="complete"):

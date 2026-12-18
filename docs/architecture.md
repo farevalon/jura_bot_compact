@@ -400,6 +400,17 @@ reasoning where the provider allows it (`config.REASONING_SWITCH_MODELS`).
   developer panel), and a smoke test of 8 cases per new configuration (`evaluation/smoke.py`). Scores only,
   as JSON lines per app session in `evaluation/results/monitor/`; feedback text only in the gitignored
   `evaluation/production/`. The views are in `ui/evaluation_panel.py`.
+- **Live dashboard** (developer mode, `core/live.py` + `ui/live_dashboard.py`): a `FeedHandler` on the root
+  logger copies every `log_event` into an in-memory ring buffer (`live.FEED`, 5,000 events, seeded once from
+  `logs/app.jsonl` after a restart); `live.emit` adds events that are not logged (`llm_start` from
+  `UsageCallback.on_chat_model_start`, `tool_start` with the shortened arguments from the agent loop). The
+  production judges run in pool threads, so `_judged` sets the session and answer ids (`log_context`) and logs
+  `evaluation_queued` / `evaluation_done`. Streamlit runs one script per session at a time, so a timed fragment
+  cannot refresh while an answer is written: the answer shows its own trace through `FEED.watch` (a listener
+  for its thread) and keeps it as `msg["trace"]`; the *Live* tab refreshes with
+  `st.fragment(run_every=...)` between answers. Evaluation runs are another process: `run_parallel` calls
+  `live.task_done`, and the `live_progress` fixture in `tests/evals/conftest.py` writes one line per task
+  (numeric scores, calls, cost; no text) to `evaluation/results/live/`, which the *Evaluation runs* view reads.
 
 Besides these in-app evaluations, `tests/evals/` is a pytest harness with DeepEval (answer-quality
 regression and adversarial tests per system prompt) and RAGAS (RAG metrics per retrieval strategy); see

@@ -169,8 +169,19 @@ def test_developer_section_and_drawer(monkeypatch, tmp_path):
     at = submit_case(AppTest.from_file(MAIN, default_timeout=APP_TIMEOUT).run())
     at.button(key="jb_primary_assess").click().run()
     open_settings(at, "developer")
+    # opens on Live: the setup, this session's events, metrics and charts
+    assert any(m.label == "Model calls" for m in at.metric)
+    assert any("tool_call" in set(df.value.get("event", [])) or "answered" in set(df.value.get("event", []))
+               for df in at.dataframe)  # fmt: skip
+    assert any(e.label.startswith("System prompt in use") for e in at.expander)
+    at.session_state["dev_tabs_settings"] = ":material/tune: Parameters"
+    at.run()
     assert any("[Embeddings and knowledge base]" in c.value for c in at.code)
+    at.session_state["dev_tabs_settings"] = ":material/build: Tool log"
+    at.run()
     assert any("Assessment" in set(df.value.get("feature", [])) for df in at.dataframe)  # the tool log
+    at.session_state["dev_tabs_settings"] = ":material/analytics: Evaluations"
+    at.run()
     assert any("No experiment runs yet" in i.value for i in at.info)  # opens on Baseline & re-runs
     at.segmented_control(key="eval_view_settings").set_value("production").run()
     assert not at.exception and any(m.label == "Answers checked" for m in at.metric)

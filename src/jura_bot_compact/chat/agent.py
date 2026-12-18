@@ -25,6 +25,7 @@ from langchain_core.runnables import RunnableConfig
 
 from jura_bot_compact.chat.safety import CANARY, check_answer
 from jura_bot_compact.chat.tools import ToolContext, build_tools
+from jura_bot_compact.core import live
 from jura_bot_compact.core.config import MAX_HISTORY_TURNS, MAX_TOOL_STEPS, NO_RAG_PROMPT
 from jura_bot_compact.core.logs import log_event
 from jura_bot_compact.core.prompts import load_prompt
@@ -99,6 +100,7 @@ def run_agent(
         messages.append(reply)
         for call in reply.tool_calls:
             on_event(f"Calling `{call['name']}`")
+            live.emit("tool_start", tool=call["name"], args=live.short(call["args"]))
             before, tool_started, error = len(ctx.steps), time.monotonic(), None
             if call["name"] not in tools:
                 output = f"Error: unknown tool {call['name']!r}. Available: {', '.join(tools)}."

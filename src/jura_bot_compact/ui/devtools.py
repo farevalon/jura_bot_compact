@@ -1,7 +1,9 @@
-"""The developer panel (developer mode): parameters, tool log, app log and evaluation runs, in four tabs.
+"""The developer panel (developer mode): live dashboard, parameters, tool log, app log and evaluation runs.
 
 Shown in Settings → Developer, and in the session view as a side drawer when developer mode is on. Each tab
 follows the usual practice for its kind of data:
+- Live: the setup and the system prompt, then the session's events, metrics and charts on a timer
+  (`ui/live_dashboard.py`); it runs only while its tab is open.
 - Parameters: a read-only text window (copyable) of everything that shapes an answer.
 - Tool log: one row per tool call, grouped by answer, with arguments, a short result and its duration.
 - App log: the structured log (`logs/app.jsonl`) filtered by level, event and text; selecting a line shows
@@ -27,6 +29,7 @@ from jura_bot_compact.core import config, diagnostics
 from jura_bot_compact.core.logs import LOG_FILE
 from jura_bot_compact.evaluation import question_tags
 from jura_bot_compact.ui.evaluation_panel import render_baseline, render_production
+from jura_bot_compact.ui.live_dashboard import render_live_dashboard
 
 THRESHOLD_COLOR = "#d62728"
 
@@ -477,17 +480,25 @@ def render_developer_panel(
     key: str,
     budget: float = config.MONITOR_DAILY_BUDGET,
 ) -> None:
-    """The four tabs; `key` keeps the widgets apart where the panel is shown twice (Settings, drawer)."""
+    """The five tabs; `key` keeps the widgets apart where the panel is shown twice (Settings, drawer). Each tab
+    renders only while it is open (`on_change="rerun"`), so the live dashboard's timer stops in the other tabs."""
     tabs = st.tabs(
-        [":material/tune: Parameters", ":material/build: Tool log", ":material/receipt_long: App log",
-         ":material/analytics: Evaluations"],
-        key=f"dev_tabs_{key}",
+        [":material/bolt: Live", ":material/tune: Parameters", ":material/build: Tool log",
+         ":material/receipt_long: App log", ":material/analytics: Evaluations"],
+        key=f"dev_tabs_{key}", on_change="rerun",
     )  # fmt: skip
-    with tabs[0]:
-        render_parameters(params)
-    with tabs[1]:
-        render_tool_log(session, key)
-    with tabs[2]:
-        render_app_log(log_dir, key)
-    with tabs[3]:
-        render_evaluations(results, session, budget, key)
+    if tabs[0].open:
+        with tabs[0]:
+            render_live_dashboard(params, session.get("id", ""), key)
+    if tabs[1].open:
+        with tabs[1]:
+            render_parameters(params)
+    if tabs[2].open:
+        with tabs[2]:
+            render_tool_log(session, key)
+    if tabs[3].open:
+        with tabs[3]:
+            render_app_log(log_dir, key)
+    if tabs[4].open:
+        with tabs[4]:
+            render_evaluations(results, session, budget, key)

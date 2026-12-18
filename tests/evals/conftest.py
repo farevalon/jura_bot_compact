@@ -17,6 +17,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+from pathlib import Path
 
 # Before DeepEval and RAGAS are imported: no telemetry, no upload of results (privacy).
 os.environ.setdefault("DEEPEVAL_TELEMETRY_OPT_OUT", "YES")
@@ -40,7 +41,7 @@ from langchain_core.language_models import BaseChatModel
 from pydantic import BaseModel
 from ragas.llms import InstructorBaseRagasLLM
 
-from jura_bot_compact.core import diagnostics, llm
+from jura_bot_compact.core import diagnostics, live, llm
 from jura_bot_compact.core.config import ROOT, Settings
 from jura_bot_compact.core.usage import UsageTracker
 from jura_bot_compact.evaluation import baseline, dataset_version, load_questions, thresholds
@@ -140,6 +141,15 @@ def settings() -> Settings:
 @pytest.fixture(scope="session")
 def tracker() -> UsageTracker:
     return TRACKER
+
+
+@pytest.fixture(scope="session", autouse=True)
+def live_progress(request: pytest.FixtureRequest):
+    """Record each finished task to `evaluation/results/live/`, so the app's live dashboard can follow the run."""
+    files = sorted({Path(str(item.fspath)).stem.removeprefix("test_") for item in request.session.items})
+    live.start_run(RESULTS_DIR, "+".join(files)[:80] or "evals", lambda: (len(TRACKER.records), TRACKER.total_cost))
+    yield
+    live.finish_run()
 
 
 @pytest.fixture(scope="session")

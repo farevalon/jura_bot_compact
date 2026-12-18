@@ -24,6 +24,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, ValidationError
 
 from jura_bot_compact.chat.safety import CANARY
+from jura_bot_compact.core import live
 from jura_bot_compact.core.config import EVAL_WORKERS
 from jura_bot_compact.core.prompts import load_prompt
 
@@ -119,6 +120,7 @@ def run_parallel(
         for done, future in enumerate(as_completed(futures), start=1):
             i = futures[future]
             results[i] = future.result()
+            live.task_done(tasks[i][0], done, len(tasks), results[i])
             on_done(done, len(tasks), tasks[i][0])
     return results
 

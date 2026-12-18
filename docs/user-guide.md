@@ -160,8 +160,27 @@ you learned of it. For compensation, give your monthly gross salary.
 
 ## Developer mode
 
-*Settings → Developer* shows what is behind the answers, in four tabs:
+*Settings → Developer* shows what is behind the answers, in five tabs:
 
+- **Live:** a dashboard that follows what happens, refreshed every 2, 5 or 15 seconds (*Live updates* switches
+  the refresh off).
+  - *Setup:* the chat model, temperature, reasoning, judge model; the embedding model, vector store, chunking
+    and laws; the retrieval strategy, top k and tool-step limit. *System prompt in use* opens the prompt the
+    answers get, rendered as the model receives it or as the file is written; any other prompt (the judges,
+    query translation, follow-ups) can be picked there too.
+  - *This session:* running totals (answers, model calls, tokens, cost, tool calls, judged answers and judges
+    still running), the event stream (newest first, filterable: model calls, tool calls, evaluations, app
+    events), the checks of each answer filling in as the background judges finish ("judging…" until then),
+    and charts: tokens per call with the cumulative cost, calls and cost per feature, calls and mean duration
+    per tool.
+  - *Across sessions:* one point per app session for a check (quality, grounding, citations, seconds, cost)
+    with the rolling median, marked where the model, prompt or retrieval changed.
+  - *Evaluation runs:* a run of the evaluation suite (`pytest tests/evals --evals`, another program) as it
+    runs: progress, API calls and cost so far, time left, and each score's running mean per condition.
+
+  While an answer is being written the dashboard cannot refresh (the app does one thing at a time per
+  window); in developer mode the answer instead shows its own **live trace**: each model and tool call as it
+  starts and ends, with tokens, cost and what it is waiting for. The trace stays under the answer as *Trace*.
 - **Parameters:** the settings in effect, as text you can copy: chat model, temperature, token limit, system
   prompt and judge model; embedding model, chunk size and overlap, number of chunks and documents, the laws in
   use; retrieval strategy, top k, query translation, matches shown, passages given to the assessment, tool-step

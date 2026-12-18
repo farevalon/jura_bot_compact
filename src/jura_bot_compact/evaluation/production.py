@@ -6,6 +6,7 @@ so the user never waits for an evaluation, and every failure is logged by id and
 from __future__ import annotations
 
 import logging
+import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -13,7 +14,7 @@ from typing import Any
 
 from jura_bot_compact.core import config, llm
 from jura_bot_compact.core.config import Settings
-from jura_bot_compact.core.logs import log_event
+from jura_bot_compact.core.logs import log_context, log_event
 from jura_bot_compact.core.usage import UsageTracker
 from jura_bot_compact.evaluation import baseline, feedback, monitor, smoke
 from jura_bot_compact.evaluation.harness import judge_settings
@@ -39,17 +40,20 @@ def _judged(
 ) -> None:
     """Run one judged check with its own tracker, record the scores with the judge's cost, add the usage to the
     app's tracker; a failure is logged, never raised (a background side task)."""
-    own = UsageTracker()
-    try:
-        judge = llm.get_chat_model(judge_settings(settings), own, "Production evaluation")
-        values = task(judge)
-        monitor.record(
-            config.MONITOR_DIR, session_id, answer_id, kind, values | {"judge_cost": round(own.total_cost, 5)}
-        )
-    except Exception as exc:  # boundary: the evaluation must never disturb the app
-        log_event(log, "evaluation_failed", logging.WARNING, kind=kind, error=type(exc).__name__)
-    finally:
-        tracker.records.extend(own.records)
+    own, started = UsageTracker(), time.monotonic()
+    with log_context(session_id=session_id, answer_id=answer_id):  # a pool thread: tag its log lines
+        try:
+            judge = llm.get_chat_model(judge_settings(settings), own, "Production evaluation")
+            values = task(judge)
+            monitor.record(
+                config.MONITOR_DIR, session_id, answer_id, kind, values | {"judge_cost": round(own.total_cost, 5)}
+            )
+            log_event(log, "evaluation_done", kind=kind, metrics=len(values), cost=round(own.total_cost, 5),
+                      seconds=round(time.monotonic() - started, 1))  # fmt: skip
+        except Exception as exc:  # boundary: the evaluation must never disturb the app
+            log_event(log, "evaluation_failed", logging.WARNING, kind=kind, error=type(exc).__name__)
+        finally:
+            tracker.records.extend(own.records)
 
 
 def after_answer(
@@ -69,6 +73,7 @@ def after_answer(
     )
     meta = {"model": settings.model, "prompt": settings.prompt, "strategy": settings.strategy}
     monitor.record(config.MONITOR_DIR, session_id, answer_id, "free", free | meta)
+    log_event(log, "evaluation_done", kind="free", answer=answer_id, metrics=len(free), cost=0.0, seconds=0.0)
     if (
         prod.enabled
         and settings.api_key
@@ -77,6 +82,7 @@ def after_answer(
         passages = [s.get("text", "") for s in sources]
         task = lambda judge: monitor.judged_checks(question, message["content"], passages, judge)  # noqa: E731
         POOL.submit(_judged, task, settings, tracker, session_id, answer_id, "judged")
+        log_event(log, "evaluation_queued", kind="judged", answer=answer_id)
 
 
 def record_rating(session_id: str, answer_id: str, stars: int | None) -> None:
@@ -120,6 +126,7 @@ def after_feedback(
             return monitor.referenced_checks(question, message["content"], passages, reference, judge)
 
         POOL.submit(_judged, task, settings, tracker, session_id, answer_id, "referenced")
+        log_event(log, "evaluation_queued", kind="referenced", answer=answer_id)
     return "candidate"
 
 

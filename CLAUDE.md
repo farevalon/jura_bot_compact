@@ -78,9 +78,15 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
 - Logging: `core/logs.py` writes JSON lines to `logs/app.jsonl` (`log_event(log, "event", **fields)`; the
   session and answer ids come from context variables set in `main.py`). Fields are ids, counts, timings only.
 - Developer mode: `core/diagnostics.py` (parameters, per-session tool log, structured log reader, runs in
-  `config.EVAL_RESULTS_DIR`) rendered by `ui/devtools.py` (tabs Parameters, Tool log, App log, Evaluations) in
+  `config.EVAL_RESULTS_DIR`) rendered by `ui/devtools.py` (tabs Live, Parameters, Tool log, App log,
+  Evaluations; each renders only while open, `on_change="rerun"`) in
   Settings → *Developer*; its toggle `dev_mode` adds the `developer_button` (top bar) that opens the same panel
   as a right-side drawer. English only, like Settings.
+  Live tab: `ui/live_dashboard.py` on `core/live.py` (in-memory `FEED` fed by a logging handler and
+  `live.emit`; answers show a live trace via `FEED.watch` and keep it in `msg["trace"]`; the tab refreshes with
+  `st.fragment(run_every=...)`; pytest evaluation runs write progress to `evaluation/results/live/` through
+  `run_parallel` → `live.task_done` and the `live_progress` fixture). New events: `llm_start`, `tool_start`
+  (feed only), `evaluation_queued`, `evaluation_done` (logged).
 - `chat/agent.py`: manual tool-calling loop (`bind_tools`, `ToolMessage`), capped at `MAX_TOOL_STEPS`;
   `run_agent(context=...)` adds pre-matched chunks as numbered passages to the question; `rag=False` (No RAG)
   keeps only the two calculators and uses `prompts/system_no_rag.md`. `laws_in(ctx)` fills the prompts'
