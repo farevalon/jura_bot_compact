@@ -5,7 +5,7 @@ All notable changes to this project are documented here, in the
 
 ## [Unreleased]
 
-### Evaluation: baseline experiments and production evaluation (feature/evaluation-baseline, not opened yet)
+### Evaluation: baseline experiments and production evaluation ([#23](https://github.com/farevalon/jura_bot_compact/pull/23), not merged yet)
 
 #### Added
 
