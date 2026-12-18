@@ -10,7 +10,8 @@ hold no personal data; the folder is EUPL-1.2 like the rest of `evaluation/`. Ho
 
 **In the app:** *Settings → Developer* (developer mode on) → *Evaluations*: *Baseline & re-runs* (pick E1–E5;
 the run marked *· baseline* is the frozen one, with every plot and, for E1, the expert next to the judge and
-the checks), *Expert: knowledge base* and *Expert: chatbot* (the ratings and their summaries).
+the checks), *Expert: knowledge base* and *Expert: chatbot* (the ratings and their summaries). The online app
+shows the same, from the committed copies in `evaluation/baselines/`.
 
 ## Fixed conditions
 

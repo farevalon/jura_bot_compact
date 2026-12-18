@@ -107,3 +107,33 @@ def test_expert_ratings_join_the_other_evaluations(tmp_path):
     assert not at.exception
     assert any("Human expert vs the other evaluations" in m.value for m in at.markdown)
     assert any(m.label == "Expert overall" and m.value == "0.625" for m in at.metric)
+
+
+def test_baseline_view_shows_the_committed_baseline_without_local_runs(tmp_path):
+    from jura_bot_compact.core import config
+    from jura_bot_compact.evaluation import survey
+
+    local = tmp_path / "work"
+    local.mkdir()
+    run = _run_file(local, "answer_quality", "20261201T100000Z", ROWS)
+    baseline.freeze(local, "answer_quality", run)
+    baseline.publish(local, "answer_quality")  # into config.BASELINE_DIR (a temporary folder in tests)
+    review = {"reviewer": "Experta", "run": run.name, "key": survey.row_key(ROWS[0]), survey.field("relevance"): 5}
+    survey.save_review(local, "answer_quality", review)
+    survey.publish_ratings(local, "answer_quality", run=run.name)
+    deployed = tmp_path / "deployed"  # a deployment: no local results at all
+    assert panel._experiment_runs(deployed)["answer_quality"][0]["path"] == config.BASELINE_DIR / run.name
+    at = AppTest.from_function(_render_baseline, args=(deployed,)).run()
+    assert not at.exception and not at.info
+    assert any("Human expert vs the other evaluations" in m.value for m in at.markdown)
+
+
+def test_retrieval_conditions_are_named():
+    rows = panel.readable_conditions([{"condition": c} for c in ("none", "keyword", "dense", "hybrid", "system")])
+    assert [r["condition"] for r in rows] == [
+        "No RAG",
+        "RAG keyword (BM25)",
+        "RAG semantic (vector)",
+        "RAG hybrid",
+        "system",
+    ]

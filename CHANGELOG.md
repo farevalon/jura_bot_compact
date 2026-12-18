@@ -5,7 +5,20 @@ All notable changes to this project are documented here, in the
 
 ## [Unreleased]
 
-### Expert evaluation, complete baseline and evaluation limitations ([#25](https://github.com/farevalon/jura_bot_compact/pull/25))
+### The baseline in the deployed app ([#26](https://github.com/farevalon/jura_bot_compact/pull/26))
+
+#### Added
+
+- **The baseline in the deployed app:** *Baseline & re-runs* also lists the committed baseline runs and the two
+  expert views show the committed ratings when there are no local results, so the online app (Render) shows
+  the frozen baseline (`evaluation_panel._experiment_runs`, `survey.expert_reviews`).
+- **Named conditions** in *Baseline & re-runs*: E2's `none`, `keyword`, `dense`, `hybrid` are shown as No RAG,
+  RAG keyword (BM25), RAG semantic (vector) and RAG hybrid (`evaluation_panel.readable_conditions`).
+
+**OpenRouter usage:** 0 calls, 0 tokens, $0.0000 (source: no API calls; reads the committed baseline).
+Coding-assistant tokens are not included.
+
+### Expert evaluation, complete baseline and evaluation limitations ([#25](https://github.com/farevalon/jura_bot_compact/pull/25), merged 2026-12-18)
 
 #### Changed
 
