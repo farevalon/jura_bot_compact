@@ -575,7 +575,9 @@ only for the variants whose context recall is not significantly worse than the r
 - **E3:** four models from four vendors: Claude Haiku 5.5 (reference), GPT-6 Luna (available again since
   2026-12-18), DeepSeek V4.1 Flash, Gemini 3.1 Flash Lite. Mistral Large 4 is left out for cost (its answers
   alone ≈ $0.55) and is future work. A first run with three models stopped at its cost cap ($0.46, no results
-  kept; checkpoints were added after it, so a stopped run now resumes).
+  kept; checkpoints were added after it, so a stopped run now resumes). In the second run Luna was refused
+  (OpenAI's 403 for this account, as before), so E3 resumed from the stored answers with the three other
+  models.
 - **Chat model for the rest: Claude Haiku 5.5**, decided while E3 was running and before its results were
   read (a rule to switch to Luna if comparable was dropped). E4/E5, the No-RAG re-run and the smoke test use
   Haiku, so every baseline describes the same pipeline; E3 reports how Luna compares, for a later decision. Scorers (`--eval-scorers verdicts,judge`): the deterministic tool checks, the RAGAS

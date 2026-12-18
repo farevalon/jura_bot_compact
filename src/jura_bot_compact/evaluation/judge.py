@@ -148,8 +148,8 @@ class Checkpoints:
             return self.folder / f"{self.batches:03d}"
 
     @staticmethod
-    def path(batch: Path, index: int, label: str) -> Path:
-        return batch / f"{hashlib.sha256(f'{index}:{label}'.encode()).hexdigest()[:20]}.pkl"
+    def path(batch: Path, key: str) -> Path:
+        return batch / f"{hashlib.sha256(key.encode()).hexdigest()[:20]}.pkl"
 
     def load(self, path: Path) -> tuple[bool, Any]:
         if not path.exists():
@@ -199,8 +199,11 @@ def run_parallel(
     store = _STORE
     batch = store.next_batch() if store else None
     pending: list[int] = []
-    for i, (label, _) in enumerate(tasks):
-        found, value = store.load(store.path(batch, i, label)) if store and batch else (False, None)
+    labels = [label for label, _ in tasks]
+    unique = len(set(labels)) == len(labels)  # then a stored task is found by its label, wherever it now stands
+    keys = [label if unique else f"{i}:{label}" for i, label in enumerate(labels)]
+    for i in range(len(tasks)):
+        found, value = store.load(store.path(batch, keys[i])) if store and batch else (False, None)
         if found:
             results[i] = value
             store.resumed += 1  # type: ignore[union-attr]
@@ -217,7 +220,7 @@ def run_parallel(
                 error = error or exc
                 continue
             if store and batch:
-                store.save(store.path(batch, i, tasks[i][0]), results[i])
+                store.save(store.path(batch, keys[i]), results[i])
             done += 1
             live.task_done(tasks[i][0], done, len(tasks), results[i])
             on_done(done, len(tasks), tasks[i][0])
