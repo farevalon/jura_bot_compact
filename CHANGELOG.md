@@ -36,6 +36,8 @@ All notable changes to this project are documented here, in the
   condition, calls, cost, time left; `evaluation/results/live/`). Refreshes every 2–15 s between answers; in
   developer mode each answer shows its own live trace while it is written and keeps it as *Trace*. The panel's
   tabs now render only while open.
+- **Best practices** page (`docs/best-practices.md`): the project's practices for frontend, backend, LLM
+  access, RAG, agent, safety, observability, evaluation, testing and documentation, written for any LLM app.
 - **Future features** page (`docs/future-features.md`): anonymization of cases and queries, voice chat,
   authentication, graph RAG, MCP.
 - **Chunking variants** (`config.CHUNKINGS`, `chunking=` on the knowledge-base build; the app's default is
