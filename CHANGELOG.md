@@ -5,7 +5,7 @@ All notable changes to this project are documented here, in the
 
 ## [Unreleased]
 
-### Expert evaluation, complete baseline and evaluation limitations (docs/evaluation-limitations, not opened yet)
+### Expert evaluation, complete baseline and evaluation limitations ([#25](https://github.com/farevalon/jura_bot_compact/pull/25))
 
 #### Changed
 
