@@ -56,13 +56,13 @@ def publish(folder: Path, experiment: str, store: Path | None = None) -> Path:
     run = json.loads((folder / entry["file"]).read_text(encoding="utf-8"))
     store.mkdir(parents=True, exist_ok=True)
     target = store / entry["file"]
-    target.write_text(json.dumps(scores_only(run), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    target.write_text(json.dumps(scores_only(run), indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     pointers = _pointers(store)
     old = pointers.get(experiment, {}).get("file")
     if old and old != entry["file"]:
         (store / old).unlink(missing_ok=True)  # one published run per experiment
     pointers[experiment] = entry
-    (store / POINTER).write_text(json.dumps(pointers, indent=2) + "\n", encoding="utf-8")
+    (store / POINTER).write_text(json.dumps(pointers, indent=2) + "\n", encoding="utf-8", newline="\n")
     return target
 
 
