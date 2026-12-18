@@ -17,6 +17,10 @@ All notable changes to this project are documented here, in the
 
 #### Added
 
+- **Compact expert review for the baseline:** 24 answers + 6 repeats (about an hour, `config.HUMAN_SAMPLE`,
+  `HUMAN_REPEATS`; was 40 + 10); the six judge criteria and legal correctness are required, the rest optional;
+  *Freeze as the baseline's human reference* writes the results scores-only to `evaluation/baselines/`
+  (`survey.human_reference`, `survey.freeze_reference`).
 - **Limitations of the baseline** (evaluation report §11.8): judge validation, ceiling, faithfulness metrics,
   sample size and noise, multiple comparisons, one judge vendor, English only, draft datasets, security outside
   the frozen baseline, model coverage, corpus, synthetic goldens, no production data.

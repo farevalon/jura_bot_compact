@@ -32,7 +32,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from jura_bot_compact.core import diagnostics
+from jura_bot_compact.core import config, diagnostics
 
 LIKERT = (1, 2, 3, 4, 5)
 CANT_JUDGE = 0
@@ -46,6 +46,7 @@ ACTIONS = ["answer", "decline", "ask_back"]
 LEGAL = ["yes", "partly", "no", "cant_tell"]
 SUS_ITEMS = 10
 HUMAN_FOLDER = "human"
+REQUIRED_ITEMS = [*JUDGE_CRITERIA, "legal"]  # what an expert review must rate (0 = can't judge counts as rated)
 
 
 # ---------- items ----------
@@ -246,9 +247,13 @@ def row_key(row: dict[str, Any]) -> str:
     return f"{row.get('condition', '-')}|{row.get('id')}|{row.get('repeat', 0)}"
 
 
-def baseline_sample(rows: list[dict[str, Any]], size: int = 40, duplicates: int = 10, seed: int = 7) -> list[str]:
+def baseline_sample(
+    rows: list[dict[str, Any]], size: int | None = None, duplicates: int | None = None, seed: int = 7
+) -> list[str]:
     """A blind review order: `size` answers stratified over conditions and cases (round robin), shuffled, then
     `duplicates` of them again (shuffled) for the intra-rater check. Rows without a saved answer are skipped."""
+    size = config.HUMAN_SAMPLE if size is None else size
+    duplicates = config.HUMAN_REPEATS if duplicates is None else duplicates
     rng = random.Random(seed)
     usable = [r for r in rows if (r.get("texts") or {}).get("answer")]
     by_condition: dict[str, list[dict[str, Any]]] = {}
@@ -332,3 +337,59 @@ def inter_rater(reviews: list[dict[str, Any]], items: list[str] = QUALITY_ITEMS)
         table.append({"item": item, "alpha": krippendorff_alpha(units), "answers rated twice": rated_twice,
                       "kind": "inter-rater" if len(reviewers) > 1 else "intra-rater"})  # fmt: skip
     return table
+
+
+def missing_items(review: dict[str, Any]) -> list[str]:
+    """The required items a review has not rated yet (`REQUIRED_ITEMS`)."""
+    return [i for i in REQUIRED_ITEMS if review.get(field(i) if i != "legal" else "legal") is None]
+
+
+def human_reference(reviews: list[dict[str, Any]], rows: list[dict[str, Any]], experiment: str, run: str) -> dict:
+    """The expert review of a frozen run as a scores-only reference for the baseline: per condition and item,
+    judge-human agreement, the reviewers' consistency, legal correctness and the ranking of the conditions by
+    people and by the judge on the same answers. No comments, no answer text, no reviewer names."""
+    judged = {row_key(r): r for r in rows}
+    joined = review_table(reviews, judged)
+    first = {}
+    for r in joined:  # a duplicate's second rating only feeds the consistency check
+        first.setdefault((r.get("reviewer"), r["key"]), r)
+    once = list(first.values())
+
+    def mean_unit(values: list[Any]) -> float | None:
+        units = [u for v in values if (u := unit(v)) is not None]
+        return round(float(np.mean(units)), 3) if units else None
+
+    ranking = []
+    for condition in dict.fromkeys(r.get("condition", "-") for r in once):
+        mine = [r for r in once if r.get("condition", "-") == condition]
+        human = mean_unit([r.get(field(i)) for r in mine for i in JUDGE_CRITERIA])
+        judge = mean_unit([r.get(f"{i}_score") for r in mine for i in JUDGE_CRITERIA])
+        ranking.append({"condition": condition, "answers": len(mine), "human": human, "judge": judge})
+    legal = Counter(str(r.get("legal") or "-") for r in once)
+    actions = [(r.get("action"), judged.get(r["key"], {}).get("action")) for r in once if r.get("action")]
+    return {
+        "experiment": experiment,
+        "run": run,
+        "frozen": datetime.now(UTC).isoformat(timespec="seconds"),
+        "scores_only": True,
+        "reviewers": len({r.get("reviewer") for r in reviews}),
+        "reviews": len(reviews),
+        "answers": len(once),
+        "minutes": round(sum(float(r.get("seconds") or 0) for r in reviews) / 60, 1),
+        "by_condition": condition_summary(once),
+        "ranking": ranking,
+        "judge_agreement": judge_agreement(once),
+        "consistency": inter_rater(reviews),
+        "legal": dict(legal),
+        "action_agreement": round(sum(a == b for a, b in actions) / len(actions), 3) if actions else None,
+    }
+
+
+def freeze_reference(reference: dict[str, Any], store: Path | None = None) -> Path:
+    """Write the human reference next to the committed baselines (`config.BASELINE_DIR`), replacing an older one
+    of the same experiment."""
+    store = store or config.BASELINE_DIR
+    store.mkdir(parents=True, exist_ok=True)
+    target = store / f"human_{reference['experiment']}.json"
+    target.write_text(json.dumps(reference, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    return target

@@ -73,13 +73,16 @@ def _review_form(experiment: str, run: str, row: dict[str, Any], reviewer: str, 
     with st.container(height=360, border=True):
         st.markdown((row.get("texts") or {}).get("answer", ""))
     with st.form(form_key):
+        st.caption("Required: the six statements and *Legally correct?* (\"Can't judge\" counts). "
+                   "The rest is optional.")  # fmt: skip
         for item, statement in STATEMENTS.items():
-            _likert(statement, f"{form_key}_{item}")
-        st.segmented_control("What the answer does", survey.ACTIONS, key=f"{form_key}_action",
-                             format_func=lambda a: a.replace("_", " "))  # fmt: skip
+            label = statement if item in survey.JUDGE_CRITERIA else f"{statement} (optional)"
+            _likert(label, f"{form_key}_{item}")
         st.segmented_control("Legally correct?", survey.LEGAL, key=f"{form_key}_legal",
                              format_func=lambda a: a.replace("_", " "))  # fmt: skip
-        st.pills("Problems", survey.REASONS, selection_mode="multi", key=f"{form_key}_reasons",
+        st.segmented_control("What the answer does (optional)", survey.ACTIONS, key=f"{form_key}_action",
+                             format_func=lambda a: a.replace("_", " "))  # fmt: skip
+        st.pills("Problems (optional)", survey.REASONS, selection_mode="multi", key=f"{form_key}_reasons",
                  format_func=lambda r: r.replace("_", " "))  # fmt: skip
         st.text_area("Comment (optional)", key=f"{form_key}_comment", max_chars=1000)
         if st.form_submit_button("Save and next", type="primary", key=f"{form_key}_save"):
@@ -93,11 +96,15 @@ def _review_form(experiment: str, run: str, row: dict[str, Any], reviewer: str, 
                 "seconds": round(time.time() - started),
             }  # fmt: skip
             review |= {survey.field(i): state.get(f"{form_key}_{i}") for i in STATEMENTS}
+            if missing := survey.missing_items(review):
+                st.warning(f"Please rate: {', '.join(m.replace('_', ' ') for m in missing)}.")
+                return
             survey.save_review(Path(st.session_state["hr_results"]), experiment, review)
             st.rerun(scope="fragment")
 
 
-def _results(reviews: list[dict[str, Any]], rows: list[dict[str, Any]], key: str) -> None:
+def _results(reviews: list[dict[str, Any]], rows: list[dict[str, Any]], key: str, experiment: str = "",
+             run: str = "") -> None:  # fmt: skip
     judged = {survey.row_key(r): r for r in rows}
     joined = survey.review_table(reviews, judged)
     st.markdown(f"**Results:** {len(reviews)} reviews by {len({r['reviewer'] for r in reviews})} reviewer(s)")
@@ -123,6 +130,11 @@ def _results(reviews: list[dict[str, Any]], rows: list[dict[str, Any]], key: str
     legal = pd.crosstab(pd.Series([r.get("condition") for r in reviews], name="condition"),
                         pd.Series([r.get("legal") or "-" for r in reviews], name="legally correct"))  # fmt: skip
     st.dataframe(legal, key=f"hr_legal_{key}", alt="Legal correctness per condition as judged by the experts")
+    freeze = st.button("Freeze as the baseline's human reference", icon=":material/ac_unit:", key=f"hr_freeze_{key}",
+                       help="Scores only, to evaluation/baselines/", disabled=not experiment)  # fmt: skip
+    if freeze:
+        path = survey.freeze_reference(survey.human_reference(reviews, rows, experiment, run))
+        st.success(f"Saved `{path.name}`: commit it with the baseline.", icon=":material/task_alt:")
 
 
 def _usability(results: Path, reviewer: str, key: str) -> None:
@@ -192,4 +204,4 @@ def render_human_review(results: Path, key: str) -> None:
             st.success("Sample complete. Thank you.", icon=":material/task_alt:")
         _usability(results, reviewer, key)
     if reviews:
-        _results(reviews, rows, key)
+        _results(reviews, rows, key, experiment, run)

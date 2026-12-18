@@ -65,6 +65,16 @@ the CHANGELOG).
 The smoke test (8 cases, about $0.03) checks every new app configuration against E1 and E3 automatically; it
 showed no regression on 2026-12-18 (`smoke_test_20261218T133846Z.json`).
 
+## Human reference (pending)
+
+An expert rates a blind sample of the frozen E1 answers (24 answers spread over the three prompts + 6 repeats,
+about an hour) in *Settings → Developer → Evaluations → Human review*: the judge's six criteria and legal
+correctness are required; trust, sources, action and problems are optional. *Freeze as the baseline's human
+reference* then writes `evaluation/baselines/human_answer_quality.json` (scores only: no comments, names or
+answers): human scores per prompt, judge–human agreement per criterion (weighted kappa, bias), the expert's
+consistency on the repeats, legal correctness and the ranking of the prompts by people and by the judge. A new
+human review is due only when the judge, the rubric or the dataset changes.
+
 ## Known weak points to improve against this baseline
 
 What the baseline cannot show (judge not yet checked against people, small samples, English only, no frozen

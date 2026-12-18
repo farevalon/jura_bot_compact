@@ -54,6 +54,30 @@ def _rows(n=30):
     ] + [{"id": "q99", "condition": "a", "repeat": 0}]  # fmt: skip  # no saved answer: never sampled
 
 
+def test_compact_sample_required_items_and_human_reference(tmp_path):
+    from jura_bot_compact.core import config
+
+    order = survey.baseline_sample(_rows())
+    assert len(order) == config.HUMAN_SAMPLE + config.HUMAN_REPEATS == 30
+    full = {survey.field(i): 4 for i in survey.JUDGE_CRITERIA} | {"legal": "yes"}
+    assert survey.missing_items(full) == [] and survey.missing_items(full | {"h_tone": 0}) == []  # can't judge counts
+    assert survey.missing_items({**full, "legal": None, "h_clarity": None}) == ["clarity", "legal"]
+    reviews = [
+        {"reviewer": "expert-1", "run": "r1", "key": k, "condition": k.split("|")[0], "id": k.split("|")[1],
+         "repeat": int(k.split("|")[2]), **full, "action": "answer", "comment": "secret remark", "seconds": 60}
+        for k in order
+    ]  # fmt: skip
+    reference = survey.human_reference(reviews, _rows(), "answer_quality", "r1")
+    assert reference["answers"] == config.HUMAN_SAMPLE and reference["reviews"] == 30 and reference["minutes"] == 30
+    assert reference["reviewers"] == 1 and reference["legal"] == {"yes": 24} and reference["action_agreement"] == 1.0
+    assert {r["condition"] for r in reference["ranking"]} == {"a", "b", "c"}
+    assert next(c for c in reference["consistency"] if c["item"] == "clarity")["kind"] == "intra-rater"
+    path = survey.freeze_reference(reference, tmp_path)
+    text = path.read_text(encoding="utf-8")
+    assert path.name == "human_answer_quality.json" and "secret remark" not in text and "expert-1" not in text
+    assert "Answer 1" not in text and json.loads(text)["scores_only"] is True
+
+
 def test_baseline_sample_reviews_and_summaries(tmp_path):
     order = survey.baseline_sample(_rows(), size=12, duplicates=3)
     assert len(order) == 15 and len(set(order)) == 12 and set(order[12:]) <= set(order[:12])
@@ -134,10 +158,18 @@ def test_expert_review_view(tmp_path):
     at.segmented_control(key=f"{form}_clarity").set_value(4)
     at.segmented_control(key=f"{form}_action").set_value("answer")
     at.button(key=f"{form}_save").click().run()
+    assert not at.exception and survey.load_reviews(tmp_path, "answer_quality") == []  # required items missing
+    assert any("Please rate" in w.value for w in at.warning)
+    for item in survey.JUDGE_CRITERIA:
+        at.segmented_control(key=f"{form}_{item}").set_value(4)
+    at.segmented_control(key=f"{form}_legal").set_value("yes")
+    at.button(key=f"{form}_save").click().run()
     assert not at.exception
     [review] = survey.load_reviews(tmp_path, "answer_quality")
     assert review["reviewer"] == "expert-1" and review["h_clarity"] == 4 and review["run"] == run.name
     assert any("Human vs judge" in m.value for m in at.markdown)
+    at.button(key="hr_freeze_t").click().run()
+    assert not at.exception and any("human_answer_quality.json" in s.value for s in at.success)
     at.segmented_control(key="hr_sus_0_t").set_value(5)
     at.button(key="hr_sus_save_t").click().run()
     assert any("Answer all ten" in w.value for w in at.warning)
