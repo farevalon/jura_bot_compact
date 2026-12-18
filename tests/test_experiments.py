@@ -242,3 +242,24 @@ def test_retrieval_variants_for_the_answer_stage(monkeypatch):
     data = [*rows("ref", 0.6, 0.5), *rows("worse", 0.2, 0.9), *rows("level", 0.6, 0.5), *rows("a", 0.7, 0.6),
             *rows("b", 0.65, 0.6), *rows("c", 0.8, 0.7)]  # fmt: skip
     assert rv.selected_variants(data, ["ref", "worse", "level", "a", "b", "c"]) == ["ref", "c", "a"]
+
+
+def test_published_baseline_is_scores_only_and_used_without_local_runs(tmp_path):
+    from jura_bot_compact.evaluation import baseline as bl
+
+    local, store = tmp_path / "results", tmp_path / "baselines"
+    local.mkdir()
+    run = local / "answer_quality_20261218T000000Z.json"
+    rows = [{"id": "q1", "condition": "system", "overall": 0.9, "texts": {"answer": "A."}, "reasons": {"x": "y"},
+             "outcome": "z" * 300}]  # fmt: skip
+    run.write_text(json.dumps({"dataset": "d1", "judge": "j", "rows": rows}), encoding="utf-8")
+    bl.freeze(local, "answer_quality", run)
+    published = bl.publish(local, "answer_quality", store)
+    [row] = json.loads(published.read_text(encoding="utf-8"))["rows"]
+    assert row == {"id": "q1", "condition": "system", "overall": 0.9}  # no answer, reasons or long text
+
+    fresh = tmp_path / "clone_results"  # a fresh clone: no local runs, only the committed copy
+    assert bl.baselines(fresh, store)["answer_quality"]["file"] == run.name
+    found, why = bl.baseline_rows(fresh, "answer_quality", "d1", "j", store)
+    assert why == "" and found[0]["overall"] == 0.9
+    assert bl.baseline_rows(fresh, "answer_quality", "d2", "j", store)[1].startswith("dataset changed")

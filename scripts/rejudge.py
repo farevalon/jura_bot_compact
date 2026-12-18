@@ -60,6 +60,7 @@ def main() -> int:
     live.finish_run(path.name)
     if args.freeze:
         baseline.freeze(results, EXPERIMENT, path)
+        baseline.publish(results, EXPERIMENT)  # scores only, to commit (evaluation/baselines/)
 
     for condition in dict.fromkeys(r["condition"] for r in rows):
         print(f"{condition}: guardrail {rubric.guardrail_counts(r for r in rows if r['condition'] == condition)}")

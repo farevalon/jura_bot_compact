@@ -5,6 +5,23 @@ All notable changes to this project are documented here, in the
 
 ## [Unreleased]
 
+### Baseline reference committed (docs/baseline-reference, not opened yet)
+
+#### Added
+
+- **Committed baselines:** the frozen runs of E1–E5, scores only (no answers, judge reasons or search queries),
+  in `evaluation/baselines/`; `--compare-baseline` uses them when the local run files are missing, so every
+  clone and CI compares with the same reference. Every freeze publishes its run there (`baseline.publish`).
+- **Baseline reference page** (`docs/baseline.md`): fixed conditions, reference values per experiment and how
+  to compare a change (non-inferiority margin, noise, when to freeze a new baseline).
+
+#### Changed
+
+- CHANGELOG: #12 and #23 marked as merged.
+
+**OpenRouter usage:** 0 calls, 0 tokens, $0.0000 (source: no API calls; documentation and code only).
+Coding-assistant tokens are not included.
+
 ### Evaluation: baseline experiments and production evaluation ([#23](https://github.com/farevalon/jura_bot_compact/pull/23), merged 2026-12-18)
 
 #### Added

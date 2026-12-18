@@ -291,6 +291,7 @@ def experiment(tracker, judge, request):
             EXPERIMENTS[f"{name} vs baseline"] = why or compare_with_baseline(rows, base_rows, run["metrics"])
         if config.getoption("--freeze-baseline"):
             baseline.freeze(RESULTS_DIR, name, path)
+            baseline.publish(RESULTS_DIR, name)  # scores only, to commit (evaluation/baselines/)
 
 
 def summarize_by_prompt(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
