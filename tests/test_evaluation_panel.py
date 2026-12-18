@@ -126,3 +126,14 @@ def test_baseline_view_shows_the_committed_baseline_without_local_runs(tmp_path)
     at = AppTest.from_function(_render_baseline, args=(deployed,)).run()
     assert not at.exception and not at.info
     assert any("Human expert vs the other evaluations" in m.value for m in at.markdown)
+
+
+def test_retrieval_conditions_are_named():
+    rows = panel.readable_conditions([{"condition": c} for c in ("none", "keyword", "dense", "hybrid", "system")])
+    assert [r["condition"] for r in rows] == [
+        "No RAG",
+        "RAG keyword (BM25)",
+        "RAG semantic (vector)",
+        "RAG hybrid",
+        "system",
+    ]

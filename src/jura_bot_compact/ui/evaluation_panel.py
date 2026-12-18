@@ -346,6 +346,19 @@ def _chart(spec: dict[str, Any], key: str, alt: str, height: int = 300) -> None:
     st.echarts_chart(spec, height=height, key=key, alt=alt)
 
 
+CONDITION_LABELS = {  # the run files' condition ids, shown with their names (E2: the retrieval strategies)
+    "none": "No RAG",
+    "keyword": "RAG keyword (BM25)",
+    "dense": "RAG semantic (vector)",
+    "hybrid": "RAG hybrid",
+}
+
+
+def readable_conditions(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The rows with the known condition ids replaced by their names, for the tables and plots."""
+    return [r | {"condition": CONDITION_LABELS.get(str(r.get("condition")), r.get("condition"))} for r in rows]
+
+
 def _experiment_runs(folder: Path, store: Path | None = None) -> dict[str, list[dict[str, Any]]]:
     """The experiment runs, newest first, each with its `path`: the local runs, and the committed baseline runs
     (`config.BASELINE_DIR`) that are not here, so a deployment without local results shows the baseline."""
@@ -413,6 +426,7 @@ def render_baseline(folder: Path, key: str) -> None:
     entry = frozen.get(experiment)
     if entry and entry["file"] != picked:
         _render_rerun(folder, experiment, data, rows, metrics, key)
+    rows = readable_conditions(rows)
 
     st.markdown("**Did the factor matter?** Paired difference to the reference condition, 95% interval")
     conditions = list(by_condition(rows))
