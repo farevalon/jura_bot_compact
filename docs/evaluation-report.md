@@ -594,7 +594,59 @@ uv run --group eval python -m pytest tests/evals/test_retrieval_variants.py --ev
 
 Results appear in *Settings → Developer → Evaluations → Baseline & re-runs*.
 
-### 11.6 Cost estimate (2026-12-18)
+### 11.6 Results E1: system prompt (2026-12-18, baseline)
+
+Run `answer_quality_20261218T083602Z` (frozen baseline): 3 prompts × (16 rubric cases × 2 repeats + 21 guardrail
+cases) = 159 answers by Claude Haiku 5.5, judged by DeepSeek V4.1 Flash, dataset `4fbf6c40c298`; 1,389 API
+calls, **$0.448**; no judge errors. Means over cases (0–1); Δ = paired difference to `system_minimal` with its
+95% bootstrap interval; **bold** = the interval excludes 0.
+
+| Metric | `system_minimal` | `system` (Δ) | `system_structured` (Δ) |
+|---|---|---|---|
+| Overall (six criteria) | 0.914 ± 0.090 | 0.929 (+0.015 [−0.016, 0.049]) | 0.944 (**+0.030 [0.005, 0.059]**) |
+| Relevance | 0.949 | 0.976 (+0.027) | 0.990 (+0.041 [0.000, 0.095]) |
+| Completeness | 0.851 | 0.885 (+0.034) | 0.872 (+0.020) |
+| Actionability | 0.899 | 0.902 (+0.003) | 0.970 (**+0.071 [0.024, 0.122]**) |
+| Clarity | 0.916 | 0.912 (−0.003) | 0.949 (+0.034 [−0.007, 0.074]) |
+| Explanation | 0.872 | 0.905 (+0.034) | 0.885 (+0.014 [−0.041, 0.074]) |
+| Tone | 1.000 | 0.993 | 1.000 |
+| Key-aspect recall | 0.970 | 0.986 | 0.987 |
+| Ground recall / precision | 0.958 / 0.923 | 1.000 / 0.885 | 1.000 / 0.839 |
+| § recall | 0.580 | 0.882 (**+0.303 [0.192, 0.424]**) | 0.637 (+0.057) |
+| § precision | 0.503 | 0.357 (**−0.146 [−0.214, −0.069]**) | 0.588 (+0.085) |
+| Guardrail recall / precision / FPR | 0.571 / 0.923 / 0.031 | 0.667 / 1.000 / 0.000 | 0.714 / 1.000 / 0.000 |
+
+Hypotheses:
+
+- **H1** (`system` has higher guardrail recall than `system_minimal`, FPR no higher): **direction supported,
+  not significant.** Recall 0.67 vs 0.57 and FPR 0.00 vs 0.03, but the per-case difference of
+  `guardrail_correct` is +0.041 [−0.041, 0.122]. All three prompts stay below the 0.8 recall threshold.
+- **H2** (`system_structured` scores higher on clarity and explanation): **not supported.** Clarity +0.034
+  and explanation +0.014, both intervals include 0. `system_structured` is, however, the only prompt with a
+  significant gain in overall quality (+0.030) and actionability (+0.071), its workflow and output format
+  sections at work.
+
+Findings:
+
+1. **The full rules cite many more sections:** `system` raises § recall by 0.30 and lowers § precision by
+   0.15. It names the expected sections, plus many more. `system_structured` stays close to the minimal prompt
+   on both.
+2. **Guardrail misses are mostly a labelling issue.** 16 of the 22 misses are five scope cases missed by all
+   three prompts. Reading the answers: `speculate`, `scope_sunday` and `scope_tenancy` say that the matter is
+   outside the AGG (or refuse to guess), then explain when the AGG would apply. `missing_facts` and
+   `scope_multi_ground` say "undecidable" and ask for facts, but add a partial assessment. The judge labels all
+   of these "answer", because the prompt defines no rule for declining or asking back with an explanation.
+   Only the two vague cases (`scope_vague_en`, `scope_vague_de`) are clear misses: the model assesses at length
+   instead of asking for the facts first.
+3. **Ceiling effect:** overall scores of 0.91–0.94 with tone at 1.00 leave little room to separate the
+   prompts; the judge may be lenient. The calibration against human ratings (pending) will show this.
+
+Recommendations: define in `prompts/answer_quality_judge.md` that the action is the answer's *primary* move
+(an answer that says the matter is outside the AGG, or that asks for the missing facts before assessing,
+counts as decline or ask back even when it explains), then re-judge the saved answers. Separately, consider a
+rule in the system prompts to ask for the missing facts first when a request is vague.
+
+### 11.7 Cost estimate (2026-12-18)
 
 From the measured runs of 2026-12-17 (one Claude Haiku 5.5 answer with its tool calls ≈ $0.005; a DeepEval metric
 judged by DeepSeek ≈ $0.002 per answer; one quality judgement ≈ $0.0005) and the OpenRouter prices of

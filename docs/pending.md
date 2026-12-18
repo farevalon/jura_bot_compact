@@ -33,9 +33,9 @@ evaluation is done later; until then the English suites are the reference.
 
 ## Baseline evaluation (design in the [evaluation report, section 11](evaluation-report.md#11-baseline-experiments-and-production-evaluation))
 
-- [ ] **Paid baseline runs**, each after an OK: statute goldens (~$0.03), E1 (~$0.85), E2 (~$3.10), E3 (~$2.75),
+- [ ] **Paid baseline runs**, each after an OK: E2 (~$3.10), E3 (~$2.75),
   E4/E5 retrieval stage (~$0.45) and answers for the variants that pass (~$0.35 each), one smoke test (~$0.05)
-  (estimate in the evaluation report, section 11.6); freeze each
+  (estimate in the evaluation report, section 11.7); freeze each
   with `--freeze-baseline` and write the results into section 11.
 - [ ] **Legal review** of the rubric cases (`evaluation/rubric_cases.py`), the `expected_action` labels and the
   tool labels (`evaluation/agent_expectations.json`), all drafts.
