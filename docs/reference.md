@@ -98,4 +98,6 @@ Generated from the docstrings.
 
 ::: jura_bot_compact.ui.human_review
 
+::: jura_bot_compact.ui.knowledge_review
+
 ::: jura_bot_compact.ui.evaluation_panel

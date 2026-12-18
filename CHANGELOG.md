@@ -21,6 +21,10 @@ All notable changes to this project are documented here, in the
   `HUMAN_REPEATS`; was 40 + 10); the six judge criteria and legal correctness are required, the rest optional;
   *Freeze as the baseline's human reference* writes the results scores-only to `evaluation/baselines/`
   (`survey.human_reference`, `survey.freeze_reference`).
+- **Knowledge-base review** (*Developer → Evaluations → Knowledge base*, `ui/knowledge_review.py`): an expert
+  rates each of the 100 synthetic case notes for realism (labelled 5-point Likert) and legal correctness, with
+  problems, a correction and a comment; results with a CSV download, frozen scores-only to
+  `evaluation/baselines/human_knowledge_base.json`.
 - **Limitations of the baseline** (evaluation report §11.8): judge validation, ceiling, faithfulness metrics,
   sample size and noise, multiple comparisons, one judge vendor, English only, draft datasets, security outside
   the frozen baseline, model coverage, corpus, synthetic goldens, no production data.

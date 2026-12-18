@@ -393,3 +393,52 @@ def freeze_reference(reference: dict[str, Any], store: Path | None = None) -> Pa
     target = store / f"human_{reference['experiment']}.json"
     target.write_text(json.dumps(reference, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     return target
+
+
+# Expert review of the knowledge base: each case note rated for realism and legal plausibility, with an optional
+# correction. Kind "knowledge_base" in the human folder; the latest rating per reviewer and note counts.
+KB_REVIEW = "knowledge_base"
+REALISM_QUESTION = "How close to a real case is this case note?"
+REALISM = {5: "Very realistic", 4: "Rather realistic", 3: "Partly realistic", 2: "Rather unrealistic",
+           1: "Not at all realistic", 0: "Can't judge"}  # fmt: skip
+KB_LEGAL = ["yes", "partly", "no", "cant_tell"]  # is the note's legal assessment and result correct?
+KB_PROBLEMS = ["unrealistic_facts", "wrong_law", "wrong_result", "deadline", "missing_facts", "inconsistent"]
+
+
+def latest_reviews(reviews: list[dict[str, Any]], reviewer: str | None = None) -> dict[str, dict[str, Any]]:
+    """The latest review per note (of one reviewer, or of anyone when None), by note id."""
+    latest: dict[str, dict[str, Any]] = {}
+    for review in reviews:
+        if reviewer is None or review.get("reviewer") == reviewer:
+            latest[str(review.get("id"))] = review
+    return latest
+
+
+def knowledge_summary(reviews: list[dict[str, Any]], notes: int) -> dict[str, Any]:
+    """Scores only: how many notes are rated, realism (mean, median, share 4-5; 'can't judge' not counted), legal
+    plausibility counts, problems, corrections, and each note's realism and legal label by id."""
+    latest = latest_reviews(reviews)
+    realism = [int(r["realism"]) for r in latest.values() if r.get("realism") in LIKERT]
+    problems = Counter(p for r in latest.values() for p in r.get("problems") or [])
+    return {
+        "notes": notes,
+        "rated": len(latest),
+        "reviewers": len({r.get("reviewer") for r in reviews}),
+        "realism_mean": round(float(np.mean(realism)), 2) if realism else None,
+        "realism_median": float(np.median(realism)) if realism else None,
+        "realistic_share": round(sum(v >= 4 for v in realism) / len(realism), 3) if realism else None,
+        "legal": dict(Counter(str(r.get("legal")) for r in latest.values() if r.get("legal"))),
+        "problems": dict(problems),
+        "corrected": sum(bool(r.get("correction")) for r in latest.values()),
+        "by_note": {k: {"realism": r.get("realism"), "legal": r.get("legal")} for k, r in sorted(latest.items())},
+    }
+
+
+def freeze_knowledge_review(summary: dict[str, Any], store: Path | None = None) -> Path:
+    """Write the knowledge-base review, scores only, next to the committed baselines."""
+    store = store or config.BASELINE_DIR
+    store.mkdir(parents=True, exist_ok=True)
+    target = store / "human_knowledge_base.json"
+    frozen = {"frozen": datetime.now(UTC).isoformat(timespec="seconds"), "scores_only": True, **summary}
+    target.write_text(json.dumps(frozen, indent=1) + "\n", encoding="utf-8", newline="\n")
+    return target

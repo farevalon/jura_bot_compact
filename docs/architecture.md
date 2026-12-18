@@ -401,7 +401,8 @@ reasoning where the provider allows it (`config.REASONING_SWITCH_MODELS`).
   as JSON lines per app session in `evaluation/results/monitor/`; feedback text only in the gitignored
   `evaluation/production/`. The views are in `ui/evaluation_panel.py`.
 - **Human evaluation** (`evaluation/survey.py`, report section 11.4a): one Likert instrument in both tiers;
-  experts review a blind sample of a frozen run in `ui/human_review.py` (`evaluation/results/human/`), users
+  experts review a blind sample of a frozen run in `ui/human_review.py` and rate the 100 synthetic case
+  notes for realism and legal correctness in `ui/knowledge_review.py` (`evaluation/results/human/`), users
   rate under each answer (stars, one rotating statement, reasons) and per session (`main.py`:
   `survey_under_answer`, `session_check`); stored as monitor kinds `survey` and `survey_session`, shown in the
   Production monitor and the Live dashboard next to the judge's scores (production judges keep the raw 1–5

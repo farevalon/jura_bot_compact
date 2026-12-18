@@ -155,7 +155,9 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
   Likert statements (texts `sv_*` in `ui/i18n.py`); baseline expert review of a blind sample in
   `ui/human_review.py` (Evaluations → Human review, `evaluation/results/human/`; `config.HUMAN_SAMPLE` + `HUMAN_REPEATS`
   answers, the six criteria and legal correctness required; *Freeze* writes `survey.human_reference`, scores only, to
-  `evaluation/baselines/human_<experiment>.json`); production: stars, then one
+  `evaluation/baselines/human_<experiment>.json`); the 100 synthetic case notes rated for realism and legal
+  correctness in `ui/knowledge_review.py` (Evaluations → Knowledge base; `survey.knowledge_summary`, frozen to
+  `evaluation/baselines/human_knowledge_base.json`); production: stars, then one
   rotating statement (`survey.rotating_item`) and reasons under each answer, a session check
   (`session_check`, UMUX-Lite in ~1 of 5 sessions); monitor kinds `survey` / `survey_session`
   (`monitor.session_surveys`); scores and fixed labels only.

@@ -197,10 +197,16 @@ you learned of it. For compensation, give your monthly gross salary.
     conditions, every metric per question with a heatmap, for E1 the guardrail's confusion matrix, how far two
     measures of the same thing agree, for E3 the best model per metric and cost against quality. A re-run is
     compared with the frozen baseline: *non-inferior*, *inconclusive* or *regressed*.
-  - *Human review:* for experts: rate a blind sample of a frozen experiment's answers on the same statements as
-    the judge (plus the action and legal correctness), one answer at a time with a pseudonym, resumable; then
-    the results per condition, against the judge and between reviewers; a task log and the usability
-    questionnaire (SUS).
+  - *Human review:* for experts: rate a blind sample of a frozen experiment's answers (24 + 6 repeats, about an
+    hour) on the same statements as the judge, plus legal correctness (both required) and optionally trust,
+    sources, the action and problems, one answer at a time with a pseudonym, resumable; then the results per
+    condition, against the judge and between reviewers, and *Freeze as the baseline's human reference*; a task
+    log and the usability questionnaire (SUS).
+  - *Knowledge base:* for experts: read the 100 synthetic case notes of the knowledge base one by one and rate
+    how realistic each is (1 not at all ... 5 very realistic, or can't judge) and whether its legal assessment
+    and result are correct; optionally problems, a correction and a comment. Notes can be revisited (✓ marks
+    the rated ones); the results show the realism, the notes flagged and a CSV download with the corrections;
+    *Freeze as part of the baseline* keeps the scores. Best done before rating answers.
   - *Production monitor:* the checks of every answer (see [Production evaluation](#production-evaluation)):
     this session's answers, a review list of failed checks and low ratings, the queue of feedback waiting for
     review (accept, edit or reject), the trend over sessions with marks where the model, prompt or retrieval

@@ -206,3 +206,46 @@ def test_spearman_needs_no_scipy():
     assert survey.spearman([1, 2, 3], [3, 2, 1]) == -1.0
     assert survey.spearman([1, 1, 2, 2], [1, 2, 1, 2]) == 0.0  # ties get average ranks
     assert survey.spearman([2, 2, 2], [1, 2, 3]) is None
+
+
+def test_knowledge_base_summary(tmp_path):
+    reviews = [
+        {"reviewer": "e1", "id": "c001", "realism": 2, "legal": "no", "problems": ["deadline"], "correction": "x"},
+        {"reviewer": "e1", "id": "c001", "realism": 4, "legal": "yes", "problems": [], "correction": ""},  # latest
+        {"reviewer": "e1", "id": "c002", "realism": 0, "legal": "cant_tell", "problems": ["wrong_law"]},
+        {"reviewer": "e1", "id": "c003", "realism": 5, "legal": "partly", "correction": "Result: partly."},
+    ]
+    assert set(survey.latest_reviews(reviews, "e1")) == {"c001", "c002", "c003"}
+    assert survey.latest_reviews(reviews, "other") == {}
+    summary = survey.knowledge_summary(reviews, 100)
+    assert (summary["rated"], summary["realism_mean"], summary["realistic_share"]) == (3, 4.5, 1.0)  # 0 not counted
+    assert summary["legal"] == {"yes": 1, "cant_tell": 1, "partly": 1} and summary["corrected"] == 1
+    assert summary["problems"] == {"wrong_law": 1} and summary["by_note"]["c001"] == {"realism": 4, "legal": "yes"}
+    text = survey.freeze_knowledge_review(summary, tmp_path).read_text(encoding="utf-8")
+    assert "Result: partly" not in text and json.loads(text)["scores_only"] is True
+
+
+def _render_kb(results: str) -> None:
+    from pathlib import Path
+
+    from jura_bot_compact.ui.knowledge_review import render_knowledge_review
+
+    render_knowledge_review(Path(results), "t")
+
+
+def test_knowledge_base_review_view(tmp_path):
+    at = AppTest.from_function(_render_kb, args=(str(tmp_path),)).run()
+    assert not at.exception and any("reviewer pseudonym" in i.value for i in at.info)
+    at.text_input(key="kb_reviewer_t").set_value("expert-1").run()
+    assert at.selectbox(key="kb_note_t").value == "c001"
+    at.button(key="kb_t_c001_save").click().run()
+    assert any("Please rate" in w.value for w in at.warning) and survey.load_reviews(tmp_path, "knowledge_base") == []
+    at.segmented_control(key="kb_t_c001_realism").set_value(4)
+    at.segmented_control(key="kb_t_c001_legal").set_value("yes")
+    at.button(key="kb_t_c001_save").click().run()
+    assert not at.exception
+    [review] = survey.load_reviews(tmp_path, "knowledge_base")
+    assert review["id"] == "c001" and review["realism"] == 4 and review["reviewer"] == "expert-1"
+    assert at.selectbox(key="kb_note_t").value == "c002"  # on to the next unrated note
+    at.button(key="kb_freeze_t").click().run()
+    assert not at.exception and any("human_knowledge_base.json" in s.value for s in at.success)

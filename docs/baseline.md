@@ -75,6 +75,14 @@ answers): human scores per prompt, judge–human agreement per criterion (weight
 consistency on the repeats, legal correctness and the ranking of the prompts by people and by the judge. A new
 human review is due only when the judge, the rubric or the dataset changes.
 
+## Knowledge-base review (pending)
+
+The same expert rates the 100 synthetic case notes of the knowledge base (*Evaluations → Knowledge base*): how
+realistic each is (5-point Likert, labelled) and whether its legal assessment and result are correct, with
+problems and corrections. Frozen as `evaluation/baselines/human_knowledge_base.json` (scores per note, no text).
+Corrections are not applied automatically: the corpus is kept identical to jura_bot's, so a corrected note is a
+decision of its own (and changes the retrieval results).
+
 ## Known weak points to improve against this baseline
 
 What the baseline cannot show (judge not yet checked against people, small samples, English only, no frozen
