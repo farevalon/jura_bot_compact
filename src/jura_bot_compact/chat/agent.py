@@ -129,6 +129,12 @@ def run_agent(
             reply = llm.invoke([*(m for m in messages if not _has_tool_calls(m)), final], config=config)
     if not str(reply.content).strip():
         log_empty_reply(reply)
+        if (getattr(reply, "response_metadata", None) or {}).get("finish_reason") == "length":
+            # Every output token went into reasoning (seen with Claude Haiku 5.5 without retrieval): ask once
+            # more with reasoning off, so the answer gets the token budget.
+            retry = model.bind(extra_body={"usage": {"include": True}, "reasoning": {"enabled": False}})
+            reply = retry.invoke(messages, config=config)
+            log_event(log, "empty_answer_retried", answered=bool(str(reply.content).strip()))
     answer = check_answer(str(reply.content).strip()) or "Sorry, I could not produce an answer."
     return AgentResult(answer, ctx.steps, ctx.sources, round(time.monotonic() - started, 1))
 

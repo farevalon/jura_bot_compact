@@ -51,7 +51,13 @@ All notable changes to this project are documented here, in the
 - **Chunking variants** (`config.CHUNKINGS`, `chunking=` on the knowledge-base build; the app's default is
   unchanged) and per-question retrieval metrics (`retrieval.question_rows`).
 
-#### Changed
+#### Fixed
+
+- **Empty answers when the model reasons too long** (E2: 12 of 40 No-RAG answers): Claude Haiku 5.5 spent all
+  3,000 output tokens on reasoning and returned no text (`finish_reason: length`). The agent now asks once more
+  with reasoning off, and logs the finish reason and token counts of an empty reply (`empty_answer`).
+
+### Changed
 
 - **Judge:** DeepSeek V4.1 Flash is now `config.JUDGE_MODEL` for every evaluation (chat model Claude Haiku 5.5);
   Gemini 3.1 Flash Lite (`FALLBACK_JUDGE_MODEL`) judges DeepSeek's own answers and is E3's second judge. It

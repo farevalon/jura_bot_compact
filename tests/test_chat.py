@@ -336,7 +336,13 @@ def test_an_empty_reply_is_logged_with_its_finish_reason(kb, embeddings, setting
         },
     )
     with caplog.at_level("WARNING"):
-        result = run_agent("Q", [], FakeToolModel(responses=[empty]), ToolContext(kb, embeddings, settings))
-    assert result.answer.startswith("Sorry")
+        result = run_agent("Q", [], FakeToolModel(responses=[empty, empty]), ToolContext(kb, embeddings, settings))
+    assert result.answer.startswith("Sorry")  # the retry without reasoning was empty too
     [record] = [r for r in caplog.records if "empty_answer" in r.getMessage()]
     assert "finish_reason=length" in record.getMessage() and "reasoning_tokens=900" in record.getMessage()
+
+
+def test_a_reply_cut_off_by_reasoning_is_asked_again_without_reasoning(kb, embeddings, settings):
+    empty = AIMessage("", response_metadata={"finish_reason": "length"})
+    llm = FakeToolModel(responses=[empty, AIMessage("The answer.")])
+    assert run_agent("Q", [], llm, ToolContext(kb, embeddings, settings)).answer == "The answer."
