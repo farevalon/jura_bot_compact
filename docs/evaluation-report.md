@@ -791,6 +791,45 @@ difference to Claude Haiku 5.5 with its 95% bootstrap interval (* = excludes 0).
   by itself 0.824, by Gemini 0.873, so no sign that it favours its own answers. Twice as slow as Haiku.
 - **GPT-6 Luna** could not be evaluated: OpenAI refuses this account (403). Mistral Large 4 left out for cost.
 
+### 11.6e Results E4/E5: embedding model and chunking, retrieval stage (2026-12-18, baseline)
+
+Runs `embedding_model_20261218T134249Z.json` and `chunking_20261218T134249Z.json`, frozen, one session
+($0.29 for both): 20 curated questions, query variants written once per experiment, hybrid retrieval, context
+metrics judged by DeepSeek V4.1 Flash. Δ = paired difference to the reference (* = 95% interval excludes 0).
+
+**E4 embedding model** (reference text-embedding-3-small):
+
+| Metric | 3-small | Qwen3 Embedding 8B (Δ) |
+|---|---|---|
+| hit@1 / hit@5 / hit@10 | 0.55 / 0.95 / 0.95 | −0.05 / −0.10 / 0.00 |
+| MRR | 0.714 | −0.063 |
+| RAGAS context precision / recall | 0.907 / 0.594 | −0.038 / −0.153 [−0.247, −0.058] * |
+| DeepEval contextual precision / recall | 0.794 / 0.720 | −0.135 / −0.064 |
+
+**E5 chunking** (reference `current` = 600/100):
+
+| Metric | 600/100 | 300/50 (Δ) | 1200/200 (Δ) | per § section (Δ) | per page (Δ) |
+|---|---|---|---|---|---|
+| hit@1 | 0.65 | −0.30 * | −0.05 | 0.00 | −0.05 |
+| MRR | 0.748 | −0.180 * | −0.009 | +0.012 | −0.015 |
+| RAGAS context precision | 0.883 | +0.042 | −0.065 | −0.071 * | −0.098 * |
+| RAGAS context recall | 0.472 | −0.253 * | +0.116 | +0.113 | +0.083 |
+| DeepEval contextual precision | 0.804 | −0.079 | −0.096 * | −0.076 | −0.059 |
+| DeepEval contextual recall | 0.637 | −0.254 * | +0.125 * | +0.125 * | +0.134 * |
+
+- **E4:** Qwen3 Embedding 8B is no better anywhere and loses context recall (−0.15, significant):
+  text-embedding-3-small stays.
+- **E5:** the hypothesis holds for larger chunks (1200/200, per section, per page: recall up, DeepEval +0.13
+  significant; precision down), not for smaller ones: 300/50 does not raise precision significantly (+0.04) and
+  loses first-rank hits (hit@1 −0.30) and recall (−0.25). 600/100 stays: the balanced choice; per § section is
+  the alternative if recall matters more than precision.
+- **Answer stage:** by the rule fixed before the run (`selected_variants`), no variant qualifies (none is
+  better in hit@5 or context precision without losing recall), so no answers were paid for.
+- **Measurement noise:** both experiments measured the same reference configuration (600/100 with
+  3-small) with their own query variants and judge calls: hit@1 0.55 vs 0.65, RAGAS context recall 0.594 vs
+  0.472, DeepEval contextual recall 0.720 vs 0.637. Differences of about 0.1 between runs are therefore noise;
+  only paired differences within one run are compared.
+
 ### 11.6d Smoke test against the frozen baselines (2026-12-18)
 
 Run `smoke_test_20261218T133846Z.json` ($0.031): the 8 smoke cases with the app's configuration (Claude Haiku
