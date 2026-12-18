@@ -137,6 +137,7 @@ def production_sandbox(request, monkeypatch, tmp_path_factory) -> NoPool | None:
     monkeypatch.setattr(config, "MONITOR_DIR", folder / "monitor")
     monkeypatch.setattr(config, "PRODUCTION_DIR", folder / "production")
     monkeypatch.setattr(config, "EVAL_RESULTS_DIR", folder / "results")
+    monkeypatch.setattr(config, "BASELINE_DIR", folder / "baselines")  # never the committed baselines
     pool = NoPool()
     monkeypatch.setattr(production, "POOL", pool)
     return pool

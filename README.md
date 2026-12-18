@@ -105,7 +105,7 @@ docs/                    MkDocs site (GitHub Pages, Read the Docs theme)
 **<https://farevalon.github.io/jura_bot_compact/>**: [user guide](docs/user-guide.md),
 [setup and deployment](docs/setup.md), [architecture](docs/architecture.md) (RAG, tool calling, security,
 limitations, improvements), [security limitations](docs/security.md), [development](docs/development.md),
-[requirements map](docs/requirements.md), [pending work](docs/pending.md), [future features](docs/future-features.md), [best practices](docs/best-practices.md) (reusable in other LLM projects),
+[requirements map](docs/requirements.md), [baseline reference](docs/baseline.md), [pending work](docs/pending.md), [future features](docs/future-features.md), [best practices](docs/best-practices.md) (reusable in other LLM projects),
 API reference and [changelog](CHANGELOG.md).
 
 ## Contributors

@@ -44,6 +44,7 @@ path = [
     "evaluation/question_tags.json",
     "evaluation/agent_expectations.json",
     "tests/evals/synthetic_statutes.json",
+    "evaluation/baselines/**",
 ]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 The jura_bot_compact contributors"

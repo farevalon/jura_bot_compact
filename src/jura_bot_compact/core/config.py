@@ -96,6 +96,9 @@ MAX_HISTORY_TURNS = 6  # earlier messages sent to the model
 MATCHES_SHOWN = 5  # similar cases and AGG sections listed per session
 MAX_CONTEXT_PASSAGES = 25  # passages of the matched cases and sections given to the assessment
 EVAL_RESULTS_DIR = ROOT / "evaluation" / "results"  # reports of the harness (tests/evals), gitignored
+# The frozen baselines, scores only (no answer texts or judge reasons), committed so that every developer and
+# CI compares a change with the same reference (evaluation/baseline.py, docs/baseline.md).
+BASELINE_DIR = ROOT / "evaluation" / "baselines"
 # Production evaluation (evaluation/monitor.py): scores of every answer, one JSON-lines file per app session
 # (numbers only), and goldens from user feedback (user text: gitignored, never committed).
 MONITOR_DIR = EVAL_RESULTS_DIR / "monitor"

@@ -50,8 +50,7 @@ evaluation is done later; until then the English suites are the reference.
 
 ## Deployment and repository
 
-- [ ] Review and merge #12 (#10 and #11 are merged).
-- [ ] ([#20](https://github.com/farevalon/jura_bot_compact/issues/20)) Render: `chromadb` is now a dependency (bigger build); sync the Blueprint after merging. Chroma is now the
+- [ ] ([#20](https://github.com/farevalon/jura_bot_compact/issues/20)) Render: `chromadb` is now a dependency (bigger build); sync the Blueprint now that #12 is merged. Chroma is now the
   default and is filled in the build step; check the first start on Render (memory, start time).
 - [ ] ([#21](https://github.com/farevalon/jura_bot_compact/issues/21)) A look at the new screens in a browser (Library, developer panel, vector store setting).
 

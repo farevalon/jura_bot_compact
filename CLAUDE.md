@@ -142,7 +142,9 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
   `config.CHUNKINGS`; retrieval stage first, `--with-answers` for stage 2). The `experiment` fixture in
   `tests/evals/conftest.py` saves the run with judge/factor/repeats; `--freeze-baseline` / `--compare-baseline`
   use `evaluation/baseline.py`; stats in `core/diagnostics.py` (`paired_delta`, `non_inferiority`,
-  `run_table`, `ablation_table`, `agreement`). **Production** (`evaluation/production.py`, called from
+  `run_table`, `ablation_table`, `agreement`). Frozen baselines are committed scores-only in
+  `evaluation/baselines/` (`config.BASELINE_DIR`, `baseline.publish` on every freeze; reference values in
+  `docs/baseline.md`); tests redirect `BASELINE_DIR` to a temporary folder. **Production** (`evaluation/production.py`, called from
   `main.py`): `monitor.free_checks` on every answer, judged checks in a background `POOL` (sampled, daily
   budget; `prompts/grounding_judge.md`), feedback form → `feedback.candidate` (opt-in) → review queue →
   `evaluation/production/goldens.json` (gitignored, user text), smoke test per configuration fingerprint
