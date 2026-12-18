@@ -25,6 +25,10 @@ All notable changes to this project are documented here, in the
   correctness). Both freeze scores-only into `evaluation/baselines/` (`survey.human_reference`,
   `survey.knowledge_summary`). Replaces the earlier sample over all prompts (40 + 10 repeats) with its optional
   items, the action, reasons, comments and the usability questionnaire.
+- **Expert evaluation results** (one expert, 2026-12-18), frozen scores-only with the baseline
+  (`evaluation/baselines/human_knowledge_base.json`, `human_answer_quality.json`): case notes realistic 0.98,
+  legally correct 0.88, clear 0.84; baseline answers 0.93–0.99, legally correct 0.95; expert and judge agree on
+  the level (0.951 vs 0.942), kappa ≈ 0 at the ceiling (`docs/baseline.md`).
 - **Excel workbook** for the same evaluation, two tabs with one row per case and a drop-down per statement
   (`scripts/expert_workbooks.py export` / `import FILE`; `openpyxl` as a dev dependency).
 - **Limitations of the baseline** (evaluation report §11.8): judge validation, ceiling, faithfulness metrics,

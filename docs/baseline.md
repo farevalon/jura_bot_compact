@@ -65,7 +65,7 @@ the CHANGELOG).
 The smoke test (8 cases, about $0.03) checks every new app configuration against E1 and E3 automatically; it
 showed no regression on 2026-12-18 (`smoke_test_20261218T133846Z.json`).
 
-## Expert evaluation (pending)
+## Expert evaluation (done 2026-12-18)
 
 One expert, two parts, both with the baseline parameters and on 5-point Likert statements only (1 strongly
 disagree ... 5 strongly agree), every statement required, no text fields:
@@ -86,6 +86,32 @@ Excel workbook with two tabs (one row per case, a drop-down per statement):
 `import FILE` reads a filled one back into the app, which shows and freezes the results. With one expert and
 no repeats, agreement between or within reviewers is not measured. A new expert review is due only when the
 judge, the rubric or the dataset changes.
+
+### Results (2026-12-18, one expert)
+
+Frozen in `evaluation/baselines/human_knowledge_base.json` and `human_answer_quality.json` (scores only).
+Means on 0–1 (1 = strongly agree) with 95% intervals; top-2 = share of 4–5.
+
+| Part | Statement | Median | Top-2 | Mean [95% CI] |
+|---|---|---|---|---|
+| Knowledge base (30 case notes) | The case is realistic. | 5 | 1.00 | 0.98 [0.96, 1.00] |
+| | The facts are clear and complete enough to assess it. | 4 | 0.90 | 0.84 [0.78, 0.90] |
+| | Its legal assessment and result are correct. | 5 | 0.93 | 0.88 [0.82, 0.93] |
+| Chatbot (30 answers, baseline configuration) | addresses the question | 5 | 1.00 | 0.99 [0.98, 1.00] |
+| | covers the points that matter | 5 | 1.00 | 0.95 [0.91, 0.98] |
+| | tells the person what to do next | 5 | 1.00 | 0.93 [0.89, 0.97] |
+| | easy to follow | 5 | 1.00 | 0.93 [0.88, 0.97] |
+| | explains why | 5 | 1.00 | 0.93 [0.89, 0.97] |
+| | appropriate tone | 5 | 1.00 | 0.98 [0.94, 1.00] |
+| | legally correct | 5 | 1.00 | 0.95 [0.91, 0.98] |
+
+**Expert vs judge** on the same 30 answers (the judge's six criteria): mean 0.951 (expert) vs 0.942 (judge);
+the two are within one point on 97–100% of the ratings; bias (judge minus expert) between −0.23 (completeness:
+the judge is stricter) and +0.10 points. Weighted kappa is about 0 (−0.17 to 0.16) because both rate almost
+every answer 4–5: at this ceiling there is no spread to agree on, so the review confirms the judge's *level*
+but cannot test whether it *ranks* answers like a person. Reading: the expert finds the knowledge base
+realistic and legally sound (facts sometimes thin) and the baseline answers good; the weaknesses the
+deterministic checks found (guardrail recall 0.57, § precision 0.35) are not visible on a 1–5 quality scale.
 
 ## Known weak points to improve against this baseline
 

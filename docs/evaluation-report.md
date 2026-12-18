@@ -629,6 +629,11 @@ answers are ordinal: reported as n, median, top-2-box share (4–5) and mean on 
   answers (quadratic-weighted kappa, share within one point, bias = judge minus human, Spearman's rho); between
   experts when there are several (Krippendorff's alpha, ordinal). Frozen scores-only with the baseline
   (`evaluation/baselines/human_*.json`).
+  **Result (2026-12-18, one expert, 29 minutes for the answers):** case notes realistic (mean 0.98 on 0–1),
+  legal assessment correct (0.88), facts clear and complete (0.84); the baseline answers 0.93–0.99 on every
+  statement, legally correct 0.95. Expert and judge agree on the level (0.951 vs 0.942, within one point on
+  97–100%), but weighted kappa is about 0 because both rate at the ceiling: details in
+  [Baseline reference](baseline.md#results-2026-12-18-one-expert).
 - **Production (compact):** under each answer one click (the stars = satisfaction, CSAT); then one statement
   of the eight, rotating per answer, so every item gets a trend without a long form; after 1–2 stars the
   problems as chips. After the first answer, a session check (about 20 seconds, skippable): useful, trust,
@@ -870,7 +875,7 @@ What the baseline of 2026-12-18 can and cannot show, so that later comparisons a
 
 | Limitation | Effect on the results | How it is handled / what would reduce it |
 |---|---|---|
-| **The judges are not validated against people.** Every quality score is an LLM judgement (DeepSeek V4.1 Flash); no human rating of the baseline answers exists yet. | A judge bias would shift every condition alike (paired differences stay meaningful), but absolute values and small differences are uncertain. | The expert evaluation (*Developer → Evaluations → Expert: chatbot*, 30 answers of the frozen E1 run) measures judge–human agreement; pending. |
+| **The judges are not validated against people.** Every quality score is an LLM judgement (DeepSeek V4.1 Flash); no human rating of the baseline answers exists yet. | A judge bias would shift every condition alike (paired differences stay meaningful), but absolute values and small differences are uncertain. | The expert evaluation (*Developer → Evaluations → Expert: chatbot*, 30 answers of the frozen E1 run) measures judge–human agreement: done 2026-12-18 with one expert; the levels agree (0.951 vs 0.942), per-answer agreement cannot be measured at the ceiling (kappa ≈ 0). |
 | **Ceiling in E1.** Overall scores 0.93–0.96. | Little room to separate prompts; E1's +0.029 is significant but small. | Guardrail recall and § precision (deterministic) separate the prompts better; read them first. |
 | **Two libraries, two meanings of faithfulness:** RAGAS 0.58–0.65, DeepEval 0.98–0.99 on the same answers. | Neither number alone says how grounded the answers are. | Compare a condition only with the same metric; the expert review can show which one matches people. |
 | **Small samples.** 16–22 cases per experiment, two answers per case in E1/E2, one in E3–E5. | Only differences of about 0.05–0.10 or more are detectable; the same configuration differed by about 0.1 between two runs (E4 vs E5 reference). | Only paired differences within one run are compared; differences below 0.05 are not claimed. |

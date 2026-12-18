@@ -34,7 +34,7 @@ evaluation is done later; until then the English suites are the reference.
 ## Baseline evaluation (design in the [evaluation report, section 11](evaluation-report.md#11-baseline-experiments-and-production-evaluation))
 
 - [x] Paid baseline runs E1–E5 and the smoke test, frozen on 2026-12-18 (results in section 11.6–11.6e).
-- [ ] **Expert evaluation** (*Developer → Evaluations → Expert: knowledge base* and *Expert: chatbot*, or the
+- [x] **Expert evaluation** (*Developer → Evaluations → Expert: knowledge base* and *Expert: chatbot*, or the
   Excel workbook): 30 case notes and 30 baseline answers on Likert statements; calibrates the judge against
   people (replaces "calibrate against about 10 ratings").
 - [ ] **System prompt rules** from the results, each measured by a re-run: ask for missing facts first and say
