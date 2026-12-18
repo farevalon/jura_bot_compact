@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from jura_bot_compact.core import diagnostics
+from jura_bot_compact.core import config, diagnostics
 from jura_bot_compact.evaluation import baseline, feedback, monitor, rubric, smoke, survey
 from jura_bot_compact.evaluation.experiments import QUALITY_METRICS, compare_with_baseline, margin_for
 
@@ -346,12 +346,17 @@ def _chart(spec: dict[str, Any], key: str, alt: str, height: int = 300) -> None:
     st.echarts_chart(spec, height=height, key=key, alt=alt)
 
 
-def _experiment_runs(folder: Path) -> dict[str, list[dict[str, Any]]]:
+def _experiment_runs(folder: Path, store: Path | None = None) -> dict[str, list[dict[str, Any]]]:
+    """The experiment runs, newest first, each with its `path`: the local runs, and the committed baseline runs
+    (`config.BASELINE_DIR`) that are not here, so a deployment without local results shows the baseline."""
     runs: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for run in diagnostics.eval_runs(folder):
-        if run["suite"] in EXPERIMENTS:
-            runs[run["suite"]].append(run)
-    return runs
+    seen: set[str] = set()
+    for source in (folder, store or config.BASELINE_DIR):
+        for run in diagnostics.eval_runs(source):
+            if run["suite"] in EXPERIMENTS and run["file"] not in seen:
+                seen.add(run["file"])
+                runs[run["suite"]].append(run | {"path": source / run["file"]})
+    return {suite: sorted(found, key=lambda r: r["time"], reverse=True) for suite, found in runs.items()}
 
 
 @st.fragment
@@ -377,7 +382,7 @@ def render_baseline(folder: Path, key: str) -> None:
             for r in runs[experiment]
         }
         picked = st.selectbox("Run", files, format_func=labels.get, key=f"exp_run_{key}")
-    data = load(folder / picked)
+    data = load(next(r["path"] for r in runs[experiment] if r["file"] == picked))
     rows = [r for r in data.get("rows", []) if not r.get("error")]
     reviews = survey.expert_reviews(folder, picked) if experiment == "answer_quality" else []
     rows = survey.with_expert(rows, reviews) if reviews else rows

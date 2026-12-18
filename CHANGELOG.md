@@ -38,6 +38,9 @@ All notable changes to this project are documented here, in the
   check follows the expert's legal rating best (rho 0.62).
 - **Excel workbook** for the same evaluation, two tabs with one row per case and a drop-down per statement
   (`scripts/expert_workbooks.py export` / `import FILE`; `openpyxl` as a dev dependency).
+- **The baseline in the deployed app:** *Baseline & re-runs* also lists the committed baseline runs and the two
+  expert views show the committed ratings when there are no local results, so the online app (Render) shows
+  the frozen baseline (`evaluation_panel._experiment_runs`, `survey.expert_reviews`).
 - **Where to see the baseline:** user guide and `docs/baseline.md` name the views (*Baseline & re-runs*,
   *Expert: knowledge base*, *Expert: chatbot*, *Production monitor*).
 - **Limitations of the baseline** (evaluation report §11.8): judge validation, ceiling, faithfulness metrics,

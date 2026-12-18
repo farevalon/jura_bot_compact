@@ -118,7 +118,9 @@ def render_human_review(results: Path, key: str) -> None:
     )
     reviewer = st.text_input("Reviewer (a pseudonym)", key=f"hr_reviewer_{key}", max_chars=40,
                              placeholder="e.g. expert-1").strip()  # fmt: skip
-    reviews = survey.load_reviews(results, EXPERIMENT, run)
+    reviews = survey.expert_reviews(results, run)
+    if reviews and not survey.load_reviews(results, EXPERIMENT, run):
+        st.caption("Showing the ratings frozen with the baseline (`evaluation/baselines/human/`).")
     if not reviewer:
         st.info("Enter a reviewer pseudonym to start or resume.", icon=":material/badge:")
     else:
