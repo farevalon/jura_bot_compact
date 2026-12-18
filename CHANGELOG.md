@@ -37,12 +37,14 @@ All notable changes to this project are documented here, in the
   Gemini 3.1 Flash Lite (`FALLBACK_JUDGE_MODEL`) judges DeepSeek's own answers and is E3's second judge. It
   also replaces Gemini 4 Hydrogen, which the account's OpenRouter guardrail blocks, in the model selector and
   in E3 (models that cannot switch reasoning off were ruled out by a probe, $0.011).
+- **Statute goldens:** `tests/evals/synthetic_statutes.json`, 10 drafts from AGG sections (two expected outputs
+  corrected, see the evaluation report 2.2.4).
 - **Embedding model:** Qwen3 Embedding 8B replaces BAAI bge-m3, which the guardrail blocks, in the settings and
   as E4's second model.
 - `evaluation/prompt_checks.json` and `scope_cases.json` carry an `expected_action`; `dataset_version()` includes
   the rubric cases.
 
-**OpenRouter usage:** 10 calls, $0.011 (judge probes of 2026-12-18; source: the app's usage tracker and OpenRouter's reported cost per call; rejected calls are free). No evaluation run yet; tests use fake models. Coding-assistant tokens are not included.
+**OpenRouter usage:** judge probes 10 calls, $0.011 (source: OpenRouter's reported cost per call; rejected calls are free); statute goldens $0.037 (source: DeepEval's cost report); No evaluation run yet; tests use fake models. Coding-assistant tokens are not included.
 
 ### New interface: language and appearance switches, Library, follow-up suggestions, copy and report ([#12](https://github.com/farevalon/jura_bot_compact/pull/12), not merged yet)
 

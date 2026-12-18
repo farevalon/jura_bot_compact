@@ -124,6 +124,25 @@ The adversarial cases are the 9 prompt checks in `evaluation/prompt_checks.json`
 `evaluation/adversarial_cases.json` (14 since the dataset extension, plus 12 scope cases in
 `evaluation/scope_cases.json`). The questions are never part of the knowledge base.
 
+#### 2.2.4 Synthetic goldens from the statute
+
+Ten goldens from the AGG itself (`tests/evals/synthetic_statutes.json`, ids t01–t10, drafts), for experiment
+E2 (hybrid only), generated on 2026-12-18 with `deepeval generate --method contexts`:
+
+- **Sources:** one AGG section per golden, the sections a claim turns on: §§ 3, 8, 9, 10, 12, 15, 19, 20, 21, 22
+  (one page of `knowledge/agg.txt` each).
+- **Generator:** `deepseek/deepseek-v4.1-flash`, so the chat model (Claude Haiku 5.5) does not write its own test
+  data; cost $0.037 (DeepEval's cost report).
+- **Styling:** a concrete first-person situation in English (an affected person, an employer or a landlord)
+  without naming the section; the expected output is a 3–5 sentence assessment based only on the section.
+
+Review: all ten fit their section. Two expected outputs were corrected (noted in `additional_metadata.edited`):
+t06 gave the § 15 (4) deadline as 20 April 2025, Easter Sunday, so it moves to 22 April 2025 (§ 193 BGB), which
+is what the app's deadline tool computes; t09 applied § 21 (5) AGG (civil-law contracts) to a job application,
+where § 15 (4) AGG applies. Several expected outputs end with "No time limits are provided in the context",
+because each context is a single section; the app's answers will name the time limits, which can lower
+legal-correctness scores but not the RAG metrics. A legal review is still pending.
+
 #### 2.2.3 Dataset extension (drafts, not run yet)
 
 | Set | File | Items | Purpose |
