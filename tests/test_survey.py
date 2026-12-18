@@ -291,11 +291,11 @@ def test_spearman_needs_no_scipy():
     assert survey.spearman([2, 2, 2], [1, 2, 3]) is None
 
 
-def test_published_ratings_use_neutral_pseudonyms(tmp_path):
+def test_published_ratings_keep_the_pseudonyms(tmp_path):
     results, store = tmp_path / "results", tmp_path / "store"
     for reviewer, value in (("Experta", 4), ("Other", 5), ("Experta", 3)):
         survey.save_review(results, "knowledge_base", {"reviewer": reviewer, "id": "c001", "h_kb_legal": value})
     path = survey.publish_ratings(results, "knowledge_base", store)
     lines = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
-    assert [r["reviewer"] for r in lines] == ["expert-1", "expert-2", "expert-1"] and lines[2]["h_kb_legal"] == 3
-    assert "Experta" not in path.read_text(encoding="utf-8") and path == store / "human" / "knowledge_base.jsonl"
+    assert [r["reviewer"] for r in lines] == ["Experta", "Other", "Experta"] and lines[2]["h_kb_legal"] == 3
+    assert path == store / "human" / "knowledge_base.jsonl"

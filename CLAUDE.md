@@ -159,7 +159,7 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
   `config.KB_SAMPLE`, `survey.KB_ITEMS`) and *Expert: chatbot* (`ui/human_review.py`, the answers to 30 test cases
   of the frozen E1 run in `config.HUMAN_CONDITION`, `survey.EXPERT_ITEMS`); results in `evaluation/results/human/`,
   *Freeze* writes the summaries to `evaluation/baselines/human_*.json` and the raw ratings to
-  `evaluation/baselines/human/*.jsonl` (`survey.publish_ratings`, pseudonyms → `expert-N`); the same as a two-tab Excel workbook
+  `evaluation/baselines/human/*.jsonl` (`survey.publish_ratings`, pseudonyms as entered); the same as a two-tab Excel workbook
   (`scripts/expert_workbooks.py`); in *Baseline & re-runs* the ratings join E1's rows as `expert:*` metrics
   (`survey.with_expert`, `expert_comparison`; local reviews or the committed copy); production: stars, then one
   rotating statement (`survey.rotating_item`) and reasons under each answer, a session check

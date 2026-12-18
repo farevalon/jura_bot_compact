@@ -190,13 +190,15 @@ you learned of it. For compensation, give your monthly gross salary.
 - **App log:** the end of `logs/app.jsonl` (one JSON object per line), filtered by level, event and text (an
   id, a model or a tool), with counts and a download. Select a line to see every line of its answer: the model
   calls, tool calls with their duration, and the result. The log holds ids, counts and timings, never your text.
-- **Evaluations**, in four views:
+- **Evaluations** (the frozen baseline is here; the run marked *· baseline* in *Baseline & re-runs* is the
+  reference), in five views:
   - *Baseline & re-runs:* the experiments (E1 system prompt, E2 retrieval, E3 model, E4 embedding model,
     E5 chunking). For a run: whether the factor mattered (difference to the reference condition with its 95%
     interval, as a table and a forest plot), the spread per condition, one line per question across the
     conditions, every metric per question with a heatmap, for E1 the guardrail's confusion matrix, how far two
     measures of the same thing agree, for E3 the best model per metric and cost against quality. A re-run is
-    compared with the frozen baseline: *non-inferior*, *inconclusive* or *regressed*.
+    compared with the frozen baseline: *non-inferior*, *inconclusive* or *regressed*. For E1 the expert's
+    ratings are part of the run (`expert:*` metrics) with a table *Human expert vs the other evaluations*.
   - *Expert: knowledge base:* for an expert: rate 30 of the 100 synthetic case notes (a fixed sample), one at a
     time with a pseudonym, resumable, on three statements from 1 strongly disagree to 5 strongly agree (the case
     is realistic; the facts are clear and complete; its legal assessment and result are correct). Then the

@@ -459,14 +459,9 @@ def freeze_knowledge_review(summary: dict[str, Any], store: Path | None = None) 
 
 def publish_ratings(results: Path, kind: str, store: Path | None = None, run: str | None = None) -> Path:
     """Copy the raw expert ratings of a review (`kind`, e.g. "answer_quality", of one `run`) to the committed
-    baseline folder, `human/<kind>.jsonl`, with the pseudonyms replaced by expert-1, expert-2, ... in order of
-    appearance; scores, ids and timings only."""
+    baseline folder, `human/<kind>.jsonl`: the reviewers' pseudonyms as entered, scores, ids and timings."""
     store = store or config.BASELINE_DIR
-    names: dict[str, str] = {}
-    lines = []
-    for review in load_reviews(results, kind, run):
-        name = names.setdefault(str(review.get("reviewer")), f"expert-{len(names) + 1}")
-        lines.append(json.dumps(review | {"reviewer": name}, ensure_ascii=False))
+    lines = [json.dumps(review, ensure_ascii=False) for review in load_reviews(results, kind, run)]
     target = store / HUMAN_FOLDER / f"{kind}.jsonl"
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")

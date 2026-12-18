@@ -2,11 +2,15 @@
 
 Every later change to the prompt, retrieval, model, embeddings or chunking is compared with these numbers. They
 are frozen per experiment and committed complete in `evaluation/baselines/`: the run files with every answer,
-the judges' scores and reasons, the expert ratings (`human/*.jsonl`, pseudonyms replaced by `expert-1`) and
+the judges' scores and reasons, the expert ratings (`human/*.jsonl`, with the reviewer's pseudonym, e.g. *Experta*) and
 their summaries (`human_*.json`). A fresh clone or CI compares with, re-judges (`scripts/rejudge.py`) and
 reviews the same reference; nothing of it exists only on one computer. The answers concern fictitious cases and
 hold no personal data; the folder is EUPL-1.2 like the rest of `evaluation/`. How they were made and what they mean:
 [evaluation report, section 11](evaluation-report.md#11-baseline-experiments-and-production-evaluation).
+
+**In the app:** *Settings → Developer* (developer mode on) → *Evaluations*: *Baseline & re-runs* (pick E1–E5;
+the run marked *· baseline* is the frozen one, with every plot and, for E1, the expert next to the judge and
+the checks), *Expert: knowledge base* and *Expert: chatbot* (the ratings and their summaries).
 
 ## Fixed conditions
 
