@@ -15,7 +15,7 @@ from jura_bot_compact.core import config, llm
 from jura_bot_compact.core.config import Settings
 from jura_bot_compact.core.logs import log_event
 from jura_bot_compact.core.usage import UsageTracker
-from jura_bot_compact.evaluation import feedback, monitor, smoke
+from jura_bot_compact.evaluation import baseline, feedback, monitor, smoke
 from jura_bot_compact.evaluation.harness import judge_settings
 
 log = logging.getLogger(__name__)
@@ -130,9 +130,12 @@ def maybe_smoke_test(
     prod: ProductionSettings,
     **configuration: Any,
 ) -> bool:
-    """Start the smoke test in the background when the configuration is new; True when it was started."""
+    """Start the smoke test in the background when the configuration is new and there is a baseline to compare
+    with (E1 or E3 frozen); True when it was started."""
     if not (prod.enabled and settings.api_key):
         return False
+    if not set(baseline.baselines(config.EVAL_RESULTS_DIR)) & {"answer_quality", "model_comparison"}:
+        return False  # nothing to compare with yet: the smoke test would only cost money
     stamp = monitor.fingerprint(**configuration)
     if not smoke.needs_run(config.EVAL_RESULTS_DIR, stamp):
         return False

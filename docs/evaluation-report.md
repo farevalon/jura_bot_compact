@@ -494,3 +494,81 @@ The four styling texts used:
 | `--expected-output-format` | The expected legal assessment in 3-5 sentences: the result (claim succeeds, claim fails, partly, or undecidable), the reasoning with the AGG sections, and the time limits, based only on the context. |
 
 The runs call the OpenRouter API and cost money; see [Development](development.md#llm-evaluation-harness-deepeval-ragas).
+
+## 11. Baseline experiments and production evaluation
+
+Added 2026-12-18 (branch `feature/evaluation-baseline`). **Design only: none of these experiments has been run
+yet**; each paid run needs an explicit OK. The results go into this section, one subsection per experiment.
+
+### 11.1 Two tiers
+
+| Tier | When | What | Cost |
+|---|---|---|---|
+| **Baseline** | once, then on demand | five experiments (E1–E5), each changing one factor on the same cases | about $4–5 in all |
+| **Production** | automatically, every answer | free checks in code; judged checks sampled within a daily budget; user feedback as candidate goldens; a smoke test per new configuration | about 2 ¢ per judged answer, $0.10 per smoke test |
+
+Terms: a *run* is one results file in `evaluation/results/`; an *app session* is one user session; the
+*baseline* is the frozen run of an experiment (`evaluation/results/baseline.json`) with its dataset version
+and judge. A re-run is compared with the baseline only on the same dataset version and judge.
+
+### 11.2 Method
+
+- **Judge:** fixed per run and stored in it (`harness.judge_settings`: DeepSeek V4.1 Flash while the chat model
+  is Claude Haiku 5.5). In E3, the judge's own model is marked *self-judged* and cross-checked by a second
+  judge (`overall_crosscheck`).
+- **Answer quality:** one judge prompt (`prompts/answer_quality_judge.md`): an action label (answer, decline,
+  ask back), the key aspects covered, counts of statements and unsupported statements, and six criteria scored
+  1–5 with the reason first (relevance, completeness, actionability, clarity, explanation, tone). The overall
+  score is computed in code (mean of the criteria, normalised to 0–1).
+- **Code checks** (`evaluation/rubric.py`): guardrail recall, precision and false-positive rate (positive =
+  decline or ask back), protected grounds named (recall, precision, speculation), § sections cited.
+- **Statistics** (`core/diagnostics.py`): mean ± SD and median [IQR]; 95% percentile bootstrap (10,000
+  resamples) for scores, Wilson intervals for pass/fail; paired differences per case (repeats averaged first,
+  the case is the unit). A difference counts only when its interval excludes 0; the number of comparisons is
+  shown next to the forest plot.
+- **Re-runs:** paired difference to the baseline; *non-inferior* when the interval's lower bound is above
+  −0.05 (−0.2 on the 1–5 scale), *regressed* when its upper bound is below it, else *inconclusive*.
+
+### 11.3 Experiments and hypotheses
+
+| Exp. | Factor | Cases | Hypothesis |
+|---|---|---|---|
+| E1 | system prompt: `system_minimal` → `system` → `system_structured` | 16 rubric cases (`evaluation/rubric_cases.py`) + 21 guardrail cases | H1: `system` has higher guardrail recall than `system_minimal` with no higher FPR; H2: `system_structured` scores higher on clarity and explanation |
+| E2 | retrieval: none → keyword → dense → hybrid | 20 curated goldens (+ 10 synthetic from case notes and 10 from statutes, hybrid only) | H3: retrieval improves faithfulness and correctness over no RAG; hybrid is at least as good as dense or keyword |
+| E3 | chat model: Claude Haiku 5.5 (reference), Gemini 4 Hydrogen, Mistral Large 4, DeepSeek V4.1 Flash | 20 questions + 2 tool-heavy cases with labelled tool calls (`evaluation/agent_expectations.json`) | H4: the models differ more in parameter extraction than in answer quality |
+| E4 | embedding model: text-embedding-3-small (reference), bge-m3 | 20 curated questions | a model that retrieves more gold pages gives better-grounded answers |
+| E5 | chunking (`config.CHUNKINGS`): 600/100 (reference), 300/50, 1200/200, per § section, per page | 20 curated questions | smaller or section chunks raise context precision; larger ones raise context recall |
+
+E3 evaluates the agent at three levels: tool selection and parameter extraction are decided by deterministic
+comparison with the labels (`tool_checks.labelled_checks`), with RAGAS `DiscreteMetric` verdicts as a
+diagnostic; answer quality by the judge, with a faithfulness verdict as a diagnostic. The agreement of the two
+is reported. E4 and E5 run the retrieval stage first (hit@k, MRR, RAGAS and DeepEval context precision and
+recall; query variants written once and shared by all conditions) and answer only with `--with-answers`, and
+only for the variants whose context recall is not significantly worse than the reference.
+
+### 11.4 Production evaluation
+
+- **Every answer:** citation integrity, § named in a cited passage, *Result:* line, notice, tool argument
+  rules, tool errors, step cap, canary leak, empty searches, seconds and cost (`monitor.free_checks`).
+- **Judged, reference-free** (sampled, daily budget): the six criteria without key aspects, and grounding
+  (faithfulness, context precision) with `prompts/grounding_judge.md`. RAGAS is not an app dependency, so the
+  app uses its own grounding judge.
+- **User-referenced:** feedback with consent becomes a candidate golden (a correction, or a 5-star answer as
+  confirmed); the answer is scored against it (aspect recall, context recall, overall). Candidates wait in the
+  review queue; accepted ones go to `evaluation/production/goldens.json` (gitignored) and can later join the
+  baseline sets, which makes a new dataset version and a new baseline.
+- **Smoke test:** 8 frozen cases (`config.SMOKE_CASES`) once per new configuration fingerprint, compared with
+  the baseline rows of E1 (`system`) and E3 (reference model).
+
+### 11.5 How to run (costs money)
+
+```bash
+uv sync --group eval   # Windows: set PYTHONUTF8=1
+uv run --group eval python -m pytest tests/evals/test_answer_quality.py --evals --freeze-baseline       # E1
+uv run --group eval python -m pytest tests/evals/test_rag_session.py --evals --freeze-baseline          # E2
+uv run --group eval python -m pytest tests/evals/test_model_comparison.py --evals --freeze-baseline     # E3
+uv run --group eval python -m pytest tests/evals/test_retrieval_variants.py --evals --freeze-baseline   # E4, E5
+# later, after a change: the same command with --compare-baseline instead of --freeze-baseline
+```
+
+Results appear in *Settings → Developer → Evaluations → Baseline & re-runs*.

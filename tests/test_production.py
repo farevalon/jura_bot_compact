@@ -115,6 +115,13 @@ def test_judged_task_records_cost_and_survives_errors(monkeypatch):
 
 def test_smoke_test_runs_once_per_configuration(monkeypatch, production_sandbox):
     prod = production.ProductionSettings()
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-test")
+    assert not production.maybe_smoke_test(lambda: None, Settings(), UsageTracker(), prod, model="m")  # no baseline
+    folder = config.EVAL_RESULTS_DIR
+    folder.mkdir(parents=True)
+    run = folder / "answer_quality_20261201T100000Z.json"
+    run.write_text(json.dumps({"dataset": "d", "judge": "j", "rows": []}), encoding="utf-8")
+    baseline.freeze(folder, "answer_quality", run)
     monkeypatch.setenv("OPENROUTER_API_KEY", "")
     assert not production.maybe_smoke_test(lambda: None, Settings(), UsageTracker(), prod, model="m")  # no key
     monkeypatch.setenv("OPENROUTER_API_KEY", "sk-test")

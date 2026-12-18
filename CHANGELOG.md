@@ -5,6 +5,39 @@ All notable changes to this project are documented here, in the
 
 ## [Unreleased]
 
+### Evaluation: baseline experiments and production evaluation (feature/evaluation-baseline, not opened yet)
+
+#### Added
+
+- **Baseline experiments** (`tests/evals/`, run once and on demand; each changes one factor on the same
+  cases): E1 system prompt (`test_answer_quality.py`, six-criteria judge `prompts/answer_quality_judge.md`,
+  16 rubric cases in `evaluation/rubric_cases.py`, guardrail / key-aspect / ground / § recall and precision in
+  `evaluation/rubric.py`); E2 retrieval strategy (`test_rag_session.py`, RAGAS, DeepEval and GEval with fixed
+  evaluation steps on the same answers; `.dataset.json` extended from 5 to 20 goldens); E3 model comparison
+  with the agent evaluation (`test_model_comparison.py`, labelled tool calls in
+  `evaluation/agent_expectations.json`, `tool_checks.labelled_checks`, DiscreteMetric diagnostics, best fit,
+  cost); E4 embedding model and E5 chunking (`test_retrieval_variants.py`, retrieval stage first, answers with
+  `--with-answers` only for variants that pass).
+- **Statistics** in `core/diagnostics.py`: mean ± SD, median [IQR], percentile bootstrap with 10,000
+  resamples, paired differences per case, non-inferiority verdicts, run and ablation tables, agreement.
+  Baselines are frozen per experiment (`evaluation/baseline.py`, `--freeze-baseline`, `--compare-baseline`).
+- **Production evaluation** (`evaluation/production.py`, `monitor.py`, `feedback.py`, `smoke.py`): free checks
+  on every answer, judged checks in the background (sampled, daily budget, `prompts/grounding_judge.md`), a
+  feedback form under each answer whose corrections become candidate goldens only with an opt-in tick, a review
+  queue, and a smoke test of 8 cases per new configuration. *Settings → Developer → Production evaluation*.
+- **Developer panel → Evaluations:** *Baseline & re-runs* and *Production monitor* views
+  (`ui/evaluation_panel.py`): forest, box, paired, heatmap, confusion, agreement scatter, Pareto,
+  non-inferiority and trend charts.
+- **Chunking variants** (`config.CHUNKINGS`, `chunking=` on the knowledge-base build; the app's default is
+  unchanged) and per-question retrieval metrics (`retrieval.question_rows`).
+
+#### Changed
+
+- `evaluation/prompt_checks.json` and `scope_cases.json` carry an `expected_action`; `dataset_version()` includes
+  the rubric cases.
+
+**OpenRouter usage:** none (no paid run yet; tests use fake models). Coding-assistant tokens are not included.
+
 ### New interface: language and appearance switches, Library, follow-up suggestions, copy and report ([#12](https://github.com/farevalon/jura_bot_compact/pull/12), not merged yet)
 
 #### Added

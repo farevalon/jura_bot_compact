@@ -27,6 +27,7 @@ uvx --with-requirements docs/requirements.txt mkdocs build --strict           # 
 uv run python scripts/fetch_laws.py         # re-download knowledge/laws/ (network; check the NRW URLs)
 uv run python scripts/warm_cache.py         # fill data/embeddings/ (Render's build step; --all for every law)
 uv run --group eval python -m pytest tests/evals --evals   # LLM evaluation (DeepEval, RAGAS): real API calls, costs money
+uv run --group eval python -m pytest tests/evals/test_answer_quality.py --evals --freeze-baseline   # one experiment (E1)
 ```
 
 CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubuntu-latest)`,
@@ -124,6 +125,22 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
   All judges use `harness.judge_settings`: Claude Haiku 5.5, or DeepSeek V4.1 Flash when the chat model is the
   judge (the default chat model is Claude Haiku 5.5 since OpenAI blocked the account); reasoning off where
   `config.REASONING_SWITCH_MODELS` allows it (reasoning tokens count against `max_tokens`).
+- Two-tier evaluation (docs/evaluation-report.md section 11). **Baseline** experiments, one factor each, paired
+  on the same cases, rows carry `condition` and `repeat`: E1 `test_answer_quality.py` (system prompt;
+  `evaluation/rubric.py` = six-criteria judge `prompts/answer_quality_judge.md` + guardrail/ground/§ checks;
+  cases in `evaluation/rubric_cases.py`, part of `dataset_version()`), E2 `test_rag_session.py` (strategy;
+  RAGAS + DeepEval + GEval on the same answers), E3 `test_model_comparison.py` (model; `labelled_checks` vs
+  `evaluation/agent_expectations.json`), E4/E5 `test_retrieval_variants.py` (embedding model, chunking from
+  `config.CHUNKINGS`; retrieval stage first, `--with-answers` for stage 2). The `experiment` fixture in
+  `tests/evals/conftest.py` saves the run with judge/factor/repeats; `--freeze-baseline` / `--compare-baseline`
+  use `evaluation/baseline.py`; stats in `core/diagnostics.py` (`paired_delta`, `non_inferiority`,
+  `run_table`, `ablation_table`, `agreement`). **Production** (`evaluation/production.py`, called from
+  `main.py`): `monitor.free_checks` on every answer, judged checks in a background `POOL` (sampled, daily
+  budget; `prompts/grounding_judge.md`), feedback form → `feedback.candidate` (opt-in) → review queue →
+  `evaluation/production/goldens.json` (gitignored, user text), smoke test per configuration fingerprint
+  (`evaluation/smoke.py`, `config.SMOKE_CASES`). Monitor files hold scores only (`config.MONITOR_DIR`). Tests:
+  the autouse `production_sandbox` fixture in `tests/conftest.py` redirects these folders and replaces `POOL`.
+  Views: `ui/evaluation_panel.py` (Baseline & re-runs, Production monitor), opened from `ui/devtools.py`.
 - Settings view in `main.py`: sections *Model and prompt* (name kept; it holds model, retrieval and the
   system prompt), *Knowledge base* (laws form `laws_form` first), *Usage and ratings*, *Evaluation*, *Developer*; its widgets
   use `persist_state="session"` so they keep values while hidden. `render_prompt` is the prompt viewer
@@ -132,7 +149,7 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
 Prompts are in `prompts/*.md` (`---HUMAN---` splits system/human): `system` (full rules, the default),
 `system_structured` (Markdown sections, tone, workflow with self-check, output format, guardrails),
 `system_minimal` (baseline without the safety rules), `system_no_rag`, `query_translation`, `judge`,
-`behaviour_judge`, `followups`, `answer_language`. `system` and `system_structured` take `{laws}`, `{today}`, `{canary}`;
+`behaviour_judge`, `answer_quality_judge`, `grounding_judge`, `followups`, `answer_language`. `system` and `system_structured` take `{laws}`, `{today}`, `{canary}`;
 `tests/test_core.py` checks the placeholders of all of them.
 
 Data: the top level of `knowledge/` is jura_bot's `agg_cases_v1` corpus, kept identical (101 documents, 343

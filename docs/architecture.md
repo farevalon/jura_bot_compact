@@ -380,6 +380,26 @@ model is the judge model itself, as with the default chat model (Claude Haiku 5.
 (`deepseek/deepseek-v4.1-flash`) judges instead, so no model judges its own answers. Judges run without
 reasoning where the provider allows it (`config.REASONING_SWITCH_MODELS`).
 
+**Two tiers** (design and results in the [evaluation report](evaluation-report.md#11-baseline-experiments-and-production-evaluation)):
+
+- **Baseline** (`tests/evals/`, run once, then on demand): five experiments, each changing one factor on the
+  same cases (paired design): E1 system prompt (`test_answer_quality.py`, the six-criteria judge
+  `prompts/answer_quality_judge.md` and guardrail / key-aspect / ground / § recall and precision in
+  `evaluation/rubric.py`), E2 retrieval strategy (`test_rag_session.py`, RAGAS and DeepEval on the same
+  answers), E3 model with the agent evaluation (`test_model_comparison.py`, labelled tool calls in
+  `evaluation/agent_expectations.json`), E4 embedding model and E5 chunking (`test_retrieval_variants.py`,
+  retrieval first, answers only for variants that pass). Statistics in `core/diagnostics.py`: mean ± SD,
+  median [IQR], percentile bootstrap, paired differences with the case as the unit (`paired_delta`), the
+  non-inferiority verdict against the frozen baseline (`evaluation/baseline.py`, `--freeze-baseline`,
+  `--compare-baseline`). The judge is stored per run; runs are compared only with the same judge and dataset.
+- **Production** (`evaluation/production.py`, called by `main.py`): free checks on every answer
+  (`monitor.free_checks`), judged checks in a background thread pool, sampled and within a daily budget
+  (`monitor.judged_checks`, `prompts/grounding_judge.md`), user feedback as candidate goldens with consent
+  (`evaluation/feedback.py`, scored against the correction with `monitor.referenced_checks`, reviewed in the
+  developer panel), and a smoke test of 8 cases per new configuration (`evaluation/smoke.py`). Scores only,
+  as JSON lines per app session in `evaluation/results/monitor/`; feedback text only in the gitignored
+  `evaluation/production/`. The views are in `ui/evaluation_panel.py`.
+
 Besides these in-app evaluations, `tests/evals/` is a pytest harness with DeepEval (answer-quality
 regression and adversarial tests per system prompt) and RAGAS (RAG metrics per retrieval strategy); see
 [Development → LLM evaluation harness](development.md#llm-evaluation-harness-deepeval-ragas).

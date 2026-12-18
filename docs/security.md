@@ -46,6 +46,9 @@ Keep sessions per user (a folder per account) instead of one shared list.
 - There is no daily or monthly budget: the app records the cost of every call (`core/usage.py`) but never
   stops when a sum is reached.
 
+The production evaluation's judge calls are capped by their own daily budget (*Settings → Developer*, US$ 1 by
+default; `monitor.spent_today`), but that budget covers only the judges, not the answers.
+
 **Possible fix:** one limiter around every action that calls the model or the embeddings, counted per user
 once there is a login; a daily budget that disables those actions when the recorded cost reaches it; the
 evaluations only for the admin.

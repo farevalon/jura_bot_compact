@@ -5,7 +5,7 @@ issue and delete it here. Longer-term ideas
 stay in [Architecture → Improvements](architecture.md); the evaluation findings these items come from are in
 the [Evaluation report](evaluation-report.md) (section 3.6 and section 7).
 
-Last updated: 2026-12-17.
+Last updated: 2026-12-18.
 
 ## Evaluation in German (postponed: English is the reference for now)
 
@@ -30,6 +30,15 @@ evaluation is done later; until then the English suites are the reference.
   `conversations.json`.
 - [ ] ([#17](https://github.com/farevalon/jura_bot_compact/issues/17)) Rerun the adversarial and multi-turn suites once with the fixes of 2026-12-17 (`today` dates, MisuseMetric
   no longer on refusals, judge JSON retry) to get a clean baseline.
+
+## Baseline evaluation (design in the [evaluation report, section 11](evaluation-report.md#11-baseline-experiments-and-production-evaluation))
+
+- [ ] **Paid baseline runs**, each after an OK: statute goldens (~$0.05), E1 (~$0.50), E2 (~$1.50), E3 (~$1.70),
+  E4/E5 retrieval stage (~$0.35) and answers for the variants that pass, one smoke test (~$0.10); freeze each
+  with `--freeze-baseline` and write the results into section 11.
+- [ ] **Legal review** of the rubric cases (`evaluation/rubric_cases.py`), the `expected_action` labels and the
+  tool labels (`evaluation/agent_expectations.json`), all drafts.
+- [ ] **Calibrate the answer-quality judge** against about 10 human ratings (`human.agreement`).
 
 ## Agent and retrieval
 

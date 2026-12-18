@@ -203,7 +203,7 @@ def test_answers_are_checked_and_feedback_becomes_a_candidate_golden(monkeypatch
     assert len(rows) == 1 and rows[0]["answer_id"] == answer["id"] and rows[0]["result_line"]
     assert rows[0]["citation_integrity"] == 1.0 and "content" not in rows[0]  # numbers only, no text
     assert len(judged("judged")) == 1  # the judged checks went to the background pool
-    assert len(production_sandbox.tasks) == 2  # and the smoke test of the new configuration, once
+    assert len(production_sandbox.tasks) == 1  # no smoke test: no baseline frozen yet
 
     at.text_area(key=f"fb_correct_{answer['id']}").set_value("The claim succeeds: the ad is an indication.")
     at.button(key=f"FormSubmitter:fb_form_{answer['id']}-{'Send feedback'}").click().run()
