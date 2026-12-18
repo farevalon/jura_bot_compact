@@ -39,7 +39,7 @@ All notable changes to this project are documented here, in the
 - **Best practices** page (`docs/best-practices.md`): the project's practices for frontend, backend, LLM
   access, RAG, agent, safety, observability, evaluation, testing and documentation, written for any LLM app.
 - **Future features** page (`docs/future-features.md`): anonymization of cases and queries, voice chat,
-  authentication, graph RAG, MCP.
+  authentication, graph RAG, alternatives to plain RAG (CAG, KAG, neuro-symbolic), MCP.
 - **Chunking variants** (`config.CHUNKINGS`, `chunking=` on the knowledge-base build; the app's default is
   unchanged) and per-question retrieval metrics (`retrieval.question_rows`).
 

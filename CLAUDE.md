@@ -178,7 +178,7 @@ of jura_bot's data.
 - `docs/security.md` lists the known security gaps of a public deployment (no login, no spending cap, ...);
   update it when one is fixed or a new one appears.
 - Open tasks live in `docs/pending.md`, each linked to a GitHub issue (move done items to the CHANGELOG, close
-  the issue); planned features (anonymization, voice chat, authentication, graph RAG, MCP) in `docs/future-features.md`.
+  the issue); planned features (anonymization, voice chat, authentication, graph RAG, CAG/KAG/neuro-symbolic RAG, MCP) in `docs/future-features.md`.
 - Keep `docs/` (user guide, architecture, requirements map) and the README in step with behaviour changes;
   `CHANGELOG.md` needs an LLM-usage line per PR.
 - `.claude/skills/developing-with-streamlit` and `.agents/skills/...` are symlinks into the installed Streamlit;

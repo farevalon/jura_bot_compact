@@ -55,7 +55,7 @@ evaluation is done later; until then the English suites are the reference.
 
 ## Future work
 
-The planned features (anonymization of cases and queries, voice chat, authentication, graph RAG, MCP) are described in
+The planned features (anonymization of cases and queries, voice chat, authentication, graph RAG, CAG / KAG / neuro-symbolic RAG, MCP) are described in
 [Future features](future-features.md).
 
 - [ ] ([#22](https://github.com/farevalon/jura_bot_compact/issues/22)) Legal sources through MCP (court decisions, EU law): see

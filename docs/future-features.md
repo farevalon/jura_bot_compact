@@ -9,6 +9,7 @@ Features planned for a later version, not built yet. Open tasks for the current 
 | [Voice chat](#voice-chat) | Talk to the assistant instead of typing | medium |
 | [Authentication](#authentication) | Anyone with the URL can use the app and see every session | small (shared login) to medium (per-person) |
 | [Graph RAG](#graph-rag) | Statutes and cases cross-reference each other; vector search misses those links | medium to large |
+| [Alternatives to plain RAG](#alternatives-to-plain-rag-cag-kag-neuro-symbolic) | Compare CAG, KAG and neuro-symbolic retrieval with today's hybrid RAG | medium to large |
 | [Legal sources through MCP](#legal-sources-through-mcp) | The case notes are fictitious; no real court decisions | medium |
 
 ## Anonymization of cases and queries
@@ -86,6 +87,32 @@ resemble the question, but not what they are linked to: a case note that applies
   database is needed at this size (~1,200 chunks, ~11,800 with all laws).
 - **Evaluation:** context recall and precision and § recall against hybrid search (paired, like E2), plus the
   extra cost of the extraction calls.
+
+## Alternatives to plain RAG (CAG, KAG, neuro-symbolic)
+
+**Today:** hybrid RAG (dense + BM25, RRF, query translation) feeds retrieved chunks to a tool-calling agent.
+Other ways to give the model knowledge may fit parts of this domain better; each would be a new strategy next
+to `dense`, `bm25`, `hybrid` and `none`, compared in experiment E2 on the same questions (paired, with cost and
+latency).
+
+- **CAG (cache-augmented generation):** the AGG is small (43 sections, ~40k characters), so it can sit in the
+  prompt as a cached prefix (provider prompt caching) instead of being retrieved. No retrieval misses for the
+  statute; cost per call drops with the cache. Retrieval stays for the 100 case notes and the further laws.
+  Measure: § recall and precision, answer quality, cost and time to first token against hybrid RAG.
+- **KAG (knowledge-augmented generation):** a knowledge graph built from the documents (sections, their
+  conditions and exceptions, case notes with ground, area and outcome) with logical-form planning: the question
+  is broken into steps (which ground? which area? which exception? which time limit?) that query the graph,
+  and the answer is composed from the results. Builds on the [graph RAG](#graph-rag) graph.
+- **Neuro-symbolic RAG:** the legal test as explicit rules in code (protected ground in § 1, scope in § 2 /
+  § 19, justification in §§ 8–10 / § 20, time limits in § 15 (4) / § 21 (5), burden of proof in § 22),
+  evaluated over facts the model extracts from the case; the model explains the result and cites the
+  retrieved passages. The rule trace makes every step checkable; deadlines and amounts are already tools
+  today, this extends the idea to the whole assessment. Needs a legal review of the rules.
+- **Hybrid combinations:** CAG for the statute + RAG for cases; rules decide what is decidable, RAG supplies
+  analogous cases; a router that picks the strategy per question (statute question, case comparison,
+  calculation).
+- **Evaluation:** the baseline experiments (E1–E5) as they are, plus the rule trace checked against the
+  expected sections and outcome of each case; the production monitor tags each answer with its strategy.
 
 ## Legal sources through MCP
 
