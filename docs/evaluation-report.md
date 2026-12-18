@@ -728,7 +728,8 @@ retrieval adds without doubt is what No RAG cannot have: checkable sources (cita
 grounding metrics.
 
 **Reading.**
-- **H3 partly supported.** Retrieval beats No RAG only through No RAG's empty answers (to fix, see below). Hybrid
+- **H3 partly supported.** In this run, retrieval beats No RAG only through No RAG's empty answers (see the
+  re-run below). Hybrid
   is at least as good as dense or keyword: never significantly worse; better than keyword on context precision
   (both libraries) and grounded legal reasoning, better than dense on citation accuracy.
 - **The libraries disagree on faithfulness:** DeepEval 0.98–0.99, RAGAS 0.59–0.65. RAGAS checks every statement
@@ -738,8 +739,25 @@ grounding metrics.
 - **Below the thresholds for every strategy:** RAGAS answer relevancy (0.41–0.47), citation accuracy
   (0.36–0.45), and RAGAS faithfulness for keyword and hybrid. RAGAS answer relevancy rewards short direct
   answers, so it is low for structured assessments; citation accuracy is a real gap.
-- **Next:** find why No RAG sometimes returns no text (a run with the raw responses logged), then repeat its 12
-  cases; a prompt rule on citing the passage for every legal claim, measured on citation accuracy.
+- **Next:** a prompt rule on citing the passage for every legal claim, measured on citation accuracy.
+
+**No RAG re-run (2026-12-18, after the fix).** Cause of the empty answers: without passages Claude Haiku 5.5
+spent all 3,000 output tokens on reasoning (`finish_reason: length`); the agent now asks once more with reasoning
+off. Run `rag_session_20261218T133327Z.json` (not frozen; $0.093): No RAG on all 20 curated cases once, 0 empty
+answers, paired with E2's first repeat of the retrieval conditions (Δ = retrieval − No RAG):
+
+| Metric | No RAG | keyword (Δ) | dense (Δ) | hybrid (Δ) |
+|---|---|---|---|---|
+| Answer quality (overall) | 0.800 | +0.077 [−0.004, +0.181] | +0.058 [−0.021, +0.156] | +0.019 [−0.119, +0.162] |
+| GEval legal correctness | 0.565 | +0.160 [+0.030, +0.295] * | +0.140 [+0.025, +0.260] * | +0.120 [−0.055, +0.295] |
+| Relevance | 0.887 | +0.062 | +0.100 [+0.025, +0.212] * | +0.013 |
+| Completeness | 0.738 | +0.100 | +0.100 | +0.037 |
+
+- **H3 now partly supported on fair terms:** retrieval raises legal correctness (keyword and dense
+  significantly, +0.14 to +0.16); overall quality rises by 0.02–0.08, not significantly with one answer per case.
+- Hybrid's first repeat holds E2's one empty answer (e11, scored as a failure), which pulls its Δ down; the
+  fix now covers that case too. The No-RAG answers come from the fixed agent, the retrieval answers from
+  the earlier one; the fix only acts on empty replies, so the other answers are unaffected.
 
 ### 11.6c Results E3: chat model (2026-12-18, baseline)
 
