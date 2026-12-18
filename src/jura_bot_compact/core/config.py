@@ -47,7 +47,7 @@ REASONING_SWITCH_MODELS = frozenset(
 # Multilingual embedding models: the knowledge base mixes German and English documents.
 EMBEDDING_MODELS = {
     "OpenAI text-embedding-3-small": "openai/text-embedding-3-small",
-    "BAAI bge-m3 (open weights)": "baai/bge-m3",
+    "Qwen3 Embedding 8B (open weights)": "qwen/qwen3-embedding-8b",  # BAAI bge-m3: blocked by the guardrail
 }
 
 Strategy = Literal["hybrid", "dense", "keyword", "none"]  # "none": no retrieval, the model answers alone

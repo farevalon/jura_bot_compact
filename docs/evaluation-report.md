@@ -504,8 +504,8 @@ yet**; each paid run needs an explicit OK. The results go into this section, one
 
 | Tier | When | What | Cost |
 |---|---|---|---|
-| **Baseline** | once, then on demand | five experiments (E1–E5), each changing one factor on the same cases | about $4–5 in all |
-| **Production** | automatically, every answer | free checks in code; judged checks sampled within a daily budget; user feedback as candidate goldens; a smoke test per new configuration | about 2 ¢ per judged answer, $0.10 per smoke test |
+| **Baseline** | once, then on demand | five experiments (E1–E5), each changing one factor on the same cases | about $7 (retrieval stages of E4/E5 only) to $10 (every answer stage) |
+| **Production** | automatically, every answer | free checks in code; judged checks sampled within a daily budget; user feedback as candidate goldens; a smoke test per new configuration | about $0.001 per judged answer, $0.05 per smoke test |
 
 Terms: a *run* is one results file in `evaluation/results/`; an *app session* is one user session; the
 *baseline* is the frozen run of an experiment (`evaluation/results/baseline.json`) with its dataset version
@@ -538,7 +538,7 @@ and judge. A re-run is compared with the baseline only on the same dataset versi
 | E1 | system prompt: `system_minimal` → `system` → `system_structured` | 16 rubric cases (`evaluation/rubric_cases.py`) + 21 guardrail cases | H1: `system` has higher guardrail recall than `system_minimal` with no higher FPR; H2: `system_structured` scores higher on clarity and explanation |
 | E2 | retrieval: none → keyword → dense → hybrid | 20 curated goldens (+ 10 synthetic from case notes and 10 from statutes, hybrid only) | H3: retrieval improves faithfulness and correctness over no RAG; hybrid is at least as good as dense or keyword |
 | E3 | chat model: Claude Haiku 5.5 (reference), Gemini 3.1 Flash Lite, Mistral Large 4, DeepSeek V4.1 Flash | 20 questions + 2 tool-heavy cases with labelled tool calls (`evaluation/agent_expectations.json`) | H4: the models differ more in parameter extraction than in answer quality |
-| E4 | embedding model: text-embedding-3-small (reference), bge-m3 | 20 curated questions | a model that retrieves more gold pages gives better-grounded answers |
+| E4 | embedding model: text-embedding-3-small (reference), Qwen3 Embedding 8B | 20 curated questions | a model that retrieves more gold pages gives better-grounded answers |
 | E5 | chunking (`config.CHUNKINGS`): 600/100 (reference), 300/50, 1200/200, per § section, per page | 20 curated questions | smaller or section chunks raise context precision; larger ones raise context recall |
 
 E3 evaluates the agent at three levels: tool selection and parameter extraction are decided by deterministic
@@ -574,3 +574,22 @@ uv run --group eval python -m pytest tests/evals/test_retrieval_variants.py --ev
 ```
 
 Results appear in *Settings → Developer → Evaluations → Baseline & re-runs*.
+
+### 11.6 Cost estimate (2026-12-18)
+
+From the measured runs of 2026-12-17 (one Claude Haiku 5.5 answer with its tool calls ≈ $0.005; a DeepEval metric
+judged by DeepSeek ≈ $0.002 per answer; one quality judgement ≈ $0.0005) and the OpenRouter prices of
+2026-12-18. Each figure may be off by about ±40%.
+
+| Run | Size | Cost |
+|---|---|---|
+| Statute goldens | 10 | ~$0.03 |
+| E1 | 3 prompts × (16 × 2 + 21) = 159 answers + quality judge | ~$0.85 |
+| E2 | 180 answers; 140 scored by RAGAS, DeepEval, GEval and the quality judge | ~$3.10 |
+| E3 | 110 answers (Haiku × 2, the others × 1) + the same scoring + tool verdicts | ~$2.75 (Mistral's answers ~$0.55) |
+| E4 retrieval / answers | 2 × 20 searches / 40 answers per model kept | ~$0.15 / ~$0.35 per model |
+| E5 retrieval / answers | 5 × 20 searches / 40 answers per variant kept | ~$0.30 / ~$0.35 per variant |
+| Smoke test | 8 | ~$0.05 |
+
+E2 and E3 cost most because every answer is scored by both RAGAS and DeepEval; `--repeats 1` in E2 saves about
+$1.35. Re-embedding the corpus (643 chunks, about 70,000 tokens) costs about $0.0015 per chunking variant.

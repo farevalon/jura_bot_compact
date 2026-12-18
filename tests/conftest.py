@@ -48,7 +48,7 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     )
     group.addoption(
         "--embedding-models",
-        default="openai/text-embedding-3-small,baai/bge-m3",
+        default="openai/text-embedding-3-small,qwen/qwen3-embedding-8b",
         help="embedding models for E4 (OpenRouter ids; the first is the reference, add a third to compare more)",
     )
     group.addoption("--chunkings", default="current,small,large,section,page", help="E5 variants of config.CHUNKINGS")
