@@ -633,7 +633,9 @@ answers are ordinal: reported as n, median, top-2-box share (4–5) and mean on 
   legal assessment correct (0.88), facts clear and complete (0.84); the baseline answers 0.93–0.99 on every
   statement, legally correct 0.95. Expert and judge agree on the level (0.951 vs 0.942, within one point on
   97–100%), but weighted kappa is about 0 because both rate at the ceiling: details in
-  [Baseline reference](baseline.md#results-2026-12-18-one-expert).
+  [Baseline reference](baseline.md#results-2026-12-18-one-expert). In *Baseline & re-runs* the expert's ratings
+  are part of the E1 run (`expert:*` metrics) and compared with every automatic measure: the § check follows
+  the expert's legal rating best (rho 0.62, 13 answers), the judge's overall score does not (0.24).
 - **Production (compact):** under each answer one click (the stars = satisfaction, CSAT); then one statement
   of the eight, rotating per answer, so every item gets a trend without a long form; after 1–2 stars the
   problems as chips. After the first answer, a session check (about 20 seconds, skippable): useful, trust,

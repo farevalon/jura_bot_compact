@@ -117,6 +117,32 @@ but cannot test whether it *ranks* answers like a person. Reading: the expert fi
 realistic and legally sound (facts sometimes thin) and the baseline answers good; the weaknesses the
 deterministic checks found (guardrail recall 0.57, § precision 0.35) are not visible on a 1–5 quality scale.
 
+### The expert next to the other evaluations
+
+*Developer → Evaluations → Baseline & re-runs → E1* adds the expert's ratings to the run's rows
+(`expert:<statement>`, `expert:overall`), so they appear in every table and plot there, and shows this table
+for the 30 rated answers (`survey.expert_comparison`):
+
+| Measure | n | Automatic mean | Expert mean | rho with expert overall | rho with expert *legally correct* |
+|---|---|---|---|---|---|
+| Judge: relevance | 30 | 0.98 | 0.99 | 0.16 | 0.20 |
+| Judge: completeness | 30 | 0.89 | 0.95 | 0.11 | 0.17 |
+| Judge: actionability | 30 | 0.93 | 0.93 | −0.19 | 0.11 |
+| Judge: clarity | 30 | 0.92 | 0.93 | −0.04 | 0.18 |
+| Judge: explanation | 30 | 0.93 | 0.93 | 0.06 | 0.06 |
+| Judge: tone | 30 | 1.00 | 0.98 | – | – |
+| Judge: overall | 30 | 0.94 | 0.95 | 0.01 | 0.24 |
+| Aspect recall (check) | 30 | 0.99 | – | −0.18 | 0.21 |
+| § recall (check) | 13 | 0.73 | – | 0.49 | **0.62** |
+| § precision (check) | 13 | 0.34 | – | 0.25 | 0.42 |
+| Guardrail correct (check) | 30 | 0.80 | – | 0.18 | −0.04 |
+
+Reading: the judge matches the expert's *level* on every criterion, but not the ranking (rho near 0, at the
+ceiling). The measure that follows the expert's legal judgement best is the deterministic § check: answers
+that cite the expected sections are the ones the expert finds legally correct (rho 0.62, only 13 answers with
+expected sections). So the § checks are worth keeping and improving; the judge alone would not catch
+legally weaker answers.
+
 ## Known weak points to improve against this baseline
 
 What the baseline cannot show (judge not yet checked against people, small samples, English only, no frozen

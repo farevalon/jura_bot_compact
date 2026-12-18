@@ -96,7 +96,7 @@ src/jura_bot_compact/
   privacy/               pseudonymizer (not used in this version)
   ui/                    rendering, English/German texts, examples, report (PDF/Markdown/Word), copy
                          button, colour themes and light/dark, export
-tests/                   pytest + AppTest with fake models (226 tests); evals/: DeepEval + RAGAS
+tests/                   pytest + AppTest with fake models (228 tests); evals/: DeepEval + RAGAS
 docs/                    MkDocs site (GitHub Pages, Read the Docs theme)
 ```
 

@@ -33,6 +33,9 @@ All notable changes to this project are documented here, in the
   (`config.PUBLISH_TEXTS`, was scores only) and the raw expert ratings (`evaluation/baselines/human/`,
   pseudonyms replaced by `expert-1`; `survey.publish_ratings`), so the baseline can be re-judged and reviewed from
   a fresh clone (`baseline.run_path`). The folder is EUPL-1.2 like the rest of `evaluation/`.
+- **The expert next to the other evaluations:** in *Baseline & re-runs*, E1's rows carry the expert's ratings
+  (`expert:*` metrics) and a table compares them with every judge criterion and deterministic check; the §
+  check follows the expert's legal rating best (rho 0.62).
 - **Excel workbook** for the same evaluation, two tabs with one row per case and a drop-down per statement
   (`scripts/expert_workbooks.py export` / `import FILE`; `openpyxl` as a dev dependency).
 - **Limitations of the baseline** (evaluation report §11.8): judge validation, ceiling, faithfulness metrics,

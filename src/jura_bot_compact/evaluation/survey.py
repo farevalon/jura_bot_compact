@@ -471,3 +471,65 @@ def publish_ratings(results: Path, kind: str, store: Path | None = None, run: st
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     return target
+
+
+# The expert's ratings next to the automatic evaluations: added to the rows of the rated run as 0-1 metrics.
+EXPERT_PREFIX = "expert:"
+COMPARED_MEASURES = [*JUDGE_CRITERIA, "overall", "aspect_recall", "aspect_precision", "section_recall",
+                     "section_precision", "ground_precision", "guardrail_correct"]  # fmt: skip
+
+
+def expert_reviews(results: Path, run: str, store: Path | None = None) -> list[dict[str, Any]]:
+    """The expert ratings of a run: the local review file, else the committed copy (`human/answer_quality.jsonl`)."""
+    reviews = load_reviews(results, "answer_quality", run)
+    return reviews or load_reviews(store or config.BASELINE_DIR, "answer_quality", run)
+
+
+def with_expert(rows: list[dict[str, Any]], reviews: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The rows with the experts' ratings as 0-1 metrics (`expert:<item>`, `expert:overall` = mean of the judge's
+    six criteria; several ratings of one answer averaged) on the answers they rated; other rows unchanged."""
+    by_key: dict[str, list[dict[str, Any]]] = {}
+    for review in reviews:
+        by_key.setdefault(str(review.get("key")), []).append(review)
+    enriched = []
+    for row in rows:
+        mine = by_key.get(row_key(row))
+        if not mine:
+            enriched.append(row)
+            continue
+        scores = {}
+        for item in EXPERT_ITEMS:
+            units = [u for r in mine if (u := unit(r.get(field(item)))) is not None]
+            if units:
+                scores[f"{EXPERT_PREFIX}{item}"] = round(float(np.mean(units)), 3)
+        six = [scores[f"{EXPERT_PREFIX}{i}"] for i in JUDGE_CRITERIA if f"{EXPERT_PREFIX}{i}" in scores]
+        if six:
+            scores[f"{EXPERT_PREFIX}overall"] = round(float(np.mean(six)), 3)
+        enriched.append(row | scores)
+    return enriched
+
+
+def expert_comparison(rows: list[dict[str, Any]], measures: list[str] = COMPARED_MEASURES) -> list[dict[str, Any]]:
+    """On the answers the expert rated: each automatic measure's mean, the expert's mean on the same property (for
+    the judge's criteria and the overall score), and Spearman's rho of the measure with the expert's overall
+    rating and with the expert's legal correctness."""
+    rated = [r for r in rows if f"{EXPERT_PREFIX}overall" in r]
+    table = []
+    for measure in measures:
+        pairs = [(float(r[measure]), r[f"{EXPERT_PREFIX}overall"], r.get(f"{EXPERT_PREFIX}legal"))
+                 for r in rated if isinstance(r.get(measure), int | float)]  # fmt: skip
+        if not pairs:
+            continue
+        values, overall, legal = zip(*pairs, strict=True)
+        expert = f"{EXPERT_PREFIX}{measure}"
+        same = [r[expert] for r in rated if isinstance(r.get(expert), int | float)]
+        legal_pairs = [(v, g) for v, g in zip(values, legal, strict=True) if g is not None]
+        table.append({
+            "measure": measure,
+            "n": len(pairs),
+            "mean": round(float(np.mean(values)), 3),
+            "expert mean": round(float(np.mean(same)), 3) if same else None,
+            "rho with expert overall": spearman(values, overall) if len(pairs) > 2 else None,
+            "rho with expert legal": spearman(*zip(*legal_pairs, strict=True)) if len(legal_pairs) > 2 else None,
+        })  # fmt: skip
+    return table

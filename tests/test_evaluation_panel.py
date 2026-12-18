@@ -88,3 +88,22 @@ def test_production_view_renders_and_reviews(tmp_path):
     at.button(key=f"accept_{item['id']}_t").click().run()
     assert not at.exception
     assert feedback.candidates(goldens)[0]["status"] == "accepted"
+
+
+def test_expert_ratings_join_the_other_evaluations(tmp_path):
+    from jura_bot_compact.evaluation import survey
+
+    run = _run_file(tmp_path, "answer_quality", "20261201T100000Z", ROWS)
+    baseline.freeze(tmp_path, "answer_quality", run)
+    for i, row in enumerate(ROWS[:4]):  # condition a, cases q0-q3: the expert's ratings rise with the judge's
+        ratings = {survey.field(item): 2 + i % 4 for item in survey.EXPERT_ITEMS}
+        survey.save_review(tmp_path, "answer_quality", {"reviewer": "x", "run": run.name, "key": survey.row_key(row),
+                                                        **ratings})  # fmt: skip
+    rows = survey.with_expert(ROWS, survey.expert_reviews(tmp_path, run.name))
+    assert [r.get("expert:overall") for r in rows[:5]] == [0.25, 0.5, 0.75, 1.0, None]
+    [overall] = [t for t in survey.expert_comparison(rows) if t["measure"] == "overall"]
+    assert overall["n"] == 4 and overall["expert mean"] == 0.625 and overall["rho with expert overall"] == 1.0
+    at = AppTest.from_function(_render_baseline, args=(tmp_path,)).run()
+    assert not at.exception
+    assert any("Human expert vs the other evaluations" in m.value for m in at.markdown)
+    assert any(m.label == "Expert overall" and m.value == "0.625" for m in at.metric)
