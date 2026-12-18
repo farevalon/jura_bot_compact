@@ -1,12 +1,15 @@
-"""The developer panel (developer mode): parameters, tool log, app log and evaluation runs, in four tabs.
+"""The developer panel (developer mode): live dashboard, parameters, tool log, app log and evaluation runs.
 
 Shown in Settings → Developer, and in the session view as a side drawer when developer mode is on. Each tab
 follows the usual practice for its kind of data:
+- Live: the setup and the system prompt, then the session's events, metrics and charts on a timer
+  (`ui/live_dashboard.py`); it runs only while its tab is open.
 - Parameters: a read-only text window (copyable) of everything that shapes an answer.
 - Tool log: one row per tool call, grouped by answer, with arguments, a short result and its duration.
 - App log: the structured log (`logs/app.jsonl`) filtered by level, event and text; selecting a line shows
   every line of its answer, i.e. the answer's trace.
-- Evaluations: pick a suite; each metric over its runs (95% interval band, pass threshold; click a point to
+- Evaluations: three views. *Baseline & re-runs* and *Production monitor* are in `ui/evaluation_panel.py`;
+  *All runs*: pick a suite; each metric over its runs (95% interval band, pass threshold; click a point to
   open that run); for the open run: headline metrics with the change against the previous run, a chart per
   configuration with the thresholds, 95% confidence intervals with a pass / fail / uncertain verdict, a
   breakdown by tag (protected ground, area, outcome, set...), and the per-question rows, where selecting one
@@ -22,9 +25,12 @@ from typing import Any
 import pandas as pd
 import streamlit as st
 
-from jura_bot_compact.core import diagnostics
+from jura_bot_compact.core import config, diagnostics
 from jura_bot_compact.core.logs import LOG_FILE
 from jura_bot_compact.evaluation import question_tags
+from jura_bot_compact.ui.evaluation_panel import render_baseline, render_production
+from jura_bot_compact.ui.human_review import render_human_review
+from jura_bot_compact.ui.live_dashboard import render_live_dashboard
 
 THRESHOLD_COLOR = "#d62728"
 
@@ -446,20 +452,57 @@ def render_eval_runs(folder: Path, key: str) -> None:
         )
 
 
-def render_developer_panel(
-    params: dict[str, dict[str, Any]], session: dict[str, Any], log_dir: Path, results: Path, key: str
-) -> None:
-    """The four tabs; `key` keeps the widgets apart where the panel is shown twice (Settings, drawer)."""
-    tabs = st.tabs(
-        [":material/tune: Parameters", ":material/build: Tool log", ":material/receipt_long: App log",
-         ":material/analytics: Evaluations"],
-        key=f"dev_tabs_{key}",
+EVALUATION_VIEWS = {
+    "baseline": ":material/science: Baseline & re-runs",
+    "production": ":material/monitoring: Production monitor",
+    "human": ":material/person_check: Human review",
+    "runs": ":material/analytics: All runs",
+}
+
+
+def render_evaluations(results: Path, session: dict[str, Any], budget: float, key: str) -> None:
+    """Four views: the baseline experiments, the expert human review, the production monitor, every saved run."""
+    view = st.segmented_control(
+        "View", list(EVALUATION_VIEWS), format_func=EVALUATION_VIEWS.get, default="baseline", required=True,
+        key=f"eval_view_{key}", label_visibility="collapsed",
     )  # fmt: skip
-    with tabs[0]:
-        render_parameters(params)
-    with tabs[1]:
-        render_tool_log(session, key)
-    with tabs[2]:
-        render_app_log(log_dir, key)
-    with tabs[3]:
+    if view == "baseline":
+        render_baseline(results, key)
+    elif view == "human":
+        render_human_review(results, key)
+    elif view == "production":
+        render_production(config.MONITOR_DIR, config.PRODUCTION_DIR, results, session.get("id", ""), budget, key)
+    else:
         render_eval_runs(results, key)
+
+
+def render_developer_panel(
+    params: dict[str, dict[str, Any]],
+    session: dict[str, Any],
+    log_dir: Path,
+    results: Path,
+    key: str,
+    budget: float = config.MONITOR_DAILY_BUDGET,
+) -> None:
+    """The five tabs; `key` keeps the widgets apart where the panel is shown twice (Settings, drawer). Each tab
+    renders only while it is open (`on_change="rerun"`), so the live dashboard's timer stops in the other tabs."""
+    tabs = st.tabs(
+        [":material/bolt: Live", ":material/tune: Parameters", ":material/build: Tool log",
+         ":material/receipt_long: App log", ":material/analytics: Evaluations"],
+        key=f"dev_tabs_{key}", on_change="rerun",
+    )  # fmt: skip
+    if tabs[0].open:
+        with tabs[0]:
+            render_live_dashboard(params, session.get("id", ""), key)
+    if tabs[1].open:
+        with tabs[1]:
+            render_parameters(params)
+    if tabs[2].open:
+        with tabs[2]:
+            render_tool_log(session, key)
+    if tabs[3].open:
+        with tabs[3]:
+            render_app_log(log_dir, key)
+    if tabs[4].open:
+        with tabs[4]:
+            render_evaluations(results, session, budget, key)

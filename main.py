@@ -15,6 +15,8 @@ from __future__ import annotations
 import functools
 import logging
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import replace
 from datetime import date, datetime
 from pathlib import Path
@@ -38,7 +40,7 @@ from jura_bot_compact.chat.agent import AgentResult, run_agent
 from jura_bot_compact.chat.followups import suggest_followups
 from jura_bot_compact.chat.safety import RateLimiter, validate_question, validate_upload, wrap_document
 from jura_bot_compact.chat.tools import ToolContext
-from jura_bot_compact.core import config, diagnostics
+from jura_bot_compact.core import config, diagnostics, live
 from jura_bot_compact.core.config import (
     CHAT_MODELS,
     DEFAULT_LAWS,
@@ -50,11 +52,11 @@ from jura_bot_compact.core.config import (
     Settings,
 )
 from jura_bot_compact.core.llm import get_chat_model, get_embeddings
-from jura_bot_compact.core.logs import SESSION_ID, log_context, log_event, setup_logging
+from jura_bot_compact.core.logs import LOG_FILE, SESSION_ID, log_context, log_event, setup_logging
 from jura_bot_compact.core.prompts import load_prompt, prompt_profile
 from jura_bot_compact.core.usage import UsageTracker
 from jura_bot_compact.data import federal_laws
-from jura_bot_compact.evaluation import behaviour, human, judge, load_questions
+from jura_bot_compact.evaluation import behaviour, human, judge, load_questions, production, survey
 from jura_bot_compact.evaluation.harness import judge_settings
 from jura_bot_compact.evaluation.retrieval import evaluate
 from jura_bot_compact.privacy.pseudonymizer import Pseudonymizer
@@ -65,12 +67,15 @@ from jura_bot_compact.ui import examples, export, report
 from jura_bot_compact.ui.clipboard import copy_button
 from jura_bot_compact.ui.devtools import render_developer_panel
 from jura_bot_compact.ui.i18n import ANSWER_LANGUAGES, DEFAULT_LANGUAGE, LANGUAGES, t
+from jura_bot_compact.ui.live_dashboard import render_trace
 from jura_bot_compact.ui.themes import DEFAULT_THEME, THEMES, appearance_css, theme_css
 from jura_bot_compact.ui.views import render_case_matches, render_law_matches, render_message
 
 st.set_page_config(page_title="Jura Bot Compact", page_icon=":material/gavel:")
 
 setup_logging(config.LOG_DIR)  # JSON lines with ids, tool names, counts and timings, never question or document text
+live.install()  # the live feed of the developer dashboard (in memory)
+live.FEED.seed(config.LOG_DIR / LOG_FILE)  # once per process: earlier events of the open session
 log = logging.getLogger("jura_bot_compact.app")
 
 MODES = ("semantic", "keyword")
@@ -154,6 +159,9 @@ DEFAULTS: dict[str, Any] = {
     "prompt_configs": list(SYSTEM_PROMPTS),
     "example_picks": {},  # session id -> the indexes of the three examples shown
     "dev_mode": False,  # Settings → Developer: the developer button in the top bar
+    "prod_eval": True,  # Settings → Developer: evaluate every answer (evaluation/production.py)
+    "prod_sample": config.MONITOR_SAMPLE_RATE,
+    "prod_budget": config.MONITOR_DAILY_BUDGET,
 }
 SECTIONS = {"model": "Model and prompt", "knowledge": "Knowledge base", "usage": "Usage and ratings",
             "evaluation": "Evaluation", "developer": "Developer"}  # fmt: skip
@@ -220,6 +228,7 @@ settings = Settings(
     vector_store=VECTOR_STORES[ss.vector_store_label],
 )
 tracker, limiter = app_state()
+prod = production.ProductionSettings(bool(ss.prod_eval), float(ss.prod_sample), float(ss.prod_budget))
 if "excluded_laws" not in ss:  # the large laws are opt-in; laws added later are in until switched off
     ss.excluded_laws = [row["file"] for row in law_options(kbm.fingerprint()) if row["file"] not in DEFAULT_LAWS]
 
@@ -237,6 +246,13 @@ if settings.api_key:
         )
     except Exception as exc:  # boundary: show the problem instead of crashing the app
         kb_error = T("kb_error", error=exc)
+if kb is not None:  # a new configuration gets one smoke test against the baseline, in the background
+    production.maybe_smoke_test(
+        lambda: kb.subset(kbm.corpus_names()), settings, tracker, prod, model=settings.model,
+        prompt=settings.prompt, strategy=settings.strategy, top_k=settings.top_k,
+        translation=settings.query_translation, embedding=settings.embedding_model,
+        corpus=kbm.fingerprint(kbm.shipped_folders()),
+    )  # fmt: skip
 
 
 def mask(text: str) -> str:
@@ -279,6 +295,115 @@ def rate(session: dict[str, Any], message_id: str) -> None:
     for msg in session["messages"]:
         if msg.get("id") == message_id:
             msg["rating"] = value + 1 if value is not None else None
+    persist(session)
+    try:
+        production.record_rating(session["id"], message_id, value + 1 if value is not None else None)
+    except OSError as exc:  # boundary: a full or read-only disk must not break the rating
+        log_event(log, "evaluation_failed", logging.WARNING, kind="rating", error=type(exc).__name__)
+
+
+def message_of(session: dict[str, Any], message_id: str) -> dict[str, Any]:
+    return next(m for m in session["messages"] if m.get("id") == message_id)
+
+
+def save_answer_survey(session: dict[str, Any], message_id: str, item: str) -> None:
+    """The rotating Likert item under an answer, or the reasons after a low rating (scores and labels only)."""
+    msg = message_of(session, message_id)
+    answers = msg.setdefault("survey", {})
+    if item == "reasons":
+        value = list(ss.get(f"sv_reasons_{message_id}") or [])
+        record = {"h_reasons": value}
+    else:
+        value = ss.get(f"sv_{message_id}")
+        record = {survey.field(item): value, "h_item": item}
+    answers[item] = value
+    persist(session)
+    try:
+        production.record_survey(session["id"], message_id, record)
+    except OSError as exc:  # boundary: a full or read-only disk must not break the rating
+        log_event(log, "evaluation_failed", logging.WARNING, kind="survey", error=type(exc).__name__)
+
+
+def send_session_survey(session: dict[str, Any], sent: bool) -> None:
+    """The session check: the Likert items (and UMUX-Lite) when sent, a skip otherwise."""
+    sid = session["id"]
+    items = [*survey.SESSION_ITEMS, *(survey.UMUX_ITEMS if survey.with_umux(sid) else [])]
+    values: dict[str, Any] = {"skipped": True}
+    if sent:
+        values = {survey.field(i): ss.get(f"svs_{i}_{sid}") for i in items if ss.get(f"svs_{i}_{sid}") is not None}
+    session["survey"] = "done" if sent else "skipped"
+    persist(session)
+    try:
+        production.record_session_survey(sid, values)
+    except OSError as exc:  # boundary: as above
+        log_event(log, "evaluation_failed", logging.WARNING, kind="survey_session", error=type(exc).__name__)
+
+
+def survey_under_answer(session: dict[str, Any], msg: dict[str, Any]) -> None:
+    """After the stars: one rotating quality statement (labelled 5-point Likert) and, on 1-2 stars, reasons."""
+    item = survey.rotating_item(msg["id"])
+    answers = msg.get("survey", {})
+    st.segmented_control(
+        f"{T('sv_more')}: *{T(f'sv_{item}')}*", [*survey.LIKERT, survey.CANT_JUDGE], key=f"sv_{msg['id']}",
+        default=answers.get(item), format_func=lambda v: T(f"sv_scale_{v}"),
+        on_change=save_answer_survey, args=(session, msg["id"], item),
+    )  # fmt: skip
+    if (msg.get("rating") or 5) <= 2:
+        st.pills(
+            T("sv_reasons"), survey.REASONS, selection_mode="multi", key=f"sv_reasons_{msg['id']}",
+            default=answers.get("reasons") or None, format_func=lambda r: T(f"sv_reason_{r}"),
+            on_change=save_answer_survey, args=(session, msg["id"], "reasons"),
+        )  # fmt: skip
+
+
+def session_check(session: dict[str, Any]) -> None:
+    """The short check at the end of a session's answers: four Likert statements, UMUX-Lite in some sessions."""
+    if session.get("survey") == "done":
+        st.caption(T("sv_thanks"))
+        return
+    if session.get("survey") == "skipped":
+        return
+    sid = session["id"]
+    with st.expander(T("sv_session_title"), icon=":material/fact_check:"):
+        with st.form(f"sv_session_{sid}", border=False):
+            for item in survey.SESSION_ITEMS:
+                st.segmented_control(T(f"sv_{item}"), [*survey.LIKERT, survey.CANT_JUDGE], key=f"svs_{item}_{sid}",
+                                     format_func=lambda v: T(f"sv_scale_{v}"))  # fmt: skip
+            if survey.with_umux(sid):
+                st.caption(T("sv_umux_scale"))
+                for item in survey.UMUX_ITEMS:
+                    st.segmented_control(T(f"sv_{item}"), list(range(1, 8)), key=f"svs_{item}_{sid}")
+            with st.container(horizontal=True):
+                st.form_submit_button(T("sv_send"), on_click=send_session_survey, args=(session, True),
+                                      key=f"sv_send_{sid}")  # fmt: skip
+                st.form_submit_button(T("sv_skip"), on_click=send_session_survey, args=(session, False),
+                                      key=f"sv_skip_{sid}")  # fmt: skip
+
+
+def question_of(session: dict[str, Any], message_id: str) -> str:
+    """The user turn an answer replies to (the case text for the first answer)."""
+    question = session["query"]
+    for msg in session["messages"]:
+        if msg.get("id") == message_id:
+            return question
+        if msg["role"] == "user":
+            question = msg["content"]
+    return question
+
+
+def send_feedback(session: dict[str, Any], message_id: str) -> None:
+    """The feedback form under an answer: stars, two optional texts and the consent (evaluation/production.py)."""
+    msg = next(m for m in session["messages"] if m.get("id") == message_id)
+    try:
+        outcome = production.after_feedback(
+            settings, tracker, prod, session["id"], question_of(session, message_id), msg, msg.get("rating"),
+            ss.get(f"fb_wrong_{message_id}", ""), ss.get(f"fb_correct_{message_id}", ""),
+            bool(ss.get(f"fb_consent_{message_id}")),
+        )  # fmt: skip
+    except Exception as exc:  # boundary: feedback must never break the session
+        log_event(log, "feedback_failed", logging.WARNING, error=type(exc).__name__)
+        outcome = "recorded"
+    msg["feedback"] = outcome
     persist(session)
 
 
@@ -477,10 +602,33 @@ def run_question(
     return result
 
 
+@contextmanager
+def live_trace() -> Iterator[list[dict[str, Any]]]:
+    """Developer mode: a live trace of the answer being written (its model and tool calls), updated per event;
+    yields the events, which are kept with the answer."""
+    events: list[dict[str, Any]] = []
+    if not ss.dev_mode:
+        yield events
+        return
+    placeholder = st.empty()
+
+    def show(event: dict[str, Any]) -> None:
+        events.append(event)
+        render_trace(placeholder, events)
+
+    with live.FEED.watch(show):
+        yield events
+
+
 def answer(question: str, history: list[dict[str, Any]], feature: str, context: list[int] | None = None) -> dict:
     """Run the agent with live progress, suggest follow-up questions, and return the assistant message."""
     answer_id = uuid.uuid4().hex
-    with log_context(answer_id=answer_id), st.status(f":shimmer[{T('working')}]", type="compact") as status:
+    cost_before = tracker.total_cost
+    with (
+        log_context(answer_id=answer_id),
+        st.status(f":shimmer[{T('working')}]", type="compact") as status,
+        live_trace() as trace,
+    ):
         result = run_question(question, history, status.write, feature, context, language=ANSWER_LANGUAGES[lang])
         followups: list[str] = []
         try:  # a side task: without suggestions the answer still stands
@@ -494,7 +642,7 @@ def answer(question: str, history: list[dict[str, Any]], feature: str, context: 
             log, "answered", feature=feature, model=settings.model, strategy=settings.strategy,
             tools=len(result.steps), sources=len(result.sources), followups=len(followups), seconds=result.seconds,
         )  # fmt: skip
-    return {
+    message = {
         "id": answer_id,
         "role": "assistant",
         "content": result.answer,
@@ -502,12 +650,19 @@ def answer(question: str, history: list[dict[str, Any]], feature: str, context: 
         "sources": result.sources,
         "seconds": result.seconds,
         "followups": followups,
+        "trace": trace[-live.TRACE_KEPT :],  # developer mode only: the answer's model and tool calls
         "feature": feature,  # the configuration, so the user's rating can be compared across settings
         "model": settings.model,
         "strategy": settings.strategy,
         "prompt": settings.prompt,
         "language": lang,
     }
+    try:  # production evaluation: free checks now, judged checks in the background
+        production.after_answer(settings, tracker, prod, current()["id"], answer_id, question, message,
+                                tracker.total_cost - cost_before)  # fmt: skip
+    except Exception as exc:  # boundary: an evaluation problem must not lose the answer
+        log_event(log, "evaluation_failed", logging.WARNING, kind="free", error=type(exc).__name__)
+    return message
 
 
 def safe_answer(session: dict[str, Any], question: str, feature: str, context: list[int] | None = None) -> None:
@@ -871,7 +1026,7 @@ if ss.view == "session":
                         key=f"copy_assessment_{session['id']}",
                     )  # fmt: skip
             for msg in session["messages"][1:]:
-                render_message(msg)
+                render_message(msg, trace=ss.dev_mode)
                 if msg["role"] == "assistant" and msg.get("model"):  # not for error messages
                     st.feedback(
                         "stars",
@@ -880,6 +1035,21 @@ if ss.view == "session":
                         on_change=rate,
                         args=(session, msg["id"]),
                     )
+                    if msg.get("rating"):  # one click first; then one optional statement
+                        survey_under_answer(session, msg)
+                    if done := msg.get("feedback"):
+                        st.caption(T(f"feedback_{done}"))
+                    else:
+                        with st.expander(T("feedback"), icon=":material/rate_review:"):
+                            with st.form(f"fb_form_{msg['id']}", border=False):
+                                st.text_area(T("feedback_wrong"), key=f"fb_wrong_{msg['id']}", max_chars=2000)
+                                st.text_area(T("feedback_correct"), key=f"fb_correct_{msg['id']}", max_chars=2000)
+                                st.checkbox(T("feedback_consent"), key=f"fb_consent_{msg['id']}",
+                                            help=T("feedback_consent_help"))  # fmt: skip
+                                st.form_submit_button(T("feedback_send"), on_click=send_feedback,
+                                                      args=(session, msg["id"]))  # fmt: skip
+            if any(m["role"] == "assistant" and m.get("model") for m in session["messages"]):
+                session_check(session)
             if len(session["messages"]) == 1:
                 if st.button(
                     T("assess"),
@@ -944,7 +1114,7 @@ if ss.view == "session":
                         if file_name:  # a document as context for this question only
                             message["attachment"] = {"name": file_name, "text": attached}
                         session["messages"].append(message)
-                        render_message(message)
+                        render_message(message, trace=ss.dev_mode)
                         full = f"{question}\n\n{wrap_document(file_name, attached)}" if file_name else question
                         safe_answer(session, full, "Follow-up")
                         st.rerun()
@@ -963,7 +1133,7 @@ if ss.view == "session":
 
 def developer_panel(key: str) -> None:
     render_developer_panel(
-        diagnostics.parameters(settings, kb), current(), config.LOG_DIR, config.EVAL_RESULTS_DIR, key
+        diagnostics.parameters(settings, kb), current(), config.LOG_DIR, config.EVAL_RESULTS_DIR, key, prod.daily_budget
     )
 
 
@@ -1260,6 +1430,19 @@ if ss.view == "settings" and section == "developer":
     st.caption(
         "The parameters in effect, the tool calls of the open session, the app log and the saved evaluation runs."
     )
+    with st.container(border=True):
+        st.toggle(
+            "Production evaluation",
+            key="prod_eval",
+            persist_state="session",
+            help="Checks every answer: free checks in code (tool calls, citations, output rules) and, in the "
+            "background, the answer-quality and grounding judges. The judges send the answer to OpenRouter again.",
+        )
+        with st.container(horizontal=True):
+            st.slider("Share of answers judged", 0.0, 1.0, step=0.1, key="prod_sample", persist_state="session",
+                      disabled=not ss.prod_eval)  # fmt: skip
+            st.number_input("Daily judge budget (US$)", 0.0, 50.0, step=0.5, key="prod_budget",
+                            persist_state="session", disabled=not ss.prod_eval)  # fmt: skip
     developer_panel("settings")
 
 if ss.view == "settings" and section == "evaluation":

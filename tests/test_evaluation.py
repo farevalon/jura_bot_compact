@@ -3,6 +3,7 @@
 import json
 from dataclasses import replace
 
+import pytest
 from langchain_core.messages import AIMessage
 
 from jura_bot_compact.chat.safety import CANARY
@@ -178,11 +179,11 @@ def test_harness_answers_with_the_retrieved_passages(kb, embeddings, monkeypatch
     assert harness.judge_settings(Settings(model=config.JUDGE_MODEL)).model == config.FALLBACK_JUDGE_MODEL
     assert harness.judge_settings(settings).temperature == 0.0
     assert harness.judge_settings(settings).max_tokens == harness.JUDGE_MAX_TOKENS > settings.max_tokens
-    luna = replace(settings, model="openai/gpt-6-luna")  # judged by Claude Haiku 5.5, which reasons by default
-    assert harness.judge_settings(luna).reasoning is False and settings.reasoning is None
-    assert harness.judge_settings(Settings(model=config.JUDGE_MODEL)).reasoning is False  # DeepSeek accepts it
-    assert harness.judge_settings(Settings(model="openai/gpt-6-luna", reasoning=None)).model == config.JUDGE_MODEL
-    other = replace(settings, model="mistralai/mistral-large-4-0")  # judged by Claude Haiku 5.5
+    assert harness.judge_settings(settings).model == "deepseek/deepseek-v4.1-flash"  # Haiku answers, DeepSeek judges
+    assert harness.judge_settings(settings).reasoning is False and settings.reasoning is None  # DeepSeek accepts it
+    gemini = harness.judge_settings(Settings(model=config.JUDGE_MODEL))  # DeepSeek's own answers: Gemini judges
+    assert gemini.model == "google/gemini-3.1-flash-lite" and gemini.reasoning is False
+    other = replace(settings, model="mistralai/mistral-large-4-0")  # judged by DeepSeek
     assert harness.judge_settings(other).reasoning is False
 
     row = harness.sample_row(sample, {"faithfulness": 0.9})
@@ -298,3 +299,52 @@ def test_question_salaries_does_not_take_a_claimed_sum_for_the_salary():
 
     text = "On 24 August 2025 I claimed 40,000 euros in writing; I earn 4,000 euros gross a month."
     assert 4000 in question_salaries(text) and 40000 not in question_salaries(text)
+
+
+def test_cost_cap_stops_new_tasks():
+    spent = [0.0]
+
+    def task(i):
+        spent[0] += 0.4
+        return i
+
+    judge.set_cost_cap(lambda: spent[0], 1.0)
+    try:
+        with pytest.raises(judge.BudgetExceeded):
+            judge.run_parallel([(str(i), lambda i=i: task(i)) for i in range(10)], workers=1)
+        assert spent[0] == pytest.approx(1.2)  # three tasks ran, then the cap stopped the rest
+    finally:
+        judge.set_cost_cap(None)
+    assert judge.run_parallel([("x", lambda: 1)]) == [1]  # no cap any more
+
+
+def test_checkpoints_resume_a_stopped_run(tmp_path):
+    ran: list[int] = []
+
+    def task(i):
+        if i == 3 and not ran.count(-1):
+            ran.append(-1)
+            raise judge.BudgetExceeded("cap")
+        ran.append(i)
+        return {"i": i}
+
+    tasks = [(f"t{i}", lambda i=i: task(i)) for i in range(5)]
+    store = judge.Checkpoints(tmp_path / "run")
+    judge.set_checkpoints(store)
+    try:
+        with pytest.raises(judge.BudgetExceeded):
+            judge.run_parallel(tasks, workers=1)
+        assert store.incomplete and sorted(i for i in ran if i >= 0) == [0, 1, 2, 4]  # the others still ran
+        store.finish()
+        assert (tmp_path / "run").exists()  # kept for the resume
+
+        ran.clear()
+        ran.append(-1)  # the cap is gone now
+        resumed = judge.Checkpoints(tmp_path / "run")
+        judge.set_checkpoints(resumed)
+        assert judge.run_parallel(tasks, workers=1) == [{"i": i} for i in range(5)]
+        assert [i for i in ran if i >= 0] == [3] and resumed.resumed == 4  # only the missing task ran
+        resumed.finish()
+        assert not (tmp_path / "run").exists()
+    finally:
+        judge.set_checkpoints(None)

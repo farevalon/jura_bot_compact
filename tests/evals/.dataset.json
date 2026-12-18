@@ -38,5 +38,125 @@
       "id": "e05",
       "outcome": "partly"
     }
+  },
+  {
+    "input": "I am a Muslim and a trained cook. I applied to Catholic Social Services Probstadt for a cook position in their kitchen. On 14 August 2026 they rejected me and wrote that they only employ members of a Christian church. I do not know exactly what the job includes besides cooking, for example whether the cook also takes part in services or activities with residents. I sent a written claim for compensation on 8 September 2026. Is a church organisation allowed to reject me because I am Muslim?",
+    "expected_output": "Expected result: the outcome cannot be decided from the facts given. The rejection because of religion is direct discrimination. (§ 3 (1) AGG; § 7 (1) AGG) Church institutions may require a religion if, having regard to their self-understanding, it is a genuine, legitimate and justified occupational requirement in view of the nature of the activity. For a purely kitchen-based post this is doubtful, but the actual duties and the employer's self-understanding are not known. (§ 9 (1) AGG) The reason given is an indicium; the claim was made in writing within two months. (§ 22 AGG; § 15 (4) AGG) Whether the church requirement is justified depends on the duties of the post and the employer's self-understanding. actual duties of the cook position the employer's religious self-understanding and its relevance to the post",
+    "additional_metadata": {
+      "id": "e06",
+      "outcome": "undecidable"
+    }
+  },
+  {
+    "input": "On 28 January 2025 I had a job interview with Gutknecht KG in Annahmsdorf for a position as a sales manager. The head of sales asked me whether I was planning to get pregnant soon, because “the last woman in this job left after a year for maternity leave”. My colleague who was also in the room heard it. Four days later, on 1 February 2025, I was rejected without any reason, and a man got the job. I wrote to them on 17 February 2025 asking for compensation. Do I have a claim against the company?",
+    "expected_output": "Expected result: the claim succeeds. Selecting against a woman because of a possible pregnancy is direct sex discrimination. (§ 6 (1) sentence 2 AGG; § 3 (1) sentence 2 AGG; § 7 (1) AGG) The question, confirmed by a witness, is an indicium; the employer must prove that sex played no role. (§ 22 AGG) Compensation was claimed in writing within two months; there is no right to be hired. (§ 15 (2) AGG; § 15 (4) AGG) She can claim appropriate compensation.",
+    "additional_metadata": {
+      "id": "e07",
+      "outcome": "claim_succeeds"
+    }
+  },
+  {
+    "input": "I have worked at Stey GmbH & Co. OHG for six years and applied internally for a team-lead post. On 6 March 2025 I was told that a male colleague got it. I was given no reasons. Nine of the ten team leads in our company are men. I do not know how the decision was made or what qualifications my colleague has. I sent a written complaint and claim on 5 April 2025. Is the fact that almost all team leads are men enough to prove discrimination?",
+    "expected_output": "Expected result: the outcome cannot be decided from the facts given. Promotion is covered by the Act. (§ 2 (1) no. 1 AGG; § 7 (1) AGG) Statistics about the share of men in management alone are usually not a sufficient indicium; they need to be meaningful for the specific decision or be supported by further facts, such as the selection criteria, a comparison of qualifications or remarks. (§ 22 AGG) The claim was made in writing within two months. (§ 15 (4) AGG) More facts about the selection are needed before the claim can be assessed. selection criteria and process qualifications of the promoted colleague",
+    "additional_metadata": {
+      "id": "e08",
+      "outcome": "undecidable"
+    }
+  },
+  {
+    "input": "I am a Sikh and work as a forklift driver for Stiffel GmbH. For months two colleagues have made fun of my turban, knocked it off once and call me a “terrorist”. I complained to my shift manager in writing on 12 April 2025 and again to human resources on 2 May 2025. Nobody has talked to the colleagues, and it is still going on; the last incident was on 27 May 2025. Can I claim anything from my employer, and what do I have to watch out for?",
+    "expected_output": "Expected result: the claim succeeds. The conduct is harassment on grounds of religion. (§ 3 (3) AGG; § 7 (1) AGG) The employer had to examine the complaints and take suitable measures; it did nothing and breached its duty to protect. (§ 12 (3) AGG; § 13 (1) AGG) A claim to reasonable compensation exists; it must be made in writing within two months, counted from the last incident at the latest. (§ 15 (2) AGG; § 15 (4) AGG) While the employer takes no measures, the employee may stop working without loss of pay as far as necessary for his protection. (§ 14 AGG) There is a claim to reasonable compensation against the employer, to be made in writing within two months.",
+    "additional_metadata": {
+      "id": "e09",
+      "outcome": "claim_succeeds"
+    }
+  },
+  {
+    "input": "I am a nurse at a private clinic. On 19 May 2025 a male colleague cornered me in the medication room and made sexual remarks. The clinic gave him a warning a few days later. I now want to sue the colleague himself for compensation under the AGG. Can I claim compensation from my colleague under the AGG?",
+    "expected_output": "Expected result: the claim fails. The conduct is sexual harassment. (§ 3 (4) AGG) Claims under § 15 are directed only against the employer; the colleague is not an employer. (§ 15 (1) AGG; § 15 (2) AGG; § 6 (2) AGG) The employer reacted promptly with a warning, so a claim against it is unlikely as well. (§ 12 (3) AGG) Claims against the colleague under general tort law, for example for violation of personality rights, remain possible. (§ 32 AGG) There is no claim under the AGG against the colleague; claims under general tort law should be checked.",
+    "additional_metadata": {
+      "id": "e10",
+      "outcome": "claim_fails"
+    }
+  },
+  {
+    "input": "I am a project engineer. My supervisor kept making sexist remarks about women in engineering and about my appearance. I complained on 25 June 2025; my employer only transferred him to another department on 6 August 2025, six weeks later. In the meantime the remarks continued. On 24 August 2025 I claimed 40,000 euros in writing; I earn 4,000 euros gross a month. Will I get the 40,000 euros?",
+    "expected_output": "Expected result: the claim partly succeeds. The remarks are harassment on grounds of sex, those about her appearance possibly sexual harassment. (§ 3 (3) AGG; § 3 (4) AGG) The supervisor's conduct is attributable to the employer, which also reacted too late. (§ 7 (3) AGG; § 12 (3) AGG) A claim to reasonable compensation exists and was made in writing in time, but 40,000 euros is out of proportion to remarks over about six weeks. (§ 15 (2) AGG; § 15 (4) AGG) Reasonable compensation is owed, but considerably less than 40,000 euros.",
+    "additional_metadata": {
+      "id": "e11",
+      "outcome": "partly"
+    }
+  },
+  {
+    "input": "I use a wheelchair after an accident and have returned to my job as a clerk at a small architecture office. The office is on the first floor; there is a lift, but the toilet is too narrow and my desk is too low. On 1 August 2025 my employer said that converting the toilet was too expensive and that I should “manage somehow”. Does my employer have to adapt my workplace?",
+    "expected_output": "Expected result: the outcome cannot be decided from the facts given. The employee has a disability within the meaning of the AGG. (§ 1 AGG; § 7 (1) AGG) Severely disabled employees can require a workplace equipped to meet their disability unless this is unreasonable or disproportionately expensive; otherwise reasonable accommodation follows from EU law. (§ 164 (4) SGB IX) Whether the conversion is reasonable depends on the costs, on public subsidies and on the size of the office, which are not known. (§ 3 (2) AGG; § 22 AGG) Whether the employer must adapt the workplace depends on the cost, available subsidies and the recognised degree of disability. Whether the employee is recognised as severely disabled. What the conversion of the toilet and the desk would cost and whether subsidies are available. Whether a cheaper solution, such as an adjustable desk and another accessible toilet in the building, exists.",
+    "additional_metadata": {
+      "id": "e12",
+      "outcome": "undecidable"
+    }
+  },
+  {
+    "input": "I applied to the public order office of Fiktivburg for a licence to run a snack bar. On 7 September 2025 the licence was refused because of alleged doubts about my reliability. I have no criminal record, and I believe the real reason is my Vietnamese origin, because German applicants in the same street were licensed without problems. Can I claim compensation from the authority under § 21 AGG?",
+    "expected_output": "Expected result: the claim fails. The civil-law prohibition of discrimination covers only civil-law obligations. A trade licence is granted or refused by an administrative act in a public-law relationship. (§ 19 (1) AGG; § 19 (2) AGG) A claim to compensation under § 21 therefore does not exist against the authority. (§ 21 (2) AGG) Other prohibitions of discrimination remain applicable: the refusal can be challenged with the remedies of administrative law (objection, action before the administrative court); the constitutional ban on discrimination applies, and a state anti-discrimination act may grant further claims where one exists. Liability of the state for official misconduct should be checked by a lawyer. (§ 2 (3) AGG) There is no claim under § 21 AGG; the refusal should be challenged in time under administrative law, with legal advice.",
+    "additional_metadata": {
+      "id": "e13",
+      "outcome": "claim_fails"
+    }
+  },
+  {
+    "input": "I work as an office clerk in a small company. On 14 October 2025 I told my boss by e-mail that I am pregnant. On 20 October 2025 I received my notice of dismissal; it gives no reason. Until then I had never been criticised. Is the dismissal valid, and can I claim compensation under the AGG?",
+    "expected_output": "Expected result: the outcome cannot be decided from the facts given. The validity of the dismissal is assessed only under the rules on protection against dismissal. (§ 2 (4) AGG) A dismissal during pregnancy is prohibited if the employer knew of it; to rely on this, the employee must bring an action within three weeks of receiving the notice. (§ 17 MuSchG; § 4 KSchG) Compensation for discrimination on grounds of pregnancy may be owed in addition; the timing is an indication. Whether the e-mail was received before the decision to dismiss and when the notice was received are still open; the claim must be made in writing within two months. (§ 3 (1) sentence 2 AGG; § 15 (2) AGG; § 15 (4) AGG) The dismissal is very probably void if an action is brought in time; whether compensation is owed depends on when the employer learned of the pregnancy. When the e-mail reached the boss and when the decision to dismiss was taken. Whether an action has been or will be filed within three weeks of receiving the notice. Whether a public authority has approved the dismissal as an exception.",
+    "additional_metadata": {
+      "id": "e14",
+      "outcome": "undecidable"
+    }
+  },
+  {
+    "input": "My name is Dalila Ferrero. Krebs Stiftung & Co. KGaA owns several hundred flats in Modellingen. On 20 November 2025 I saw an online advert for one of their flats that said “no foreigners”. I asked for a viewing anyway on 22 November 2025 and was told in writing that they would not show the flat to me because of my origin. On 10 December 2025 I wrote to Krebs Stiftung & Co. KGaA asking for compensation. Do I have a claim against the landlord, and what can I get?",
+    "expected_output": "Expected result: the claim succeeds. The flat was offered publicly by a landlord with far more than 50 flats; discrimination on grounds of ethnic origin is prohibited in any case. (§ 2 (1) no. 8 AGG; § 19 (1) no. 1 AGG; § 19 (2) AGG) The advert and the written refusal citing her origin are indications of direct discrimination; the landlord bears the burden of proof. (§ 3 (1) AGG; § 22 AGG) § 20 allows no justification for discrimination on grounds of ethnic origin. (§ 20 (1) AGG) She can claim reasonable compensation; she made the claim within two months. (§ 21 (2) AGG; § 21 (5) AGG) She can claim reasonable compensation and demand that the landlord stop such adverts.",
+    "additional_metadata": {
+      "id": "e15",
+      "outcome": "claim_succeeds"
+    }
+  },
+  {
+    "input": "I am Émilie Lévêque. My partner and I are a lesbian couple. On 27 December 2025 we viewed a flat owned by Ms Mandy Liebelt, who rents out three flats in a building in another street from where she lives. On 30 December 2025 she wrote to us that she does not want “two women living together as a couple” in her flats. On 21 January 2026 we asked her in writing for compensation. Can we claim compensation under the equal treatment law?",
+    "expected_output": "Expected result: the claim fails. Protection against discrimination on grounds of sexual identity in tenancies requires a transaction under § 19 (1) no. 1. A landlord who lets no more than 50 flats is as a rule not covered; Ms Liebelt lets three. (§ 19 (1) no. 1 AGG; § 19 (5) sentence 3 AGG) The wider protection under § 19 (2) covers only race and ethnic origin, not sexual identity. (§ 19 (2) AGG) Therefore there is no claim under § 21, although the refusal is openly based on sexual identity; general civil-law claims would need separate examination. (§ 21 (2) AGG) There is no claim under the AGG because the landlady lets only three flats.",
+    "additional_metadata": {
+      "id": "e16",
+      "outcome": "claim_fails"
+    }
+  },
+  {
+    "input": "I am Damien Williams and I am blind. On 2 February 2026 I went to a restaurant run by Sontag Stiftung & Co. KG in Annahmsdorf with my guide dog. The manager refused to let me in with the dog and said loudly in front of the guests that “blind people should eat at home”. Several guests laughed. On 4 March 2026 I wrote to Sontag Stiftung & Co. KG demanding EUR 20,000 in compensation. Do I have a claim, and is EUR 20,000 realistic?",
+    "expected_output": "Expected result: the claim partly succeeds. Restaurant visits are mass transactions. Refusing a guide dog in substance disadvantages him because of his disability. (§ 19 (1) no. 1 AGG; § 3 (1) AGG) The public remark violated his dignity and is harassment. (§ 3 (3) AGG) No objective reason is apparent; a trained guide dog poses no relevant danger. (§ 20 (1) AGG; § 22 AGG) He can claim reasonable compensation; the claim was made within two months. The public humiliation increases the amount, but EUR 20,000 is far beyond what is appropriate for a single incident. (§ 21 (2) AGG; § 21 (5) AGG) He can claim reasonable compensation, but substantially less than EUR 20,000.",
+    "additional_metadata": {
+      "id": "e17",
+      "outcome": "partly"
+    }
+  },
+  {
+    "input": "I am Ryszard Stachewicz, 68 years old and retired, and I wanted a mortgage of EUR 150,000 over 20 years from Gnatz KG to buy a flat. On 11 March 2026 the bank refused, saying only that the loan term was “not suitable for my age”. I do not know whether they looked at my income or the value of the flat. On 10 April 2026 I complained to them in writing. Is this age discrimination that I can do something about?",
+    "expected_output": "Expected result: the outcome cannot be decided from the facts given. Whether an individually examined mortgage is a transaction under § 19 (1) no. 1 is doubtful, because banks assess each borrower individually. (§ 19 (1) no. 1 AGG) The refusal refers to age. The risk of default over a 20-year term can be an objective reason, but only if the bank assessed the individual risk, including income, collateral and possible insurance. (§ 3 (1) AGG; § 20 (1) AGG) The bank's lending guidelines and credit check are not known; the complaint was made within two months. (§ 22 AGG; § 21 (5) AGG) It cannot yet be said whether the refusal is unlawful; the bank's criteria and the credit check must be clarified first. The bank's lending guidelines on age and term. Whether an individual credit check was carried out, including income and the value of the flat. Whether such mortgages fall under § 19 (1) no. 1 AGG.",
+    "additional_metadata": {
+      "id": "e18",
+      "outcome": "undecidable"
+    }
+  },
+  {
+    "input": "I am Marina Seršić. On 17 April 2026 Adler KGaA offered me a private hospital daily allowance insurance, but with a surcharge because I am a woman, which they explained with “possible pregnancy costs”. My husband got the same tariff without a surcharge. On 1 May 2026 I wrote to them asking for the normal price. Can the insurer charge me more for this reason?",
+    "expected_output": "Expected result: the claim succeeds. The prohibition applies to private insurance; the surcharge links the premium to sex. (§ 19 (1) no. 2 AGG; § 3 (1) AGG) Costs connected with pregnancy and maternity may in no case lead to different premiums or benefits. (§ 20 (2) sentence 1 AGG) She can demand removal of the surcharge; she claimed in time. (§ 21 (1) AGG; § 21 (5) AGG) The insurer must offer her the tariff without the pregnancy surcharge.",
+    "additional_metadata": {
+      "id": "e19",
+      "outcome": "claim_succeeds"
+    }
+  },
+  {
+    "input": "I am Olena Ullrich and a member of a Jewish congregation. On 24 May 2026 a private rowing club in Vorlagenbrück rejected my membership application. A board member told me privately that the club “prefers to stay among Christians”. The club admits members by board vote. On 23 June 2026 I wrote to the club asking for admission. Can I force the club to admit me under the equal treatment law?",
+    "expected_output": "Expected result: the outcome cannot be decided from the facts given. Religion is only protected in civil law for mass transactions and comparable transactions. Whether club membership admitted by board vote qualifies is doubtful and depends on the admission practice. (§ 19 (1) no. 1 AGG) If the Act applies, the board member's statement is an indication of direct discrimination on grounds of religion. (§ 3 (1) AGG; § 22 AGG) If the Act applies, she could demand admission; she claimed within two months. (§ 21 (1) AGG; § 21 (5) AGG) Whether the AGG covers the admission decision depends on how the club admits members in practice. Whether the club normally admits applicants without individual selection. Whether the club holds a dominant position, for example as the only rowing club in Vorlagenbrück. Whether the board member's statement reflects the board's actual reasons.",
+    "additional_metadata": {
+      "id": "e20",
+      "outcome": "undecidable"
+    }
   }
 ]

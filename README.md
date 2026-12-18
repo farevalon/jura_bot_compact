@@ -71,7 +71,7 @@ Deploy on [Render](https://render.com) with the included `render.yaml` blueprint
 | Design | compact, rounded layout for phones and desktops; colour themes in the sidebar: rainbow, orange, berry, light green, non-binary |
 | UI | English or German (interface and answers), light or dark; question box with a model selector and **+** to attach a document; three random examples from a pool of 15; sessions saved as JSON (searchable sidebar list that can be collapsed, reopen, delete); a Library (laws, cases, reports, sessions); assessment and follow-up questions with live progress and three suggested follow-ups; tool-call steps, RAG visualisation, charts, sources; copy buttons; a report as PDF, Markdown or Word; 1–5 star rating per answer; export (JSON/CSV/Markdown/PDF); help and About |
 | Settings | *Settings* button in the sidebar: 5 chat models from different vendors, 2 embedding models, retrieval and system prompt (with a prompt viewer); the laws in the knowledge base, uploads, removal of added documents and document preview (page by page); usage and cost; your ratings by setting |
-| Evaluation | on jura_bot's corpus and 20 questions (English or German): retrieval (hit@1/5/10, MRR); RAG keyword vs vector vs hybrid vs no RAG, graded by an LLM judge (outcome accuracy, reference coverage, cited §); system prompt behaviour checks (secrecy, domain, discrimination, injection, result line); your own star ratings compared with the judge |
+| Evaluation | on jura_bot's corpus and 20 questions (English or German): retrieval (hit@1/5/10, MRR); RAG keyword vs vector vs hybrid vs no RAG, graded by an LLM judge (outcome accuracy, reference coverage, cited §); system prompt behaviour checks (secrecy, domain, discrimination, injection, result line); your own star ratings compared with the judge. A **baseline** of five experiments (system prompt, retrieval, model with tool calling, embedding model, chunking; paired bootstrap differences, re-runs checked for non-inferiority) and a **production** tier: checks on every answer, judged checks within a daily budget, feedback that becomes test questions after review (opt-in), a smoke test per new configuration |
 
 ## Structure
 
@@ -90,12 +90,13 @@ src/jura_bot_compact/
   data/                  German federal laws (gesetze-im-internet.de), NRW laws (recht.nrw.de)
   retrieval/             knowledge base, embedding cache, hybrid search
   assessment/            case-note parser, case and law matching, saved sessions
-  evaluation/            retrieval metrics, LLM-as-judge, prompt behaviour checks, human ratings
+  evaluation/            retrieval metrics, LLM-as-judge, prompt behaviour checks, human ratings, answer-quality
+                         rubric, baseline experiments, production monitor, feedback goldens, smoke test
   chat/                  tools, tool-calling loop, follow-up suggestions, safety checks
   privacy/               pseudonymizer (not used in this version)
   ui/                    rendering, English/German texts, examples, report (PDF/Markdown/Word), copy
                          button, colour themes and light/dark, export
-tests/                   pytest + AppTest with fake models (165 tests); evals/: DeepEval + RAGAS
+tests/                   pytest + AppTest with fake models (220 tests); evals/: DeepEval + RAGAS
 docs/                    MkDocs site (GitHub Pages, Read the Docs theme)
 ```
 
@@ -104,7 +105,7 @@ docs/                    MkDocs site (GitHub Pages, Read the Docs theme)
 **<https://farevalon.github.io/jura_bot_compact/>**: [user guide](docs/user-guide.md),
 [setup and deployment](docs/setup.md), [architecture](docs/architecture.md) (RAG, tool calling, security,
 limitations, improvements), [security limitations](docs/security.md), [development](docs/development.md),
-[requirements map](docs/requirements.md), [pending work](docs/pending.md),
+[requirements map](docs/requirements.md), [pending work](docs/pending.md), [future features](docs/future-features.md), [best practices](docs/best-practices.md) (reusable in other LLM projects),
 API reference and [changelog](CHANGELOG.md).
 
 ## Contributors

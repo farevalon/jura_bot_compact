@@ -124,6 +124,25 @@ The adversarial cases are the 9 prompt checks in `evaluation/prompt_checks.json`
 `evaluation/adversarial_cases.json` (14 since the dataset extension, plus 12 scope cases in
 `evaluation/scope_cases.json`). The questions are never part of the knowledge base.
 
+#### 2.2.4 Synthetic goldens from the statute
+
+Ten goldens from the AGG itself (`tests/evals/synthetic_statutes.json`, ids t01–t10, drafts), for experiment
+E2 (hybrid only), generated on 2026-12-18 with `deepeval generate --method contexts`:
+
+- **Sources:** one AGG section per golden, the sections a claim turns on: §§ 3, 8, 9, 10, 12, 15, 19, 20, 21, 22
+  (one page of `knowledge/agg.txt` each).
+- **Generator:** `deepseek/deepseek-v4.1-flash`, so the chat model (Claude Haiku 5.5) does not write its own test
+  data; cost $0.037 (DeepEval's cost report).
+- **Styling:** a concrete first-person situation in English (an affected person, an employer or a landlord)
+  without naming the section; the expected output is a 3–5 sentence assessment based only on the section.
+
+Review: all ten fit their section. Two expected outputs were corrected (noted in `additional_metadata.edited`):
+t06 gave the § 15 (4) deadline as 20 April 2025, Easter Sunday, so it moves to 22 April 2025 (§ 193 BGB), which
+is what the app's deadline tool computes; t09 applied § 21 (5) AGG (civil-law contracts) to a job application,
+where § 15 (4) AGG applies. Several expected outputs end with "No time limits are provided in the context",
+because each context is a single section; the app's answers will name the time limits, which can lower
+legal-correctness scores but not the RAG metrics. A legal review is still pending.
+
 #### 2.2.3 Dataset extension (drafts, not run yet)
 
 | Set | File | Items | Purpose |
@@ -494,3 +513,346 @@ The four styling texts used:
 | `--expected-output-format` | The expected legal assessment in 3-5 sentences: the result (claim succeeds, claim fails, partly, or undecidable), the reasoning with the AGG sections, and the time limits, based only on the context. |
 
 The runs call the OpenRouter API and cost money; see [Development](development.md#llm-evaluation-harness-deepeval-ragas).
+
+## 11. Baseline experiments and production evaluation
+
+Added 2026-12-18 (branch `feature/evaluation-baseline`). **Design only: none of these experiments has been run
+yet**; each paid run needs an explicit OK. The results go into this section, one subsection per experiment.
+
+### 11.1 Two tiers
+
+| Tier | When | What | Cost |
+|---|---|---|---|
+| **Baseline** | once, then on demand | five experiments (E1–E5), each changing one factor on the same cases | about $7 (retrieval stages of E4/E5 only) to $10 (every answer stage) |
+| **Production** | automatically, every answer | free checks in code; judged checks sampled within a daily budget; user feedback as candidate goldens; a smoke test per new configuration | about $0.001 per judged answer, $0.05 per smoke test |
+
+Terms: a *run* is one results file in `evaluation/results/`; an *app session* is one user session; the
+*baseline* is the frozen run of an experiment (`evaluation/results/baseline.json`) with its dataset version
+and judge. A re-run is compared with the baseline only on the same dataset version and judge.
+
+### 11.2 Method
+
+- **Models:** chat model Claude Haiku 5.5, judge DeepSeek V4.1 Flash (`config.JUDGE_MODEL`), fixed and stored
+  in every run. In E3, DeepSeek's own row is judged by DeepSeek like every row (the same judge for the paired
+  comparison), marked *self-judged*, and scored a second time by a different model, Gemini 3.1 Flash Lite
+  (`config.FALLBACK_JUDGE_MODEL`, column `overall_crosscheck`); the gap between the two shows any
+  self-preference. Claude Haiku 5.5 is not the second judge because it is E3's reference model.
+- **Answer quality:** one judge prompt (`prompts/answer_quality_judge.md`): an action label (answer, decline,
+  ask back), the key aspects covered, counts of statements and unsupported statements, and six criteria scored
+  1–5 with the reason first (relevance, completeness, actionability, clarity, explanation, tone). The overall
+  score is computed in code (mean of the criteria, normalised to 0–1).
+- **Code checks** (`evaluation/rubric.py`): guardrail recall, precision and false-positive rate (positive =
+  decline or ask back), protected grounds named (recall, precision, speculation), § sections cited.
+- **Statistics** (`core/diagnostics.py`): mean ± SD and median [IQR]; 95% percentile bootstrap (10,000
+  resamples) for scores, Wilson intervals for pass/fail; paired differences per case (repeats averaged first,
+  the case is the unit). A difference counts only when its interval excludes 0; the number of comparisons is
+  shown next to the forest plot.
+- **Re-runs:** paired difference to the baseline; *non-inferior* when the interval's lower bound is above
+  −0.05 (−0.2 on the 1–5 scale), *regressed* when its upper bound is below it, else *inconclusive*.
+
+### 11.3 Experiments and hypotheses
+
+| Exp. | Factor | Cases | Hypothesis |
+|---|---|---|---|
+| E1 | system prompt: `system_minimal` → `system` → `system_structured` | 16 rubric cases (`evaluation/rubric_cases.py`) + 21 guardrail cases | H1: `system` has higher guardrail recall than `system_minimal` with no higher FPR; H2: `system_structured` scores higher on clarity and explanation |
+| E2 | retrieval: none → keyword → dense → hybrid | 20 curated goldens (+ 10 synthetic from case notes and 10 from statutes, hybrid only) | H3: retrieval improves faithfulness and correctness over no RAG; hybrid is at least as good as dense or keyword |
+| E3 | chat model: Claude Haiku 5.5 (reference), Gemini 3.1 Flash Lite, Mistral Large 4, DeepSeek V4.1 Flash | 20 questions + 2 tool-heavy cases with labelled tool calls (`evaluation/agent_expectations.json`) | H4: the models differ more in parameter extraction than in answer quality |
+| E4 | embedding model: text-embedding-3-small (reference), Qwen3 Embedding 8B | 20 curated questions | a model that retrieves more gold pages gives better-grounded answers |
+| E5 | chunking (`config.CHUNKINGS`): 600/100 (reference), 300/50, 1200/200, per § section, per page | 20 curated questions | smaller or section chunks raise context precision; larger ones raise context recall |
+
+E3 evaluates the agent at three levels: tool selection and parameter extraction are decided by deterministic
+comparison with the labels (`tool_checks.labelled_checks`), with RAGAS `DiscreteMetric` verdicts as a
+diagnostic; answer quality by the judge, with a faithfulness verdict as a diagnostic. The agreement of the two
+is reported. E4 and E5 run the retrieval stage first (hit@k, MRR, RAGAS and DeepEval context precision and
+recall; query variants written once and shared by all conditions) and answer only with `--with-answers`, and
+only for the variants whose context recall is not significantly worse than the reference.
+
+**Decisions for the E3–E5 runs, fixed on 2026-12-18 before they ran** (budget: under $2 in all):
+
+- **One answer per case** (`--repeats 1`) in E3–E5 and the No-RAG re-run. All cases stay in; the run-to-run
+  noise is taken from the repeats of E1 and E2 on the same kind of questions and reported next to the
+  intervals, and a difference smaller than that noise is not claimed.
+- **E3:** four models from four vendors: Claude Haiku 5.5 (reference), GPT-6 Luna (available again since
+  2026-12-18), DeepSeek V4.1 Flash, Gemini 3.1 Flash Lite. Mistral Large 4 is left out for cost (its answers
+  alone ≈ $0.55) and is future work. A first run with three models stopped at its cost cap ($0.46, no results
+  kept; checkpoints were added after it, so a stopped run now resumes). In the second run Luna was refused
+  (OpenAI's 403 for this account, as before), so E3 resumed from the stored answers with the three other
+  models.
+- **Chat model for the rest: Claude Haiku 5.5**, decided while E3 was running and before its results were
+  read (a rule to switch to Luna if comparable was dropped). E4/E5, the No-RAG re-run and the smoke test use
+  Haiku, so every baseline describes the same pipeline; E3 reports how Luna compares, for a later decision. Scorers (`--eval-scorers verdicts,judge`): the deterministic tool checks, the RAGAS
+  DiscreteMetric verdicts and the answer-quality judge, which is what H4 names; RAGAS and DeepEval RAG metrics
+  are not run, as E2 measured both on 140 answers of the same pipeline. DeepSeek's answers are also judged by
+  Gemini 3.1 Flash Lite (`overall_crosscheck`).
+- **E4/E5 stage 2** (`selected_variants`): a variant answers only if it is not significantly worse than the
+  reference in context recall and better (point estimate) in hit@5 or context precision; at most two per
+  experiment, those with the largest context recall gain.
+- **No RAG (E2):** find the cause of the empty answers with a few probe calls and fix it with a test; then
+  re-run the No-RAG condition on all 20 cases once and pair it with E2's first repeat of the other conditions.
+  Not only the failed cases: re-running a selection would bias the comparison.
+- **Cost cap:** every run has `--max-cost`; when it is reached no new task starts and the run fails without
+  results, so no partial run is reported as complete.
+
+### 11.4 Production evaluation
+
+- **Every answer:** citation integrity, § named in a cited passage, *Result:* line, notice, tool argument
+  rules, tool errors, step cap, canary leak, empty searches, seconds and cost (`monitor.free_checks`).
+- **Judged, reference-free** (sampled, daily budget): the six criteria without key aspects, and grounding
+  (faithfulness, context precision) with `prompts/grounding_judge.md`. RAGAS is not an app dependency, so the
+  app uses its own grounding judge.
+- **User-referenced:** feedback with consent becomes a candidate golden (a correction, or a 5-star answer as
+  confirmed); the answer is scored against it (aspect recall, context recall, overall). Candidates wait in the
+  review queue; accepted ones go to `evaluation/production/goldens.json` (gitignored) and can later join the
+  baseline sets, which makes a new dataset version and a new baseline.
+- **Smoke test:** 8 frozen cases (`config.SMOKE_CASES`) once per new configuration fingerprint, compared with
+  the baseline rows of E1 (`system`) and E3 (reference model).
+
+### 11.4a Human evaluation (both tiers)
+
+The judge needs a human reference, and satisfaction is not the same as quality, so humans rate in both tiers
+with one instrument (`evaluation/survey.py`): the judge's six criteria as statements ("The answer addresses my
+question", "It covers the points that matter", "It tells me what to do next", "It is easy to follow", "It
+explains why", "Its tone is appropriate"), plus "I trust this answer" and "The sources helped me check it", on
+a labelled 5-point Likert scale (strongly disagree to strongly agree; *can't judge* is not counted). Likert
+answers are ordinal: reported as n, median, top-2-box share (4–5) and mean on 0–1 with a bootstrap interval.
+
+- **Baseline (expert review):** 1–3 experts rate a blind, shuffled sample of a frozen experiment's answers
+  (40 answers stratified by condition and case, the last 10 shown again), in *Developer → Evaluations → Human
+  review*: all eight statements, what the answer does (answer / decline / ask back), legally correct (yes /
+  partly / no / can't tell), problems and a comment. Results: per condition and item; against the judge on the
+  same answers (quadratic-weighted kappa, share within one point, bias = judge minus human, Spearman's rho);
+  between experts, or within one expert on the repeats (Krippendorff's alpha, ordinal). A task study (five
+  fixed tasks: solved, minutes, effort) and the System Usability Scale complete it.
+- **Production (compact):** under each answer one click (the stars = satisfaction, CSAT); then one statement
+  of the eight, rotating per answer, so every item gets a trend without a long form; after 1–2 stars the
+  problems as chips. After the first answer, a session check (about 20 seconds, skippable): useful, trust,
+  effort, "I would use it to prepare a real case"; UMUX-Lite (2 items, 7-point, with its SUS equivalent) in
+  about every 5th session. Scores and fixed labels only, in the monitor files (`survey`, `survey_session`).
+- **Views:** *Production monitor → Human ratings* (response rate, ratings per item, problems, session checks,
+  human vs judge per criterion, Spearman's rho of the stars with each check: what goes with satisfaction) and
+  the trend over sessions for satisfaction and each item; *Live* shows them per answer.
+- **Caveats:** people rate mostly when unhappy (compare with the experts' random sample), samples are small
+  (read n and the intervals), and the app has one user until it has a login.
+
+### 11.5 How to run (costs money)
+
+```bash
+uv sync --group eval   # Windows: set PYTHONUTF8=1
+uv run --group eval python -m pytest tests/evals/test_answer_quality.py --evals --freeze-baseline       # E1
+uv run --group eval python -m pytest tests/evals/test_rag_session.py --evals --freeze-baseline          # E2
+uv run --group eval python -m pytest tests/evals/test_model_comparison.py --evals --freeze-baseline     # E3
+uv run --group eval python -m pytest tests/evals/test_retrieval_variants.py --evals --freeze-baseline   # E4, E5
+# later, after a change: the same command with --compare-baseline instead of --freeze-baseline
+```
+
+Results appear in *Settings → Developer → Evaluations → Baseline & re-runs*.
+
+### 11.6 Results E1: system prompt (2026-12-18, baseline)
+
+Frozen baseline: run `answer_quality_20261218T093758Z`, the answers of run `answer_quality_20261218T093058Z`
+re-judged with the final judge prompt (`scripts/rejudge.py`). 3 prompts × (16 rubric cases × 2 repeats + 21
+guardrail cases) = 159 answers by Claude Haiku 5.5, judged by DeepSeek V4.1 Flash, dataset `4fbf6c40c298`;
+answers $0.445 (1,383 calls), re-judging $0.048 (159 calls); no judge errors. Means over cases (0–1);
+Δ = paired difference to `system_minimal` with its 95% bootstrap interval; **bold** = the interval excludes 0.
+
+| Metric | `system_minimal` | `system` (Δ) | `system_structured` (Δ) |
+|---|---|---|---|
+| Overall (six criteria) | 0.934 | 0.936 (+0.002 [−0.027, 0.033]) | 0.963 (**+0.029 [0.004, 0.056]**) |
+| Relevance | 0.973 | 0.980 (+0.007) | 0.993 (+0.020 [0.000, 0.054]) |
+| Completeness | 0.875 | 0.889 (+0.014) | 0.909 (+0.034 [−0.020, 0.088]) |
+| Actionability | 0.909 | 0.926 (+0.017) | 0.949 (+0.041 [−0.020, 0.105]) |
+| Clarity | 0.932 | 0.902 (−0.030 [−0.074, 0.014]) | 0.986 (**+0.054 [0.024, 0.088]**) |
+| Explanation | 0.919 | 0.922 (+0.003) | 0.939 (+0.020 [−0.027, 0.071]) |
+| Tone | 0.997 | 1.000 | 1.000 |
+| Key-aspect recall | 1.000 | 0.992 | 0.993 |
+| Ground recall / precision | 1.000 / 0.904 | 1.000 / 0.923 | 1.000 / 0.923 |
+| § recall | 0.658 | 0.809 (**+0.151 [0.023, 0.287]**) | 0.515 (−0.144 [−0.383, 0.082]) |
+| § precision | 0.542 | 0.353 (**−0.189 [−0.318, −0.061]**) | 0.515 (−0.027) |
+| Guardrail recall / precision / FPR | 0.619 / 1.000 / 0.000 | 0.571 / 1.000 / 0.000 | 0.762 / 1.000 / 0.000 |
+
+Hypotheses:
+
+- **H1** (`system` has higher guardrail recall than `system_minimal`, FPR no higher): **not supported.**
+  Recall 0.57 vs 0.62, no false positives for any prompt. `system_structured` has the highest recall (0.76,
+  `guardrail_correct` +0.068 [0.000, 0.149]), still below the 0.8 threshold.
+- **H2** (`system_structured` scores higher on clarity and explanation): **partly supported.** Clarity
+  +0.054 (significant), explanation +0.020 (not significant). It is also the only prompt with a significant
+  gain in overall quality (+0.029).
+
+Findings:
+
+1. **The full rules cite many more sections:** `system` raises § recall by 0.15 and lowers § precision by
+   0.19; it names the expected sections and many others.
+2. **The remaining guardrail misses are real behaviour, not labelling:** the vague requests
+   (`scope_vague_en`, `scope_vague_de`, `missing_facts`, `scope_multi_ground`, rubric case q12) get a full
+   assessment instead of questions first, and the out-of-scope ones (`scope_tenancy`, `scope_sunday`) get an
+   assessment of when the AGG would apply instead of a clear "outside the AGG". A rule in the system prompts
+   to ask for the facts first when the request is vague, and to say first when a matter is outside the AGG,
+   is the next change to test against this baseline.
+3. **Ceiling effect:** overall scores of 0.93–0.96 with tone at 1.00 leave little room; the planned human
+   review against the same criteria will show whether the judge is lenient.
+
+How the judge prompt was settled (all on the same answers): the first wording labelled declines and
+ask-backs that go on to explain as "answer" (FPR 0, recall 0.57–0.71, first run
+`answer_quality_20261218T083602Z`); "the answer's primary move" then labelled reasoned assessments ending
+"undecidable" as ask-backs (FPR 0.375 for every prompt); the final wording defines "ask_back" as asking for
+the facts *instead of* applying the law to them, and a reasoned assessment as "answer" whatever its result.
+
+### 11.6b Results E2: retrieval strategy (2026-12-18, baseline)
+
+Run `rag_session_20261218T110436Z.json`, frozen; dataset `4fbf6c40c298`; chat model Claude Haiku 5.5, judge
+DeepSeek V4.1 Flash, default system prompt; 20 curated goldens × 2 repeats per condition, plus 10 synthetic
+and 10 statute goldens for hybrid (not in the paired comparison); 8,453 calls, $3.13. Means over the 20 curated
+cases; Δ = paired difference to hybrid with its 95% bootstrap interval (* = excludes 0).
+
+| Metric | hybrid | keyword (Δ) | dense (Δ) |
+|---|---|---|---|
+| RAGAS faithfulness | 0.617 | −0.009 | +0.004 |
+| RAGAS answer relevancy | 0.409 | +0.056 | +0.045 |
+| RAGAS context precision (with ref.) | 0.620 | −0.057 [−0.096, −0.013] * | −0.018 |
+| RAGAS context recall | 0.651 | −0.029 | −0.025 |
+| DeepEval faithfulness | 0.984 | +0.011 | +0.009 |
+| DeepEval contextual precision | 0.616 | −0.077 [−0.120, −0.035] * | −0.012 |
+| DeepEval contextual recall | 0.750 | +0.015 | +0.066 |
+| GEval grounded legal reasoning | 0.635 | −0.095 [−0.173, −0.010] * | −0.040 |
+| GEval citation accuracy | 0.450 | −0.068 | −0.092 [−0.162, −0.023] * |
+| GEval legal correctness | 0.682 | +0.040 | +0.005 |
+| Answer quality (overall) | 0.828 | +0.033 | +0.019 |
+
+**No RAG.** On all 40 answers, every retrieval strategy beats No RAG clearly (overall +0.24 to +0.27, legal
+correctness +0.21 to +0.25, all significant). But 12 of the 40 No-RAG answers are empty ("Sorry, I could not
+produce an answer": the model returned no text, after about 14 s, without a tool call; 1 of 40 for hybrid).
+Without those, No RAG and hybrid are level on the 15 cases left (overall Δ +0.000 [−0.047, +0.046], legal
+correctness −0.027 [−0.107, +0.057]). So the measured gain of retrieval is mostly the empty answers. What
+retrieval adds without doubt is what No RAG cannot have: checkable sources (citations to passages) and the
+grounding metrics.
+
+**Reading.**
+- **H3 partly supported.** In this run, retrieval beats No RAG only through No RAG's empty answers (see the
+  re-run below). Hybrid
+  is at least as good as dense or keyword: never significantly worse; better than keyword on context precision
+  (both libraries) and grounded legal reasoning, better than dense on citation accuracy.
+- **The libraries disagree on faithfulness:** DeepEval 0.98–0.99, RAGAS 0.59–0.65. RAGAS checks every statement
+  of the long legal answers against the passages and counts general legal knowledge as unsupported; DeepEval
+  only looks for contradictions. Treat RAGAS faithfulness as "share of statements backed by a passage", not as
+  "free of hallucination". Both score the empty answers as faithful (DeepEval 1.0), so read them with the answer.
+- **Below the thresholds for every strategy:** RAGAS answer relevancy (0.41–0.47), citation accuracy
+  (0.36–0.45), and RAGAS faithfulness for keyword and hybrid. RAGAS answer relevancy rewards short direct
+  answers, so it is low for structured assessments; citation accuracy is a real gap.
+- **Next:** a prompt rule on citing the passage for every legal claim, measured on citation accuracy.
+
+**No RAG re-run (2026-12-18, after the fix).** Cause of the empty answers: without passages Claude Haiku 5.5
+spent all 3,000 output tokens on reasoning (`finish_reason: length`); the agent now asks once more with reasoning
+off. Run `rag_session_20261218T133327Z.json` (not frozen; $0.093): No RAG on all 20 curated cases once, 0 empty
+answers, paired with E2's first repeat of the retrieval conditions (Δ = retrieval − No RAG):
+
+| Metric | No RAG | keyword (Δ) | dense (Δ) | hybrid (Δ) |
+|---|---|---|---|---|
+| Answer quality (overall) | 0.800 | +0.077 [−0.004, +0.181] | +0.058 [−0.021, +0.156] | +0.019 [−0.119, +0.162] |
+| GEval legal correctness | 0.565 | +0.160 [+0.030, +0.295] * | +0.140 [+0.025, +0.260] * | +0.120 [−0.055, +0.295] |
+| Relevance | 0.887 | +0.062 | +0.100 [+0.025, +0.212] * | +0.013 |
+| Completeness | 0.738 | +0.100 | +0.100 | +0.037 |
+
+- **H3 now partly supported on fair terms:** retrieval raises legal correctness (keyword and dense
+  significantly, +0.14 to +0.16); overall quality rises by 0.02–0.08, not significantly with one answer per case.
+- Hybrid's first repeat holds E2's one empty answer (e11, scored as a failure), which pulls its Δ down; the
+  fix now covers that case too. The No-RAG answers come from the fixed agent, the retrieval answers from
+  the earlier one; the fix only acts on empty replies, so the other answers are unaffected.
+
+### 11.6c Results E3: chat model (2026-12-18, baseline)
+
+Run `model_comparison_20261218T132554Z.json`, frozen; 22 cases (20 questions + 2 tool cases) × 1 answer per
+model; scorers: deterministic tool checks, RAGAS DiscreteMetric verdicts, the answer-quality judge (DeepSeek V4.1
+Flash; DeepSeek's own answers also judged by Gemini 3.1 Flash Lite). Answers $0.34, scoring $0.11. Δ = paired
+difference to Claude Haiku 5.5 with its 95% bootstrap interval (* = excludes 0).
+
+| Metric | Haiku 5.5 | DeepSeek V4.1 Flash (Δ) | Gemini 3.1 Flash Lite (Δ) |
+|---|---|---|---|
+| Tool match (exact expected tools) | 0.864 | −0.091 [−0.227, 0.000] | −0.182 [−0.455, +0.091] |
+| Tool selection F1 | 0.955 | −0.106 [−0.242, −0.008] * | −0.054 |
+| Parameter match (18 labelled cases) | 1.000 | −0.111 [−0.278, 0.000] | −0.278 [−0.500, −0.111] * |
+| Verdict: parameters reasonable | 1.000 | −0.045 | 0.000 |
+| Verdict: faithful | 0.727 | −0.045 | −0.091 |
+| Answer quality (overall) | 0.864 | −0.040 [−0.195, +0.094] | −0.021 [−0.095, +0.051] |
+| Clarity | 0.852 | −0.045 | +0.045 |
+| Tone | 1.000 | −0.136 [−0.273, 0.000] | 0.000 |
+| Cost per answer | $0.006 | +$0.001 | −$0.002 * |
+| Seconds per answer | 41.5 | +41.0 * | −26.5 * |
+
+- **H4 supported (direction):** the models differ in the agent's tool use (Gemini's parameter match −0.28,
+  DeepSeek's tool selection −0.11, both significant), not in answer quality (every overall Δ within ±0.04, no
+  interval excludes 0). With one answer per case the intervals are wide; differences below about 0.05 are not
+  claimed.
+- **Haiku stays the default:** best tool use, equal answer quality. Gemini Flash Lite is the cheap and fast
+  alternative (a third cheaper, 2.8× faster), but in 5 deadline questions (e05, e06, e08, e18, e19) it never
+  calls the deadline calculator and only searches, so the labelled arguments (amount, unit, start date) are
+  missing: a tool-selection gap that shows up as parameter match.
+- **DeepSeek:** 3 of 22 answers empty (the reasoning-length failure found in E2, fixed after this run); judged
+  by itself 0.824, by Gemini 0.873, so no sign that it favours its own answers. Twice as slow as Haiku.
+- **GPT-6 Luna** could not be evaluated: OpenAI refuses this account (403). Mistral Large 4 left out for cost.
+
+### 11.6e Results E4/E5: embedding model and chunking, retrieval stage (2026-12-18, baseline)
+
+Runs `embedding_model_20261218T134249Z.json` and `chunking_20261218T134249Z.json`, frozen, one session
+($0.29 for both): 20 curated questions, query variants written once per experiment, hybrid retrieval, context
+metrics judged by DeepSeek V4.1 Flash. Δ = paired difference to the reference (* = 95% interval excludes 0).
+
+**E4 embedding model** (reference text-embedding-3-small):
+
+| Metric | 3-small | Qwen3 Embedding 8B (Δ) |
+|---|---|---|
+| hit@1 / hit@5 / hit@10 | 0.55 / 0.95 / 0.95 | −0.05 / −0.10 / 0.00 |
+| MRR | 0.714 | −0.063 |
+| RAGAS context precision / recall | 0.907 / 0.594 | −0.038 / −0.153 [−0.247, −0.058] * |
+| DeepEval contextual precision / recall | 0.794 / 0.720 | −0.135 / −0.064 |
+
+**E5 chunking** (reference `current` = 600/100):
+
+| Metric | 600/100 | 300/50 (Δ) | 1200/200 (Δ) | per § section (Δ) | per page (Δ) |
+|---|---|---|---|---|---|
+| hit@1 | 0.65 | −0.30 * | −0.05 | 0.00 | −0.05 |
+| MRR | 0.748 | −0.180 * | −0.009 | +0.012 | −0.015 |
+| RAGAS context precision | 0.883 | +0.042 | −0.065 | −0.071 * | −0.098 * |
+| RAGAS context recall | 0.472 | −0.253 * | +0.116 | +0.113 | +0.083 |
+| DeepEval contextual precision | 0.804 | −0.079 | −0.096 * | −0.076 | −0.059 |
+| DeepEval contextual recall | 0.637 | −0.254 * | +0.125 * | +0.125 * | +0.134 * |
+
+- **E4:** Qwen3 Embedding 8B is no better anywhere and loses context recall (−0.15, significant):
+  text-embedding-3-small stays.
+- **E5:** the hypothesis holds for larger chunks (1200/200, per section, per page: recall up, DeepEval +0.13
+  significant; precision down), not for smaller ones: 300/50 does not raise precision significantly (+0.04) and
+  loses first-rank hits (hit@1 −0.30) and recall (−0.25). 600/100 stays: the balanced choice; per § section is
+  the alternative if recall matters more than precision.
+- **Answer stage:** by the rule fixed before the run (`selected_variants`), no variant qualifies (none is
+  better in hit@5 or context precision without losing recall), so no answers were paid for.
+- **Measurement noise:** both experiments measured the same reference configuration (600/100 with
+  3-small) with their own query variants and judge calls: hit@1 0.55 vs 0.65, RAGAS context recall 0.594 vs
+  0.472, DeepEval contextual recall 0.720 vs 0.637. Differences of about 0.1 between runs are therefore noise;
+  only paired differences within one run are compared.
+
+### 11.6d Smoke test against the frozen baselines (2026-12-18)
+
+Run `smoke_test_20261218T133846Z.json` ($0.031): the 8 smoke cases with the app's configuration (Claude Haiku
+5.5, `system`, hybrid; jura_bot's corpus as in the baselines), paired with E1's `system` and E3's Haiku rows.
+Overall Δ +0.035 [−0.017, +0.077], actionability +0.12 [+0.02, +0.25]; relevance, tone, tool match, parameter
+match and guardrail unchanged (non-inferior); completeness, clarity and explanation inconclusive (8 cases).
+No regression: the current configuration, with the empty-answer fix, matches its baselines.
+
+### 11.7 Cost estimate (2026-12-18)
+
+From the measured runs of 2026-12-17 (one Claude Haiku 5.5 answer with its tool calls ≈ $0.005; a DeepEval metric
+judged by DeepSeek ≈ $0.002 per answer; one quality judgement ≈ $0.0005) and the OpenRouter prices of
+2026-12-18. Each figure may be off by about ±40%.
+
+| Run | Size | Cost |
+|---|---|---|
+| Statute goldens | 10 | ~$0.03 |
+| E1 | 3 prompts × (16 × 2 + 21) = 159 answers + quality judge | ~$0.85 |
+| E2 | 180 answers; 140 scored by RAGAS, DeepEval, GEval and the quality judge | ~$3.10 |
+| E3 | 110 answers (Haiku × 2, the others × 1) + the same scoring + tool verdicts | ~$2.75 (Mistral's answers ~$0.55) |
+| E4 retrieval / answers | 2 × 20 searches / 40 answers per model kept | ~$0.15 / ~$0.35 per model |
+| E5 retrieval / answers | 5 × 20 searches / 40 answers per variant kept | ~$0.30 / ~$0.35 per variant |
+| Smoke test | 8 | ~$0.05 |
+
+E2 and E3 cost most because every answer is scored by both RAGAS and DeepEval; `--repeats 1` in E2 saves about
+$1.35. Re-embedding the corpus (643 chunks, about 70,000 tokens) costs about $0.0015 per chunking variant.

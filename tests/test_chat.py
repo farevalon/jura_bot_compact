@@ -325,3 +325,24 @@ def test_run_agent_gives_the_tools_the_users_words(kb, embeddings, settings):
     history = [{"role": "user", "content": "I earned 3,100 EUR."}, {"role": "assistant", "content": "Noted 9,999."}]
     run_agent("Was I discriminated against?", history, FakeToolModel(responses=[AIMessage("ok")]), ctx)
     assert "3,100" in ctx.user_text and "9,999" not in ctx.user_text and "discriminated" in ctx.user_text
+
+
+def test_an_empty_reply_is_logged_with_its_finish_reason(kb, embeddings, settings, caplog):
+    empty = AIMessage(
+        "",
+        response_metadata={
+            "finish_reason": "length",
+            "token_usage": {"completion_tokens": 900, "completion_tokens_details": {"reasoning_tokens": 900}},
+        },
+    )
+    with caplog.at_level("WARNING"):
+        result = run_agent("Q", [], FakeToolModel(responses=[empty, empty]), ToolContext(kb, embeddings, settings))
+    assert result.answer.startswith("Sorry")  # the retry without reasoning was empty too
+    [record] = [r for r in caplog.records if "empty_answer" in r.getMessage()]
+    assert "finish_reason=length" in record.getMessage() and "reasoning_tokens=900" in record.getMessage()
+
+
+def test_a_reply_cut_off_by_reasoning_is_asked_again_without_reasoning(kb, embeddings, settings):
+    empty = AIMessage("", response_metadata={"finish_reason": "length"})
+    llm = FakeToolModel(responses=[empty, AIMessage("The answer.")])
+    assert run_agent("Q", [], llm, ToolContext(kb, embeddings, settings)).answer == "The answer."

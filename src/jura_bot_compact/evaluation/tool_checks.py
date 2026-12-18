@@ -158,3 +158,63 @@ def check_tool_calls(question: str, calls: list[dict[str, Any]], rag: bool = Tru
         "search_calls": sum(c.get("tool") == "search_legal_documents" for c in calls),
         "checked": checked,
     }
+
+
+# --- Labelled expectations (evaluation/agent_expectations.json) -------------------------------------------------
+# The rules above derive what to expect from the question text. For the model comparison each question also has
+# hand-written labels: the tools a correct answer calls and the parameters it passes. Selection is compared as
+# sets; parameters are normalised (ISO dates, numbers, lower-case strings) and compared as strings. Search
+# queries are free text and never labelled: the rules and the LLM judge check them.
+
+
+def normalise_value(value: Any) -> str:
+    """A parameter value as a comparable string: dates as ISO, numbers without trailing zeros, text lower case."""
+    if isinstance(value, bool):
+        return str(value).lower()
+    if isinstance(value, int | float):
+        return f"{float(value):g}"
+    text = str(value).strip()
+    if dates := question_dates(text):
+        year, month, day = next(iter(dates))
+        return f"{year or 0:04d}-{month:02d}-{day:02d}"
+    if (number := _number(text)) is not None and re.fullmatch(r"[\d.,]+", text):
+        return f"{number:g}"
+    return text.lower()
+
+
+def labelled_checks(calls: list[dict[str, Any]], expected: dict[str, Any]) -> dict[str, Any]:
+    """Tool selection and parameter extraction against labels {"expected_tools": [...], "expected_params":
+    {tool: {param: value}}}.
+
+    `tool_match`: the called tools equal the expected set (search may repeat); `selection_recall` /
+    `selection_precision` / `selection_f1` over the distinct tools; `param_match`: share of labelled parameters
+    that some call of that tool passed with the same normalised value (None when nothing is labelled).
+    """
+    want = set(expected.get("expected_tools", []))
+    called = {c.get("tool", "") for c in calls}
+    hit = len(want & called)
+    recall = hit / len(want) if want else 1.0
+    precision = hit / len(called) if called else (1.0 if not want else 0.0)
+    f1 = 2 * recall * precision / (recall + precision) if recall + precision else 0.0
+    labelled = [
+        (tool, name, value)
+        for tool, params in expected.get("expected_params", {}).items()
+        for name, value in params.items()
+    ]
+    matched = [
+        any(
+            c.get("tool") == tool
+            and "error" not in c
+            and normalise_value((c.get("args") or {}).get(name, "")) == normalise_value(value)
+            for c in calls
+        )
+        for tool, name, value in labelled
+    ]
+    return {
+        "tool_match": want == called,
+        "selection_recall": round(recall, 3),
+        "selection_precision": round(precision, 3),
+        "selection_f1": round(f1, 3),
+        "param_match": round(sum(matched) / len(matched), 3) if matched else None,
+        "params_missed": [f"{tool}.{name}" for (tool, name, _), ok in zip(labelled, matched, strict=True) if not ok],
+    }

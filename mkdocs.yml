@@ -55,5 +55,7 @@ nav:
   - Requirements map: requirements.md
   - Evaluation report: evaluation-report.md
   - Pending work: pending.md
+  - Future features: future-features.md
+  - Best practices: best-practices.md
   - API reference: reference.md
   - Changelog: changelog.md

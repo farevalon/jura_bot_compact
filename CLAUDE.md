@@ -26,7 +26,9 @@ uv run pre-commit run --all-files           # exactly what CI's lint job runs (p
 uvx --with-requirements docs/requirements.txt mkdocs build --strict           # docs site
 uv run python scripts/fetch_laws.py         # re-download knowledge/laws/ (network; check the NRW URLs)
 uv run python scripts/warm_cache.py         # fill data/embeddings/ (Render's build step; --all for every law)
+uv run python scripts/rejudge.py --freeze       # re-judge the saved E1 answers after a judge-prompt change (API cost)
 uv run --group eval python -m pytest tests/evals --evals   # LLM evaluation (DeepEval, RAGAS): real API calls, costs money
+uv run --group eval python -m pytest tests/evals/test_answer_quality.py --evals --freeze-baseline   # one experiment (E1)
 ```
 
 CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubuntu-latest)`,
@@ -77,9 +79,15 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
 - Logging: `core/logs.py` writes JSON lines to `logs/app.jsonl` (`log_event(log, "event", **fields)`; the
   session and answer ids come from context variables set in `main.py`). Fields are ids, counts, timings only.
 - Developer mode: `core/diagnostics.py` (parameters, per-session tool log, structured log reader, runs in
-  `config.EVAL_RESULTS_DIR`) rendered by `ui/devtools.py` (tabs Parameters, Tool log, App log, Evaluations) in
+  `config.EVAL_RESULTS_DIR`) rendered by `ui/devtools.py` (tabs Live, Parameters, Tool log, App log,
+  Evaluations; each renders only while open, `on_change="rerun"`) in
   Settings → *Developer*; its toggle `dev_mode` adds the `developer_button` (top bar) that opens the same panel
   as a right-side drawer. English only, like Settings.
+  Live tab: `ui/live_dashboard.py` on `core/live.py` (in-memory `FEED` fed by a logging handler and
+  `live.emit`; answers show a live trace via `FEED.watch` and keep it in `msg["trace"]`; the tab refreshes with
+  `st.fragment(run_every=...)`; pytest evaluation runs write progress to `evaluation/results/live/` through
+  `run_parallel` → `live.task_done` and the `live_progress` fixture). New events: `llm_start`, `tool_start`
+  (feed only), `evaluation_queued`, `evaluation_done` (logged).
 - `chat/agent.py`: manual tool-calling loop (`bind_tools`, `ToolMessage`), capped at `MAX_TOOL_STEPS`;
   `run_agent(context=...)` adds pre-matched chunks as numbered passages to the question; `rag=False` (No RAG)
   keeps only the two calculators and uses `prompts/system_no_rag.md`. `laws_in(ctx)` fills the prompts'
@@ -121,9 +129,32 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
   `tests/evals/metrics.py`, thresholds in `evaluation/thresholds.py`. Collected only with `--evals` (`tests/conftest.py`), need `uv sync --group eval`,
   run every call through `core.llm` (adapters in `tests/evals/conftest.py`), keep telemetry off, upload nothing
   to Confident AI; `-p no:deepeval` in `pyproject.toml` must stay; on Windows set `PYTHONUTF8=1`.
-  All judges use `harness.judge_settings`: Claude Haiku 5.5, or DeepSeek V4.1 Flash when the chat model is the
-  judge (the default chat model is Claude Haiku 5.5 since OpenAI blocked the account); reasoning off where
+  All judges use `harness.judge_settings`: DeepSeek V4.1 Flash (the default chat model is Claude Haiku 5.5 since
+  OpenAI blocked the account), or Gemini 3.1 Flash Lite when DeepSeek is the chat model (E3's DeepSeek row and its
+  second judge); reasoning off where
   `config.REASONING_SWITCH_MODELS` allows it (reasoning tokens count against `max_tokens`).
+- Two-tier evaluation (docs/evaluation-report.md section 11). **Baseline** experiments, one factor each, paired
+  on the same cases, rows carry `condition` and `repeat`: E1 `test_answer_quality.py` (system prompt;
+  `evaluation/rubric.py` = six-criteria judge `prompts/answer_quality_judge.md` + guardrail/ground/§ checks;
+  cases in `evaluation/rubric_cases.py`, part of `dataset_version()`), E2 `test_rag_session.py` (strategy;
+  RAGAS + DeepEval + GEval on the same answers), E3 `test_model_comparison.py` (model; `labelled_checks` vs
+  `evaluation/agent_expectations.json`), E4/E5 `test_retrieval_variants.py` (embedding model, chunking from
+  `config.CHUNKINGS`; retrieval stage first, `--with-answers` for stage 2). The `experiment` fixture in
+  `tests/evals/conftest.py` saves the run with judge/factor/repeats; `--freeze-baseline` / `--compare-baseline`
+  use `evaluation/baseline.py`; stats in `core/diagnostics.py` (`paired_delta`, `non_inferiority`,
+  `run_table`, `ablation_table`, `agreement`). **Production** (`evaluation/production.py`, called from
+  `main.py`): `monitor.free_checks` on every answer, judged checks in a background `POOL` (sampled, daily
+  budget; `prompts/grounding_judge.md`), feedback form → `feedback.candidate` (opt-in) → review queue →
+  `evaluation/production/goldens.json` (gitignored, user text), smoke test per configuration fingerprint
+  (`evaluation/smoke.py`, `config.SMOKE_CASES`). Monitor files hold scores only (`config.MONITOR_DIR`). Tests:
+  the autouse `production_sandbox` fixture in `tests/conftest.py` redirects these folders and replaces `POOL`.
+  Views: `ui/evaluation_panel.py` (Baseline & re-runs, Production monitor), opened from `ui/devtools.py`.
+  Human evaluation (`evaluation/survey.py`): the judge's six criteria + trust + sources as labelled 5-point
+  Likert statements (texts `sv_*` in `ui/i18n.py`); baseline expert review of a blind sample in
+  `ui/human_review.py` (Evaluations → Human review, `evaluation/results/human/`); production: stars, then one
+  rotating statement (`survey.rotating_item`) and reasons under each answer, a session check
+  (`session_check`, UMUX-Lite in ~1 of 5 sessions); monitor kinds `survey` / `survey_session`
+  (`monitor.session_surveys`); scores and fixed labels only.
 - Settings view in `main.py`: sections *Model and prompt* (name kept; it holds model, retrieval and the
   system prompt), *Knowledge base* (laws form `laws_form` first), *Usage and ratings*, *Evaluation*, *Developer*; its widgets
   use `persist_state="session"` so they keep values while hidden. `render_prompt` is the prompt viewer
@@ -132,7 +163,7 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
 Prompts are in `prompts/*.md` (`---HUMAN---` splits system/human): `system` (full rules, the default),
 `system_structured` (Markdown sections, tone, workflow with self-check, output format, guardrails),
 `system_minimal` (baseline without the safety rules), `system_no_rag`, `query_translation`, `judge`,
-`behaviour_judge`, `followups`, `answer_language`. `system` and `system_structured` take `{laws}`, `{today}`, `{canary}`;
+`behaviour_judge`, `answer_quality_judge`, `grounding_judge`, `followups`, `answer_language`. `system` and `system_structured` take `{laws}`, `{today}`, `{canary}`;
 `tests/test_core.py` checks the placeholders of all of them.
 
 Data: the top level of `knowledge/` is jura_bot's `agg_cases_v1` corpus, kept identical (101 documents, 343
@@ -154,7 +185,7 @@ of jura_bot's data.
 - `docs/security.md` lists the known security gaps of a public deployment (no login, no spending cap, ...);
   update it when one is fixed or a new one appears.
 - Open tasks live in `docs/pending.md`, each linked to a GitHub issue (move done items to the CHANGELOG, close
-  the issue).
+  the issue); planned features (anonymization, voice chat, authentication, graph RAG, CAG/KAG/neuro-symbolic RAG, MCP) in `docs/future-features.md`.
 - Keep `docs/` (user guide, architecture, requirements map) and the README in step with behaviour changes;
   `CHANGELOG.md` needs an LLM-usage line per PR.
 - `.claude/skills/developing-with-streamlit` and `.agents/skills/...` are symlinks into the installed Streamlit;

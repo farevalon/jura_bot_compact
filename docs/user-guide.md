@@ -160,8 +160,27 @@ you learned of it. For compensation, give your monthly gross salary.
 
 ## Developer mode
 
-*Settings → Developer* shows what is behind the answers, in four tabs:
+*Settings → Developer* shows what is behind the answers, in five tabs:
 
+- **Live:** a dashboard that follows what happens, refreshed every 2, 5 or 15 seconds (*Live updates* switches
+  the refresh off).
+  - *Setup:* the chat model, temperature, reasoning, judge model; the embedding model, vector store, chunking
+    and laws; the retrieval strategy, top k and tool-step limit. *System prompt in use* opens the prompt the
+    answers get, rendered as the model receives it or as the file is written; any other prompt (the judges,
+    query translation, follow-ups) can be picked there too.
+  - *This session:* running totals (answers, model calls, tokens, cost, tool calls, judged answers and judges
+    still running), the event stream (newest first, filterable: model calls, tool calls, evaluations, app
+    events), the checks of each answer filling in as the background judges finish ("judging…" until then),
+    and charts: tokens per call with the cumulative cost, calls and cost per feature, calls and mean duration
+    per tool.
+  - *Across sessions:* one point per app session for a check (quality, grounding, citations, seconds, cost)
+    with the rolling median, marked where the model, prompt or retrieval changed.
+  - *Evaluation runs:* a run of the evaluation suite (`pytest tests/evals --evals`, another program) as it
+    runs: progress, API calls and cost so far, time left, and each score's running mean per condition.
+
+  While an answer is being written the dashboard cannot refresh (the app does one thing at a time per
+  window); in developer mode the answer instead shows its own **live trace**: each model and tool call as it
+  starts and ends, with tokens, cost and what it is waiting for. The trace stays under the answer as *Trace*.
 - **Parameters:** the settings in effect, as text you can copy: chat model, temperature, token limit, system
   prompt and judge model; embedding model, chunk size and overlap, number of chunks and documents, the laws in
   use; retrieval strategy, top k, query translation, matches shown, passages given to the assessment, tool-step
@@ -171,10 +190,40 @@ you learned of it. For compensation, give your monthly gross salary.
 - **App log:** the end of `logs/app.jsonl` (one JSON object per line), filtered by level, event and text (an
   id, a model or a tool), with counts and a download. Select a line to see every line of its answer: the model
   calls, tool calls with their duration, and the result. The log holds ids, counts and timings, never your text.
-- **Evaluations:** the saved runs of the evaluation harness: pick one to see its headline metrics (with the
-  change against the previous run of the same kind), a chart per configuration with each metric's pass
-  threshold as a red tick, a chart of one metric over all runs of that kind against its threshold, and the
-  results per question; select a question to see each score against its threshold with the judge's reason.
+- **Evaluations**, in four views:
+  - *Baseline & re-runs:* the experiments (E1 system prompt, E2 retrieval, E3 model, E4 embedding model,
+    E5 chunking). For a run: whether the factor mattered (difference to the reference condition with its 95%
+    interval, as a table and a forest plot), the spread per condition, one line per question across the
+    conditions, every metric per question with a heatmap, for E1 the guardrail's confusion matrix, how far two
+    measures of the same thing agree, for E3 the best model per metric and cost against quality. A re-run is
+    compared with the frozen baseline: *non-inferior*, *inconclusive* or *regressed*.
+  - *Human review:* for experts: rate a blind sample of a frozen experiment's answers on the same statements as
+    the judge (plus the action and legal correctness), one answer at a time with a pseudonym, resumable; then
+    the results per condition, against the judge and between reviewers; a task log and the usability
+    questionnaire (SUS).
+  - *Production monitor:* the checks of every answer (see [Production evaluation](#production-evaluation)):
+    this session's answers, a review list of failed checks and low ratings, the queue of feedback waiting for
+    review (accept, edit or reject), the trend over sessions with marks where the model, prompt or retrieval
+    changed, and the smoke tests.
+  - *All runs:* every saved run of the evaluation harness: headline metrics (with the change against the
+    previous run of the same kind), a chart per configuration with each metric's pass threshold as a red tick,
+    a chart of one metric over all runs, and the results per question with the judge's reasons.
+
+### Production evaluation
+
+*Settings → Developer → Production evaluation* (on by default) checks every answer in the background; the
+answer is shown first, and a failed check never affects the chat.
+
+- **Free checks** on every answer, in code: do the citations [n] exist, is every § named in a cited passage,
+  is there a *Result:* line and the notice, were the tool arguments right, did a tool fail.
+- **Judged checks** on a share of the answers (*Share of answers judged*, 100% by default) until the **daily
+  judge budget** (US$ 1 by default) is spent: answer quality (six criteria) and how well the answer is
+  grounded in its passages. The judge model receives the question, the answer and the passages, like the
+  answer call did.
+- **Smoke test:** once a baseline exists, when the app starts with a new configuration (model, prompt, retrieval, embedding model or
+  documents), eight fixed questions are answered and compared with the baseline, about US$ 0.10.
+
+Only scores are stored (`evaluation/results/monitor/`), no text.
 
 Switch on **Developer mode** there to get a **</>** button in the top bar, which opens the same panel as a
 drawer on the right, over the session.
@@ -312,6 +361,29 @@ the answers. Evaluations 2 and 3 show their expected cost before you start.
 evaluation)* and give each answer one to five stars. The app then shows your average, the judge's average and
 how often you and the judge are at most one star apart. This tells you how far you can trust the judge. The
 CSV download includes your stars.
+
+## Rating answers and sessions
+
+- **Stars** under an answer: how satisfied you are with it, one click.
+- After the stars, **one more statement** (optional), a different one for each answer, e.g. *It tells me what
+  to do next* or *I trust this answer*, from *strongly disagree* to *strongly agree* (or *can't judge*).
+- After one or two stars, **What was the problem?**: pick one or more reasons (wrong law, missed facts, wrong
+  deadline or amount, sources, too long, didn't answer).
+- **How was this session?** (below the answers, about 20 seconds, optional): four statements on the session; in
+  some sessions two more on the app as a whole. *Not now* hides it for this session.
+
+Only the numbers and the chosen reasons are stored, no text. They show, with the judge's scores, in
+*Settings → Developer* (*Production monitor* and *Live*).
+
+## Feedback on an answer
+
+Under every answer, next to the stars, **Feedback on this answer** opens two optional fields (*What was wrong
+or missing?*, *What would the correct answer be?*) and a checkbox, **unticked by default**: *Use this question
+and my feedback to evaluate and improve the assistant*. Without the tick only your stars and whether you wrote
+a correction are recorded, as numbers. With the tick, the question, the answer and your correction are saved
+on the server running the app (`evaluation/production/`, never in the repository) for a person to review; an
+accepted correction becomes a test question for later evaluations. Do not tick it if the question holds
+personal data you do not want kept.
 
 ## Privacy and cost
 

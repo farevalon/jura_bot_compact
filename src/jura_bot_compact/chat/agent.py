@@ -25,6 +25,7 @@ from langchain_core.runnables import RunnableConfig
 
 from jura_bot_compact.chat.safety import CANARY, check_answer
 from jura_bot_compact.chat.tools import ToolContext, build_tools
+from jura_bot_compact.core import live
 from jura_bot_compact.core.config import MAX_HISTORY_TURNS, MAX_TOOL_STEPS, NO_RAG_PROMPT
 from jura_bot_compact.core.logs import log_event
 from jura_bot_compact.core.prompts import load_prompt
@@ -99,6 +100,7 @@ def run_agent(
         messages.append(reply)
         for call in reply.tool_calls:
             on_event(f"Calling `{call['name']}`")
+            live.emit("tool_start", tool=call["name"], args=live.short(call["args"]))
             before, tool_started, error = len(ctx.steps), time.monotonic(), None
             if call["name"] not in tools:
                 output = f"Error: unknown tool {call['name']!r}. Available: {', '.join(tools)}."
@@ -125,8 +127,29 @@ def run_agent(
             results = "\n\n".join(str(m.content) for m in messages if isinstance(m, ToolMessage))
             final = HumanMessage(f"{FINAL_NUDGE}\n\nTool results so far:\n\n{results}")
             reply = llm.invoke([*(m for m in messages if not _has_tool_calls(m)), final], config=config)
+    if not str(reply.content).strip():
+        log_empty_reply(reply)
+        if (getattr(reply, "response_metadata", None) or {}).get("finish_reason") == "length":
+            # Every output token went into reasoning (seen with Claude Haiku 5.5 without retrieval): ask once
+            # more with reasoning off, so the answer gets the token budget.
+            retry = model.bind(extra_body={"usage": {"include": True}, "reasoning": {"enabled": False}})
+            reply = retry.invoke(messages, config=config)
+            log_event(log, "empty_answer_retried", answered=bool(str(reply.content).strip()))
     answer = check_answer(str(reply.content).strip()) or "Sorry, I could not produce an answer."
     return AgentResult(answer, ctx.steps, ctx.sources, round(time.monotonic() - started, 1))
+
+
+def log_empty_reply(reply: BaseMessage) -> None:
+    """Why the model returned no text: finish reason and token counts (no text), e.g. `length` with every output
+    token spent on reasoning."""
+    meta = getattr(reply, "response_metadata", None) or {}
+    usage = meta.get("token_usage") or {}
+    details = usage.get("completion_tokens_details") or {}
+    log_event(
+        log, "empty_answer", logging.WARNING, finish_reason=meta.get("finish_reason"),
+        output_tokens=usage.get("completion_tokens"), reasoning_tokens=details.get("reasoning_tokens"),
+        content_type=type(reply.content).__name__, tool_calls=len(getattr(reply, "tool_calls", None) or []),
+    )  # fmt: skip
 
 
 def laws_in(ctx: ToolContext) -> str:

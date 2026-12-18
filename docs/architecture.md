@@ -374,11 +374,49 @@ system prompt evaluation tests the prompt's rules directly (see [Evaluation](#ev
 German questions to compare across languages. Every evaluation runs on **jura_bot's corpus only**:
 `kb.subset(kbm.corpus_names())` (`KnowledgeBase.subset` copies the vectors of the named documents and builds
 its own BM25 index), so the related laws and the user's documents are left out and the results compare with
-jura_bot and with earlier runs. The judge is `config.JUDGE_MODEL` (`anthropic/claude-haiku-5.5`); when the chat
-model is the judge model itself, as with the default chat model (Claude Haiku 5.5 since 2026-12-17, see the
-[evaluation report](evaluation-report.md#33-synthetic-goldens-run-blocked)), `FALLBACK_JUDGE_MODEL`
-(`deepseek/deepseek-v4.1-flash`) judges instead, so no model judges its own answers. Judges run without
+jura_bot and with earlier runs. The chat model is Claude Haiku 5.5 (the default since 2026-12-17, see the
+[evaluation report](evaluation-report.md#33-synthetic-goldens-run-blocked)) and the judge is
+`config.JUDGE_MODEL` (`deepseek/deepseek-v4.1-flash`, fixed since 2026-12-18); when the chat model is the judge
+model itself, `FALLBACK_JUDGE_MODEL` (`google/gemini-3.1-flash-lite`) judges instead, so no model judges its own
+answers. Judges run without
 reasoning where the provider allows it (`config.REASONING_SWITCH_MODELS`).
+
+**Two tiers** (design and results in the [evaluation report](evaluation-report.md#11-baseline-experiments-and-production-evaluation)):
+
+- **Baseline** (`tests/evals/`, run once, then on demand): five experiments, each changing one factor on the
+  same cases (paired design): E1 system prompt (`test_answer_quality.py`, the six-criteria judge
+  `prompts/answer_quality_judge.md` and guardrail / key-aspect / ground / § recall and precision in
+  `evaluation/rubric.py`), E2 retrieval strategy (`test_rag_session.py`, RAGAS and DeepEval on the same
+  answers), E3 model with the agent evaluation (`test_model_comparison.py`, labelled tool calls in
+  `evaluation/agent_expectations.json`), E4 embedding model and E5 chunking (`test_retrieval_variants.py`,
+  retrieval first, answers only for variants that pass). Statistics in `core/diagnostics.py`: mean ± SD,
+  median [IQR], percentile bootstrap, paired differences with the case as the unit (`paired_delta`), the
+  non-inferiority verdict against the frozen baseline (`evaluation/baseline.py`, `--freeze-baseline`,
+  `--compare-baseline`). The judge is stored per run; runs are compared only with the same judge and dataset.
+- **Production** (`evaluation/production.py`, called by `main.py`): free checks on every answer
+  (`monitor.free_checks`), judged checks in a background thread pool, sampled and within a daily budget
+  (`monitor.judged_checks`, `prompts/grounding_judge.md`), user feedback as candidate goldens with consent
+  (`evaluation/feedback.py`, scored against the correction with `monitor.referenced_checks`, reviewed in the
+  developer panel), and a smoke test of 8 cases per new configuration (`evaluation/smoke.py`). Scores only,
+  as JSON lines per app session in `evaluation/results/monitor/`; feedback text only in the gitignored
+  `evaluation/production/`. The views are in `ui/evaluation_panel.py`.
+- **Human evaluation** (`evaluation/survey.py`, report section 11.4a): one Likert instrument in both tiers;
+  experts review a blind sample of a frozen run in `ui/human_review.py` (`evaluation/results/human/`), users
+  rate under each answer (stars, one rotating statement, reasons) and per session (`main.py`:
+  `survey_under_answer`, `session_check`); stored as monitor kinds `survey` and `survey_session`, shown in the
+  Production monitor and the Live dashboard next to the judge's scores (production judges keep the raw 1–5
+  criterion scores for this).
+- **Live dashboard** (developer mode, `core/live.py` + `ui/live_dashboard.py`): a `FeedHandler` on the root
+  logger copies every `log_event` into an in-memory ring buffer (`live.FEED`, 5,000 events, seeded once from
+  `logs/app.jsonl` after a restart); `live.emit` adds events that are not logged (`llm_start` from
+  `UsageCallback.on_chat_model_start`, `tool_start` with the shortened arguments from the agent loop). The
+  production judges run in pool threads, so `_judged` sets the session and answer ids (`log_context`) and logs
+  `evaluation_queued` / `evaluation_done`. Streamlit runs one script per session at a time, so a timed fragment
+  cannot refresh while an answer is written: the answer shows its own trace through `FEED.watch` (a listener
+  for its thread) and keeps it as `msg["trace"]`; the *Live* tab refreshes with
+  `st.fragment(run_every=...)` between answers. Evaluation runs are another process: `run_parallel` calls
+  `live.task_done`, and the `live_progress` fixture in `tests/evals/conftest.py` writes one line per task
+  (numeric scores, calls, cost; no text) to `evaluation/results/live/`, which the *Evaluation runs* view reads.
 
 Besides these in-app evaluations, `tests/evals/` is a pytest harness with DeepEval (answer-quality
 regression and adversarial tests per system prompt) and RAGAS (RAG metrics per retrieval strategy); see

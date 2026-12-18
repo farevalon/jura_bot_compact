@@ -10,6 +10,7 @@ from typing import Any
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.outputs import LLMResult
 
+from jura_bot_compact.core import live
 from jura_bot_compact.core.logs import log_event
 
 log = logging.getLogger(__name__)
@@ -70,6 +71,9 @@ class UsageCallback(BaseCallbackHandler):
 
     def __init__(self, tracker: UsageTracker, model: str, feature: str):
         self.tracker, self.model, self.feature = tracker, model, feature
+
+    def on_chat_model_start(self, serialized: dict[str, Any], messages: list[list[Any]], **kwargs: Any) -> None:
+        live.emit("llm_start", feature=self.feature, model=self.model, messages=sum(len(m) for m in messages))
 
     def on_llm_end(self, response: LLMResult, **kwargs: Any) -> None:
         usage = (response.llm_output or {}).get("token_usage")

@@ -5,6 +5,78 @@ All notable changes to this project are documented here, in the
 
 ## [Unreleased]
 
+### Evaluation: baseline experiments and production evaluation ([#23](https://github.com/farevalon/jura_bot_compact/pull/23), not merged yet)
+
+#### Added
+
+- **Baseline experiments** (`tests/evals/`, run once and on demand; each changes one factor on the same
+  cases): E1 system prompt (`test_answer_quality.py`, six-criteria judge `prompts/answer_quality_judge.md`,
+  16 rubric cases in `evaluation/rubric_cases.py`, guardrail / key-aspect / ground / § recall and precision in
+  `evaluation/rubric.py`); E2 retrieval strategy (`test_rag_session.py`, RAGAS, DeepEval and GEval with fixed
+  evaluation steps on the same answers; `.dataset.json` extended from 5 to 20 goldens); E3 model comparison
+  with the agent evaluation (`test_model_comparison.py`, labelled tool calls in
+  `evaluation/agent_expectations.json`, `tool_checks.labelled_checks`, DiscreteMetric diagnostics, best fit,
+  cost); E4 embedding model and E5 chunking (`test_retrieval_variants.py`, retrieval stage first, answers with
+  `--with-answers` only for variants that pass).
+- **Statistics** in `core/diagnostics.py`: mean ± SD, median [IQR], percentile bootstrap with 10,000
+  resamples, paired differences per case, non-inferiority verdicts, run and ablation tables, agreement.
+  Baselines are frozen per experiment (`evaluation/baseline.py`, `--freeze-baseline`, `--compare-baseline`).
+- **Production evaluation** (`evaluation/production.py`, `monitor.py`, `feedback.py`, `smoke.py`): free checks
+  on every answer, judged checks in the background (sampled, daily budget, `prompts/grounding_judge.md`), a
+  feedback form under each answer whose corrections become candidate goldens only with an opt-in tick, a review
+  queue, and a smoke test of 8 cases per new configuration. *Settings → Developer → Production evaluation*.
+- **Developer panel → Evaluations:** *Baseline & re-runs* and *Production monitor* views
+  (`ui/evaluation_panel.py`): forest, box, paired, heatmap, confusion, agreement scatter, Pareto,
+  non-inferiority and trend charts.
+- **Live dashboard** (developer mode, new first tab *Live*; `core/live.py`, `ui/live_dashboard.py`): the setup
+  of model, embeddings and retrieval with a viewer for the system prompt in use (and every other prompt); this
+  session's event stream (model calls, tool calls, evaluations), running totals, the checks of each answer
+  filling in as the background judges finish, and charts (tokens and cumulative cost, calls and cost per
+  feature, tools); the trend across sessions; the progress of a running pytest evaluation (running means per
+  condition, calls, cost, time left; `evaluation/results/live/`). Refreshes every 2–15 s between answers; in
+  developer mode each answer shows its own live trace while it is written and keeps it as *Trace*. The panel's
+  tabs now render only while open.
+- **Human evaluation in both tiers** (`evaluation/survey.py`): one instrument, the judge's six criteria plus
+  trust and sources as labelled 5-point Likert statements (EN/DE). Baseline: *Developer → Evaluations → Human
+  review* for 1–3 experts, a blind and shuffled sample of a frozen run (40 answers, 10 repeated), with the
+  action, legal correctness and problems; agreement with the judge (weighted kappa, bias, Spearman) and between
+  reviewers (Krippendorff's alpha); a task log and the SUS questionnaire. Production: after the stars one
+  rotating statement and, on 1–2 stars, problem chips under each answer; a skippable session check (four
+  items, UMUX-Lite in about one session in five). *Production monitor → Human ratings* and the Live dashboard
+  show response rate, ratings, problems, human vs judge and what goes with satisfaction; trends per session.
+- **Best practices** page (`docs/best-practices.md`): the project's practices for frontend, backend, LLM
+  access, RAG, agent, safety, observability, evaluation, testing and documentation, written for any LLM app.
+- **Future features** page (`docs/future-features.md`): anonymization of cases and queries, voice chat,
+  authentication, graph RAG, alternatives to plain RAG (CAG, KAG, neuro-symbolic), MCP.
+- **Chunking variants** (`config.CHUNKINGS`, `chunking=` on the knowledge-base build; the app's default is
+  unchanged) and per-question retrieval metrics (`retrieval.question_rows`).
+
+#### Fixed
+
+- **Empty answers when the model reasons too long** (E2: 12 of 40 No-RAG answers): Claude Haiku 5.5 spent all
+  3,000 output tokens on reasoning and returned no text (`finish_reason: length`). The agent now asks once more
+  with reasoning off, and logs the finish reason and token counts of an empty reply (`empty_answer`).
+
+### Changed
+
+- **Judge:** DeepSeek V4.1 Flash is now `config.JUDGE_MODEL` for every evaluation (chat model Claude Haiku 5.5);
+  Gemini 3.1 Flash Lite (`FALLBACK_JUDGE_MODEL`) judges DeepSeek's own answers and is E3's second judge. It
+  also replaces Gemini 4 Hydrogen, which the account's OpenRouter guardrail blocks, in the model selector and
+  in E3 (models that cannot switch reasoning off were ruled out by a probe, $0.011).
+- **Statute goldens:** `tests/evals/synthetic_statutes.json`, 10 drafts from AGG sections (two expected outputs
+  corrected, see the evaluation report 2.2.4).
+- **Embedding model:** Qwen3 Embedding 8B replaces BAAI bge-m3, which the guardrail blocks, in the settings and
+  as E4's second model.
+- **Answer-quality judge:** the action (answer / decline / ask back) is the answer's primary move, decided by
+  its opening and conclusion: E1 labelled declines and ask-backs that go on to explain as "answer" (16 of 22
+  guardrail misses), then "ask back" was narrowed to asking for facts *instead of* assessing (a reasoned
+  "undecidable" assessment is an answer). Run files keep answers up to 20,000 characters (was 4,000), and
+  `scripts/rejudge.py` re-judges a saved E1 run and can freeze it (`experiments.rejudge_tasks`).
+- `evaluation/prompt_checks.json` and `scope_cases.json` carry an `expected_action`; `dataset_version()` includes
+  the rubric cases.
+
+**OpenRouter usage:** judge probes 10 calls, $0.011 (source: OpenRouter's reported cost per call; rejected calls are free); statute goldens $0.037 (source: DeepEval's cost report); E1 baseline 1,389 calls, $0.448, its re-run with the fixed judge prompt 1,383 calls, $0.445, and the re-judging of those answers with the final judge prompt 159 calls, $0.048; E2 baseline 8,453 calls, $3.13; E3 and E4/E5 stopped at their first calls when the API key reached its $15 limit; E3 reduced: a first run stopped at its $0.45 cap without results ($0.457), the second ($0.340; GPT-6 Luna refused) was resumed from its stored answers for the scoring ($0.106); No-RAG probes $0.014, No-RAG re-run $0.093, smoke test $0.031, E4/E5 retrieval stage $0.293 (source: the app's usage tracker in the run files and the runs' terminal summaries). Tests use fake models. Coding-assistant tokens are not included.
+
 ### New interface: language and appearance switches, Library, follow-up suggestions, copy and report ([#12](https://github.com/farevalon/jura_bot_compact/pull/12), not merged yet)
 
 #### Added
