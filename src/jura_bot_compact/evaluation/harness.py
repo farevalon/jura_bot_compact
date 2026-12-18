@@ -160,8 +160,10 @@ def write_report(
     return path
 
 
-def sample_texts(sample: Sample, limit: int = 4000) -> dict[str, Any]:
-    """The answer and its tool calls for a report's detail view (evaluation questions only, never user text)."""
+def sample_texts(sample: Sample, limit: int = 20_000) -> dict[str, Any]:
+    """The answer and its tool calls for a report's detail view and for re-judging a run without answering again
+    (evaluation questions only, never user text). The limit is above the longest answers (about 6,000
+    characters), so the conclusion and the Result line are kept."""
     return {"answer": sample.answer[:limit], "tool_calls": sample.tool_calls}
 
 
