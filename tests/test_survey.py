@@ -167,3 +167,10 @@ def test_production_view_shows_human_ratings(tmp_path):
     assert any("UMUX-Lite (0-100)" in set(df.value.get("item", [])) for df in at.dataframe)
     at.segmented_control(key="prod_metric_t").set_value("csat").run()
     assert not at.exception
+
+
+def test_spearman_needs_no_scipy():
+    assert survey.spearman([1, 2, 3, 4], [10, 20, 30, 40]) == 1.0
+    assert survey.spearman([1, 2, 3], [3, 2, 1]) == -1.0
+    assert survey.spearman([1, 1, 2, 2], [1, 2, 1, 2]) == 0.0  # ties get average ranks
+    assert survey.spearman([2, 2, 2], [1, 2, 3]) is None

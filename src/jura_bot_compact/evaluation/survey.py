@@ -24,6 +24,7 @@ import hashlib
 import json
 import random
 from collections import Counter
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -176,7 +177,7 @@ def judge_agreement(rows: list[dict[str, Any]], items: list[str] = JUDGE_CRITERI
             table.append({"criterion": item, "n": 0})
             continue
         human, judge = zip(*pairs, strict=True)
-        rho = pd.Series(human).corr(pd.Series(judge), method="spearman") if len(pairs) > 2 else None
+        rho = spearman(human, judge) if len(pairs) > 2 else None
         table.append(
             {
                 "criterion": item,
@@ -184,10 +185,20 @@ def judge_agreement(rows: list[dict[str, Any]], items: list[str] = JUDGE_CRITERI
                 "kappa": weighted_kappa(pairs),
                 "within_one": round(sum(abs(a - b) <= 1 for a, b in pairs) / len(pairs), 3),
                 "bias": round(float(np.mean(judge) - np.mean(human)), 3),
-                "rho": None if rho is None or pd.isna(rho) else round(float(rho), 3),
+                "rho": rho,
             }
         )
     return table
+
+
+def spearman(x: Sequence[float], y: Sequence[float]) -> float | None:
+    """Spearman's rho with average ranks for ties (Pearson on the ranks), without scipy; None when either side is
+    constant. pandas' `corr(method="spearman")` would need scipy, which only the eval group installs."""
+    rx = pd.Series(x, dtype=float).rank().to_numpy()
+    ry = pd.Series(y, dtype=float).rank().to_numpy()
+    if len(rx) < 2 or rx.std() == 0 or ry.std() == 0:
+        return None
+    return round(float(np.corrcoef(rx, ry)[0, 1]), 3)
 
 
 def drivers(rows: list[dict[str, Any]], target: str, features: list[str]) -> list[dict[str, Any]]:
@@ -202,9 +213,8 @@ def drivers(rows: list[dict[str, Any]], target: str, features: list[str]) -> lis
         if len(pairs) < 3:
             continue
         a, b = zip(*pairs, strict=True)
-        rho = pd.Series(a).corr(pd.Series(b, dtype=float), method="spearman")
-        if not pd.isna(rho):
-            table.append({"feature": name, "n": len(pairs), "rho": round(float(rho), 3)})
+        if (rho := spearman(a, b)) is not None:
+            table.append({"feature": name, "n": len(pairs), "rho": rho})
     return sorted(table, key=lambda r: -abs(r["rho"]))
 
 
