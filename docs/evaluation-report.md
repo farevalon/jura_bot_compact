@@ -576,11 +576,9 @@ only for the variants whose context recall is not significantly worse than the r
   2026-12-18), DeepSeek V4.1 Flash, Gemini 3.1 Flash Lite. Mistral Large 4 is left out for cost (its answers
   alone ≈ $0.55) and is future work. A first run with three models stopped at its cost cap ($0.46, no results
   kept; checkpoints were added after it, so a stopped run now resumes).
-- **Switch to Luna** for the rest (E4/E5, the smoke test and the app's default chat model) if Luna is
-  *comparable* to Haiku in E3: non-inferior on answer quality (overall; paired Δ, lower bound of the 95%
-  interval above −0.05) and on tool match and parameter match (margin 0.10 each), on the same 22 cases.
-  Otherwise Haiku stays. The No-RAG re-run stays on Haiku either way, as it is paired with E2's Haiku answers;
-  E1 and E2 stay Haiku baselines and are labelled so. Scorers (`--eval-scorers verdicts,judge`): the deterministic tool checks, the RAGAS
+- **Chat model for the rest: Claude Haiku 5.5**, decided while E3 was running and before its results were
+  read (a rule to switch to Luna if comparable was dropped). E4/E5, the No-RAG re-run and the smoke test use
+  Haiku, so every baseline describes the same pipeline; E3 reports how Luna compares, for a later decision. Scorers (`--eval-scorers verdicts,judge`): the deterministic tool checks, the RAGAS
   DiscreteMetric verdicts and the answer-quality judge, which is what H4 names; RAGAS and DeepEval RAG metrics
   are not run, as E2 measured both on 140 answers of the same pipeline. DeepSeek's answers are also judged by
   Gemini 3.1 Flash Lite (`overall_crosscheck`).
