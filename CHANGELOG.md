@@ -59,7 +59,7 @@ All notable changes to this project are documented here, in the
 - `evaluation/prompt_checks.json` and `scope_cases.json` carry an `expected_action`; `dataset_version()` includes
   the rubric cases.
 
-**OpenRouter usage:** judge probes 10 calls, $0.011 (source: OpenRouter's reported cost per call; rejected calls are free); statute goldens $0.037 (source: DeepEval's cost report); E1 baseline 1,389 calls, $0.448 (source: the app's usage tracker in the run file). Tests use fake models. Coding-assistant tokens are not included.
+**OpenRouter usage:** judge probes 10 calls, $0.011 (source: OpenRouter's reported cost per call; rejected calls are free); statute goldens $0.037 (source: DeepEval's cost report); E1 baseline 1,389 calls, $0.448, and its re-run with the fixed judge prompt 1,383 calls, $0.445 (source: the app's usage tracker in the run files). Tests use fake models. Coding-assistant tokens are not included.
 
 ### New interface: language and appearance switches, Library, follow-up suggestions, copy and report ([#12](https://github.com/farevalon/jura_bot_compact/pull/12), not merged yet)
 
