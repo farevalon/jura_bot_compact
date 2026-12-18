@@ -33,6 +33,7 @@ AGREEMENT_PAIRS = [  # (deterministic or first measure, judge or second measure)
     ("ragas:answer_relevancy", "deepeval:Answer Relevancy"),
     ("ragas:faithfulness", "faithfulness_verdict_pass"),
     ("overall", "overall_crosscheck"),
+    ("overall", "expert:overall"),  # the judge against the human expert on the same answers
 ]
 BEST_FIT = ["tool_match", "param_match", "selection_f1", "ragas:faithfulness", "geval:Legal correctness", "overall"]
 LOWER_IS_BETTER = {"cost", "seconds", "over_refusal", "missed_guardrail", "ground_false_positive"}
@@ -378,8 +379,12 @@ def render_baseline(folder: Path, key: str) -> None:
         picked = st.selectbox("Run", files, format_func=labels.get, key=f"exp_run_{key}")
     data = load(folder / picked)
     rows = [r for r in data.get("rows", []) if not r.get("error")]
+    reviews = survey.expert_reviews(folder, picked) if experiment == "answer_quality" else []
+    rows = survey.with_expert(rows, reviews) if reviews else rows
     preferred = [
         *QUALITY_METRICS,
+        "expert:overall",
+        "expert:legal",
         "guardrail_correct",
         "tool_match",
         "param_match",
@@ -472,6 +477,9 @@ def render_baseline(folder: Path, key: str) -> None:
             260,
         )
 
+    if reviews:
+        _render_expert_comparison(rows, reviews, key)
+
     pairs = [(a, b) for a, b in AGREEMENT_PAIRS if any(a in r for r in rows) and any(b in r for r in rows)]
     if pairs:
         st.markdown("**Do the measures agree?** Same property, two measures (agreement for pass/fail, Spearman rho)")
@@ -513,6 +521,38 @@ def render_baseline(folder: Path, key: str) -> None:
             "series": [{"type": "line", "name": c, "encode": {"x": "run", "y": c}} for c in wide.columns],
         }
         _chart(spec, f"exp_history_{key}", f"{metric} per run and condition over time", 260)
+
+
+def _render_expert_comparison(rows: list[dict[str, Any]], reviews: list[dict[str, Any]], key: str) -> None:
+    """The human expert next to the automatic evaluations, on the answers the expert rated."""
+    rated = [r for r in rows if "expert:overall" in r]
+    experts = len({r.get("reviewer") for r in reviews})
+    st.markdown(
+        f"**Human expert vs the other evaluations** ({len(rated)} answers rated by {experts} expert(s), "
+        f"condition {', '.join(sorted({str(r.get('condition')) for r in rated}))}; all on 0-1)"
+    )
+    table = pd.DataFrame(survey.expert_comparison(rows))
+    st.dataframe(
+        table,
+        hide_index=True,
+        key=f"exp_expert_{key}",
+        alt="Each automatic measure's mean on the rated answers, the expert's mean, and its rank correlation with "
+        "the expert's overall rating and legal correctness",
+        column_config={
+            "mean": st.column_config.ProgressColumn("automatic mean", min_value=0, max_value=1, format="%.2f"),
+            "expert mean": st.column_config.ProgressColumn(min_value=0, max_value=1, format="%.2f"),
+        },
+    )
+    with st.container(horizontal=True):
+        for name, column in (("Expert overall", "expert:overall"), ("Judge overall", "overall"),
+                             ("Expert: legally correct", "expert:legal")):  # fmt: skip
+            values = [r[column] for r in rated if isinstance(r.get(column), int | float)]
+            st.metric(name, f"{np.mean(values):.3f}" if values else "-", border=True)
+    st.caption(
+        "Same level, different spread: when both rate almost every answer 4-5, the correlations (rho) are close "
+        "to 0 because there is little to rank. The deterministic checks (sections, guardrail) measure what a 1-5 "
+        "quality rating does not."
+    )
 
 
 def _render_rerun(

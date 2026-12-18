@@ -190,17 +190,24 @@ you learned of it. For compensation, give your monthly gross salary.
 - **App log:** the end of `logs/app.jsonl` (one JSON object per line), filtered by level, event and text (an
   id, a model or a tool), with counts and a download. Select a line to see every line of its answer: the model
   calls, tool calls with their duration, and the result. The log holds ids, counts and timings, never your text.
-- **Evaluations**, in four views:
+- **Evaluations** (the frozen baseline is here; the run marked *· baseline* in *Baseline & re-runs* is the
+  reference), in five views:
   - *Baseline & re-runs:* the experiments (E1 system prompt, E2 retrieval, E3 model, E4 embedding model,
     E5 chunking). For a run: whether the factor mattered (difference to the reference condition with its 95%
     interval, as a table and a forest plot), the spread per condition, one line per question across the
     conditions, every metric per question with a heatmap, for E1 the guardrail's confusion matrix, how far two
     measures of the same thing agree, for E3 the best model per metric and cost against quality. A re-run is
-    compared with the frozen baseline: *non-inferior*, *inconclusive* or *regressed*.
-  - *Human review:* for experts: rate a blind sample of a frozen experiment's answers on the same statements as
-    the judge (plus the action and legal correctness), one answer at a time with a pseudonym, resumable; then
-    the results per condition, against the judge and between reviewers; a task log and the usability
-    questionnaire (SUS).
+    compared with the frozen baseline: *non-inferior*, *inconclusive* or *regressed*. For E1 the expert's
+    ratings are part of the run (`expert:*` metrics) with a table *Human expert vs the other evaluations*.
+  - *Expert: knowledge base:* for an expert: rate 30 of the 100 synthetic case notes (a fixed sample), one at a
+    time with a pseudonym, resumable, on three statements from 1 strongly disagree to 5 strongly agree (the case
+    is realistic; the facts are clear and complete; its legal assessment and result are correct). Then the
+    results per statement and *Freeze as part of the baseline*.
+  - *Expert: chatbot:* rate the chatbot's answers to 30 test cases from the frozen baseline (system prompt,
+    Claude Haiku 5.5, hybrid retrieval) on the judge's six statements and "It is legally correct", all
+    required; then the results, the agreement with the judge and *Freeze as the baseline's human reference*.
+    Both parts also come as one Excel workbook with two tabs (`uv run python scripts/expert_workbooks.py
+    export`; `import FILE` reads the filled file back).
   - *Production monitor:* the checks of every answer (see [Production evaluation](#production-evaluation)):
     this session's answers, a review list of failed checks and low ratings, the queue of feedback waiting for
     review (accept, edit or reject), the trend over sessions with marks where the model, prompt or retrieval

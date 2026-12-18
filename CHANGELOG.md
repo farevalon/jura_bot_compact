@@ -5,7 +5,50 @@ All notable changes to this project are documented here, in the
 
 ## [Unreleased]
 
-### Baseline reference committed ([#24](https://github.com/farevalon/jura_bot_compact/pull/24), not merged yet)
+### Expert evaluation, complete baseline and evaluation limitations ([#25](https://github.com/farevalon/jura_bot_compact/pull/25))
+
+#### Changed
+
+- **Requirements map** (`docs/requirements.md`): test count, evaluation sets, the frozen baseline and the
+  limitations updated to the 2026-12-18 results (retrieval, legal correctness, citations, guardrails, judge
+  not yet checked against people).
+- **Baseline reference:** precision and recall per level (answer content, guardrail, passages, gold pages,
+  tool selection) and a link to the limitations.
+
+#### Added
+
+- **Expert evaluation with the baseline parameters**, Likert statements only (1–5, all required, no text), in
+  two parts under *Developer → Evaluations*: *Expert: knowledge base* (new, `ui/knowledge_review.py`: 30 of the
+  100 synthetic case notes, `config.KB_SAMPLE`; realistic, clear and complete, legally correct) and *Expert:
+  chatbot* (`ui/human_review.py`: the answers to 30 test cases of the frozen E1 run in the `system` / Claude
+  Haiku 5.5 / hybrid configuration, `config.HUMAN_SAMPLE`, `HUMAN_CONDITION`; the judge's six criteria and legal
+  correctness). Both freeze into `evaluation/baselines/` (`survey.human_reference`,
+  `survey.knowledge_summary`). Replaces the earlier sample over all prompts (40 + 10 repeats) with its optional
+  items, the action, reasons, comments and the usability questionnaire.
+- **Expert evaluation results** (one expert, *Experta*, 2026-12-18), frozen with the baseline
+  (`evaluation/baselines/human_knowledge_base.json`, `human_answer_quality.json`): case notes realistic 0.98,
+  legally correct 0.88, clear 0.84; baseline answers 0.93–0.99, legally correct 0.95; expert and judge agree on
+  the level (0.951 vs 0.942), kappa ≈ 0 at the ceiling (`docs/baseline.md`).
+- **The complete baseline in the repo:** the five frozen runs with every answer and the judges' reasons
+  (`config.PUBLISH_TEXTS`, was scores only) and the raw expert ratings (`evaluation/baselines/human/`,
+  with the reviewer's pseudonym; `survey.publish_ratings`), so the baseline can be re-judged and reviewed from
+  a fresh clone (`baseline.run_path`). The folder is EUPL-1.2 like the rest of `evaluation/`.
+- **The expert next to the other evaluations:** in *Baseline & re-runs*, E1's rows carry the expert's ratings
+  (`expert:*` metrics) and a table compares them with every judge criterion and deterministic check; the §
+  check follows the expert's legal rating best (rho 0.62).
+- **Excel workbook** for the same evaluation, two tabs with one row per case and a drop-down per statement
+  (`scripts/expert_workbooks.py export` / `import FILE`; `openpyxl` as a dev dependency).
+- **Where to see the baseline:** user guide and `docs/baseline.md` name the views (*Baseline & re-runs*,
+  *Expert: knowledge base*, *Expert: chatbot*, *Production monitor*).
+- **Limitations of the baseline** (evaluation report §11.8): judge validation, ceiling, faithfulness metrics,
+  sample size and noise, multiple comparisons, one judge vendor, English only, draft datasets, security outside
+  the frozen baseline, model coverage, corpus, synthetic goldens, no production data.
+
+**OpenRouter usage:** 0 calls, 0 tokens, $0.0000 (source: no API calls in this PR; the expert evaluation rated
+answers saved from the frozen E1 run).
+Coding-assistant tokens are not included.
+
+### Baseline reference committed ([#24](https://github.com/farevalon/jura_bot_compact/pull/24), merged 2026-12-18)
 
 #### Added
 

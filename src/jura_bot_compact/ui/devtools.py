@@ -8,7 +8,9 @@ follows the usual practice for its kind of data:
 - Tool log: one row per tool call, grouped by answer, with arguments, a short result and its duration.
 - App log: the structured log (`logs/app.jsonl`) filtered by level, event and text; selecting a line shows
   every line of its answer, i.e. the answer's trace.
-- Evaluations: three views. *Baseline & re-runs* and *Production monitor* are in `ui/evaluation_panel.py`;
+- Evaluations: five views; the expert evaluation with the baseline parameters, Likert statements only:
+  *Expert: knowledge base* (`ui/knowledge_review.py`) and *Expert: chatbot* (`ui/human_review.py`).
+  *Baseline & re-runs* and *Production monitor* are in `ui/evaluation_panel.py`;
   *All runs*: pick a suite; each metric over its runs (95% interval band, pass threshold; click a point to
   open that run); for the open run: headline metrics with the change against the previous run, a chart per
   configuration with the thresholds, 95% confidence intervals with a pass / fail / uncertain verdict, a
@@ -30,6 +32,7 @@ from jura_bot_compact.core.logs import LOG_FILE
 from jura_bot_compact.evaluation import question_tags
 from jura_bot_compact.ui.evaluation_panel import render_baseline, render_production
 from jura_bot_compact.ui.human_review import render_human_review
+from jura_bot_compact.ui.knowledge_review import render_knowledge_review
 from jura_bot_compact.ui.live_dashboard import render_live_dashboard
 
 THRESHOLD_COLOR = "#d62728"
@@ -454,14 +457,15 @@ def render_eval_runs(folder: Path, key: str) -> None:
 
 EVALUATION_VIEWS = {
     "baseline": ":material/science: Baseline & re-runs",
+    "knowledge": ":material/library_books: Expert: knowledge base",
+    "human": ":material/person_check: Expert: chatbot",
     "production": ":material/monitoring: Production monitor",
-    "human": ":material/person_check: Human review",
     "runs": ":material/analytics: All runs",
 }
 
 
 def render_evaluations(results: Path, session: dict[str, Any], budget: float, key: str) -> None:
-    """Four views: the baseline experiments, the expert human review, the production monitor, every saved run."""
+    """The baseline experiments, the expert reviews (answers, knowledge base), the production monitor, every run."""
     view = st.segmented_control(
         "View", list(EVALUATION_VIEWS), format_func=EVALUATION_VIEWS.get, default="baseline", required=True,
         key=f"eval_view_{key}", label_visibility="collapsed",
@@ -470,6 +474,8 @@ def render_evaluations(results: Path, session: dict[str, Any], budget: float, ke
         render_baseline(results, key)
     elif view == "human":
         render_human_review(results, key)
+    elif view == "knowledge":
+        render_knowledge_review(results, key)
     elif view == "production":
         render_production(config.MONITOR_DIR, config.PRODUCTION_DIR, results, session.get("id", ""), budget, key)
     else:

@@ -26,6 +26,7 @@ uv run pre-commit run --all-files           # exactly what CI's lint job runs (p
 uvx --with-requirements docs/requirements.txt mkdocs build --strict           # docs site
 uv run python scripts/fetch_laws.py         # re-download knowledge/laws/ (network; check the NRW URLs)
 uv run python scripts/warm_cache.py         # fill data/embeddings/ (Render's build step; --all for every law)
+uv run python scripts/expert_workbooks.py export   # the expert evaluation as Excel (.temp/expert-review/; `import FILE` reads it back)
 uv run python scripts/rejudge.py --freeze       # re-judge the saved E1 answers after a judge-prompt change (API cost)
 uv run --group eval python -m pytest tests/evals --evals   # LLM evaluation (DeepEval, RAGAS): real API calls, costs money
 uv run --group eval python -m pytest tests/evals/test_answer_quality.py --evals --freeze-baseline   # one experiment (E1)
@@ -142,8 +143,9 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
   `config.CHUNKINGS`; retrieval stage first, `--with-answers` for stage 2). The `experiment` fixture in
   `tests/evals/conftest.py` saves the run with judge/factor/repeats; `--freeze-baseline` / `--compare-baseline`
   use `evaluation/baseline.py`; stats in `core/diagnostics.py` (`paired_delta`, `non_inferiority`,
-  `run_table`, `ablation_table`, `agreement`). Frozen baselines are committed scores-only in
-  `evaluation/baselines/` (`config.BASELINE_DIR`, `baseline.publish` on every freeze; reference values in
+  `run_table`, `ablation_table`, `agreement`). Frozen baselines are committed complete (answers, judge
+  reasons; `config.PUBLISH_TEXTS`) in `evaluation/baselines/` (`config.BASELINE_DIR`, `baseline.publish` on every
+  freeze, `baseline.run_path` = local run or the committed copy; reference values in
   `docs/baseline.md`); tests redirect `BASELINE_DIR` to a temporary folder. **Production** (`evaluation/production.py`, called from
   `main.py`): `monitor.free_checks` on every answer, judged checks in a background `POOL` (sampled, daily
   budget; `prompts/grounding_judge.md`), feedback form → `feedback.candidate` (opt-in) → review queue →
@@ -152,8 +154,14 @@ CI jobs (`.github/workflows/ci.yml`) must keep these names: `lint`, `test (ubunt
   the autouse `production_sandbox` fixture in `tests/conftest.py` redirects these folders and replaces `POOL`.
   Views: `ui/evaluation_panel.py` (Baseline & re-runs, Production monitor), opened from `ui/devtools.py`.
   Human evaluation (`evaluation/survey.py`): the judge's six criteria + trust + sources as labelled 5-point
-  Likert statements (texts `sv_*` in `ui/i18n.py`); baseline expert review of a blind sample in
-  `ui/human_review.py` (Evaluations → Human review, `evaluation/results/human/`); production: stars, then one
+  Likert statements (texts `sv_*` in `ui/i18n.py`); baseline expert evaluation, Likert only, with the
+  baseline parameters: *Expert: knowledge base* (`ui/knowledge_review.py`, 30 of the 100 case notes,
+  `config.KB_SAMPLE`, `survey.KB_ITEMS`) and *Expert: chatbot* (`ui/human_review.py`, the answers to 30 test cases
+  of the frozen E1 run in `config.HUMAN_CONDITION`, `survey.EXPERT_ITEMS`); results in `evaluation/results/human/`,
+  *Freeze* writes the summaries to `evaluation/baselines/human_*.json` and the raw ratings to
+  `evaluation/baselines/human/*.jsonl` (`survey.publish_ratings`, pseudonyms as entered); the same as a two-tab Excel workbook
+  (`scripts/expert_workbooks.py`); in *Baseline & re-runs* the ratings join E1's rows as `expert:*` metrics
+  (`survey.with_expert`, `expert_comparison`; local reviews or the committed copy); production: stars, then one
   rotating statement (`survey.rotating_item`) and reasons under each answer, a session check
   (`session_check`, UMUX-Lite in ~1 of 5 sessions); monitor kinds `survey` / `survey_session`
   (`monitor.session_surveys`); scores and fixed labels only.

@@ -40,7 +40,11 @@
    "ragas:llm_context_precision_with_reference": 1.0,
    "ragas:context_recall": 0.167,
    "deepeval:Contextual Precision": 0.639,
-   "deepeval:Contextual Recall": 0.8
+   "deepeval:Contextual Recall": 0.8,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 0.64 because the first node in the retrieval contexts is irrelevant, as it discusses direct discrimination based on ethnic origin rather than the indirect discrimination via a 'native language' criterion that is central to the input. This irrelevant node is ranked higher than the second",
+    "deepeval:Contextual Recall": "The score is 0.80 because most sentences in the expected output are supported by nodes in retrieval context, but the final sentence about a claim for reasonable compensation is not supported by any node."
+   }
   },
   {
    "id": "e02",
@@ -56,7 +60,11 @@
    "ragas:llm_context_precision_with_reference": 0.589,
    "ragas:context_recall": 0.0,
    "deepeval:Contextual Precision": 0.2,
-   "deepeval:Contextual Recall": 0.0
+   "deepeval:Contextual Recall": 0.0,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 0.20 because the only relevant node is ranked fifth, while the first four nodes are irrelevant. The first node is irrelevant as it focuses on private schools and civil-law obligations, not the state school context. The second node is irrelevant because it deals with religious discrimina",
+    "deepeval:Contextual Recall": "The score is 0.00 because none of the sentences in the expected output are supported by any node in retrieval context; the retrieval context discusses education under the AGG but does not address the failure of the claim, the private-law nature of §§ 19-21, the public-law governance of state schools"
+   }
   },
   {
    "id": "e03",
@@ -72,7 +80,11 @@
    "ragas:llm_context_precision_with_reference": 1.0,
    "ragas:context_recall": 0.833,
    "deepeval:Contextual Precision": 0.95,
-   "deepeval:Contextual Recall": 0.6
+   "deepeval:Contextual Recall": 0.6,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 0.95 because the relevant nodes are ranked higher than the irrelevant node, but the irrelevant node at rank 4 should be ranked lower than the relevant node at rank 5. The irrelevant node at rank 4 is about access to vocational training and apprenticeships, which is less directly applica",
+    "deepeval:Contextual Recall": "The score is 0.60 because while the expected output's sentences 2, 3, and 4 are supported by nodes 1, 2, 3, and 4 in retrieval context, sentence 1 is only partially supported (node 4 mentions apprenticeship protection but not access to employment or § 2 (1) no. 1 AGG) and sentence 5 about compensati"
+   }
   },
   {
    "id": "e04",
@@ -88,7 +100,11 @@
    "ragas:llm_context_precision_with_reference": 1.0,
    "ragas:context_recall": 0.778,
    "deepeval:Contextual Precision": 0.5,
-   "deepeval:Contextual Recall": 0.8
+   "deepeval:Contextual Recall": 0.8,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 0.50 because the relevant node is ranked second, while the first, third, fourth, and fifth nodes are irrelevant. The first node is irrelevant because it discusses a different case (Krein GmbH) and states that the claim was made in writing within two months, which is the opposite of the ",
+    "deepeval:Contextual Recall": "The score is 0.80 because most sentences are supported by nodes in retrieval context, but one sentence about the phone call and late letter is not supported by any node."
+   }
   },
   {
    "id": "e05",
@@ -104,7 +120,11 @@
    "ragas:llm_context_precision_with_reference": 0.95,
    "ragas:context_recall": 0.6,
    "deepeval:Contextual Precision": 0.367,
-   "deepeval:Contextual Recall": 0.75
+   "deepeval:Contextual Recall": 0.75,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 0.37 because the first two nodes in retrieval contexts are irrelevant, as the first node discusses a different case and dismissal rather than the specific scenario of Kabus GmbH, and the second node refers to a different company and does not mention the cap on compensation. These irrele",
+    "deepeval:Contextual Recall": "The score is 0.75 because the expected output's first sentence about direct sex discrimination and the remark as an indicium is not fully supported by any node in retrieval context, while the remaining sentences on compensation cap, written claim, and limited compensation are supported by nodes 2 an"
+   }
   },
   {
    "id": "e06",
@@ -120,7 +140,11 @@
    "ragas:llm_context_precision_with_reference": 0.887,
    "ragas:context_recall": 0.857,
    "deepeval:Contextual Precision": 0.887,
-   "deepeval:Contextual Recall": 0.286
+   "deepeval:Contextual Recall": 0.286,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 0.89 because the relevant nodes are mostly ranked above the irrelevant node, but the third node in the retrieval contexts is irrelevant and should be ranked lower than the relevant nodes. The first, second, fourth, and fifth nodes are relevant, as they discuss direct discrimination, the",
+    "deepeval:Contextual Recall": "The score is 0.29 because only two sentences from the expected output are supported by nodes in retrieval context, while the remaining sentences lack direct attribution to any node."
+   }
   },
   {
    "id": "e07",
@@ -136,7 +160,11 @@
    "ragas:llm_context_precision_with_reference": 0.639,
    "ragas:context_recall": 0.625,
    "deepeval:Contextual Precision": 0.639,
-   "deepeval:Contextual Recall": 1.0
+   "deepeval:Contextual Recall": 1.0,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 0.64 because the first node in the retrieval contexts is irrelevant, as it describes a different scenario and does not address the key facts of the input, and the fifth node is also irrelevant, concerning insurance premiums and benefits. These irrelevant nodes are ranked higher than som",
+    "deepeval:Contextual Recall": "The score is 1.00 because all sentences in the expected output are fully supported by the nodes in retrieval context, with no unsupportive reasons."
+   }
   },
   {
    "id": "e08",
@@ -152,7 +180,11 @@
    "ragas:llm_context_precision_with_reference": 0.639,
    "ragas:context_recall": 0.333,
    "deepeval:Contextual Precision": 0.25,
-   "deepeval:Contextual Recall": 0.5
+   "deepeval:Contextual Recall": 0.5,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 0.25 because the only relevant node, the fourth node in retrieval contexts, is ranked below three irrelevant nodes. The first node in retrieval contexts is irrelevant because it discusses pay discrimination rather than promotion discrimination. The second node in retrieval contexts is i",
+    "deepeval:Contextual Recall": "The score is 0.50 because while the 4th node in retrieval context supports parts of the expected output about promotion being covered and the need for more facts, other key elements like the two-month written claim deadline and specific selection criteria are not directly attributable to any node in"
+   }
   },
   {
    "id": "e09",
@@ -168,7 +200,11 @@
    "ragas:llm_context_precision_with_reference": 0.95,
    "ragas:context_recall": 0.833,
    "deepeval:Contextual Precision": 1.0,
-   "deepeval:Contextual Recall": 1.0
+   "deepeval:Contextual Recall": 1.0,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 1.00 because all nodes in the retrieval contexts are relevant, with no irrelevant nodes present, so the relevant nodes are perfectly ranked at the top.",
+    "deepeval:Contextual Recall": "The score is 1.00 because every sentence in the expected output is fully supported by the nodes in retrieval context, with clear attributions for the harassment, employer's duty, compensation claim, and work stoppage rights."
+   }
   },
   {
    "id": "e10",
@@ -184,7 +220,11 @@
    "ragas:llm_context_precision_with_reference": 0.95,
    "ragas:context_recall": 0.667,
    "deepeval:Contextual Precision": 0.756,
-   "deepeval:Contextual Recall": 0.667
+   "deepeval:Contextual Recall": 0.667,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 0.76 because the first node is relevant and ranked highest, but the second node is irrelevant and should be ranked lower than the third and fifth relevant nodes. The fourth node is also irrelevant and should be ranked lower than the fifth relevant node. The relevant nodes are not all ra",
+    "deepeval:Contextual Recall": "The score is 0.67 because most sentences in the expected output are supported by nodes in retrieval context (e.g., sentences 1-4 align with nodes 1-3), but the final two sentences are unsupported as they are summaries not directly attributable to any node."
+   }
   },
   {
    "id": "e11",
@@ -200,7 +240,11 @@
    "ragas:llm_context_precision_with_reference": 0.887,
    "ragas:context_recall": 0.5,
    "deepeval:Contextual Precision": 0.887,
-   "deepeval:Contextual Recall": 1.0
+   "deepeval:Contextual Recall": 1.0,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 0.89 because the relevant nodes are mostly ranked higher than the irrelevant node, but the third node in retrieval contexts is irrelevant and should be ranked lower than the relevant nodes. Specifically, the third node discusses § 15 (6) AGG, which is not relevant to the compensation cl",
+    "deepeval:Contextual Recall": "The score is 1.00 because every sentence in the expected output is fully supported by the nodes in retrieval context, with no unsupported parts."
+   }
   },
   {
    "id": "e12",
@@ -216,7 +260,11 @@
    "ragas:llm_context_precision_with_reference": 1.0,
    "ragas:context_recall": 0.375,
    "deepeval:Contextual Precision": 1.0,
-   "deepeval:Contextual Recall": 0.875
+   "deepeval:Contextual Recall": 0.875,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 1.00 because the relevant nodes in retrieval contexts are ranked higher than the irrelevant nodes. Specifically, the first and second nodes in retrieval contexts are relevant, while the third, fourth, and fifth nodes are irrelevant and ranked lower, which is ideal.",
+    "deepeval:Contextual Recall": "The score is 0.88 because most sentences in the expected output are supported by nodes in retrieval context, such as node 1 and node 3 providing details on disability, reasonable accommodation, and unknown factors, but the final sentence about a cheaper solution is not mentioned in any node."
+   }
   },
   {
    "id": "e13",
@@ -232,7 +280,11 @@
    "ragas:llm_context_precision_with_reference": 1.0,
    "ragas:context_recall": 0.2,
    "deepeval:Contextual Precision": 1.0,
-   "deepeval:Contextual Recall": 0.0
+   "deepeval:Contextual Recall": 0.0,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 1.00 because the relevant nodes are ranked higher than the irrelevant nodes. The first and second nodes in retrieval contexts are relevant, providing the necessary legal provisions from § 19 AGG. The third, fourth, and fifth nodes are irrelevant, as they discuss different scenarios or d",
+    "deepeval:Contextual Recall": "The score is 0.00 because none of the sentences in the expected output can be attributed to any node in retrieval context; the nodes only discuss § 19 (1) and (2) AGG on civil-law obligations, while the expected output includes conclusions and details about trade licences, § 21 (2) AGG, administrati"
+   }
   },
   {
    "id": "e14",
@@ -248,7 +300,11 @@
    "ragas:llm_context_precision_with_reference": 1.0,
    "ragas:context_recall": 0.778,
    "deepeval:Contextual Precision": 1.0,
-   "deepeval:Contextual Recall": 0.857
+   "deepeval:Contextual Recall": 0.857,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 1.00 because all nodes in the retrieval contexts are relevant, with no irrelevant nodes to rank lower, so the relevant nodes are perfectly ranked.",
+    "deepeval:Contextual Recall": "The score is 0.86 because most sentences in the expected output are supported by nodes in retrieval context, such as node 1 for the assessment under dismissal protection rules and node 2 for the three-week action deadline, but the final sentence about public authority approval is unsupported as no n"
+   }
   },
   {
    "id": "e15",
@@ -264,7 +320,11 @@
    "ragas:llm_context_precision_with_reference": 1.0,
    "ragas:context_recall": 0.667,
    "deepeval:Contextual Precision": 1.0,
-   "deepeval:Contextual Recall": 0.833
+   "deepeval:Contextual Recall": 0.833,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 1.00 because all nodes in the retrieval contexts are relevant, with no irrelevant nodes present, so the relevant nodes are perfectly ranked.",
+    "deepeval:Contextual Recall": "The score is 0.83 because most sentences in the expected output are supported by nodes in retrieval context, but the final sentence about demanding the landlord stop such adverts is not mentioned in any node."
+   }
   },
   {
    "id": "e16",
@@ -280,7 +340,11 @@
    "ragas:llm_context_precision_with_reference": 1.0,
    "ragas:context_recall": 0.833,
    "deepeval:Contextual Precision": 1.0,
-   "deepeval:Contextual Recall": 1.0
+   "deepeval:Contextual Recall": 1.0,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 1.00 because all relevant nodes in the retrieval contexts are ranked higher than the irrelevant ones. The first three nodes directly support the legal analysis, while the fourth and fifth nodes are irrelevant due to differing facts (eight flats and more than 50 flats, respectively) and ",
+    "deepeval:Contextual Recall": "The score is 1.00 because every sentence in the expected output is fully supported by the nodes in retrieval context, with the legal principles from nodes 1, 2, and 3 aligning perfectly with the reasoning, and no unsupportive reasons were found."
+   }
   },
   {
    "id": "e17",
@@ -296,7 +360,11 @@
    "ragas:llm_context_precision_with_reference": 0.7,
    "ragas:context_recall": 0.5,
    "deepeval:Contextual Precision": 0.804,
-   "deepeval:Contextual Recall": 0.714
+   "deepeval:Contextual Recall": 0.714,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 0.80 because the relevant nodes are mostly ranked higher than the irrelevant node, but the second node in the retrieval contexts is irrelevant and should be ranked lower than the relevant nodes. Specifically, the second node is about a different case involving a taxi driver and a differ",
+    "deepeval:Contextual Recall": "The score is 0.71 because most sentences in the expected output are supported by nodes in retrieval context, such as mass transactions (node 1), disadvantage due to disability (node 2), no objective reason (node 1), and the two-month deadline (node 3), but the claim about a public remark and harassm"
+   }
   },
   {
    "id": "e18",
@@ -312,7 +380,11 @@
    "ragas:llm_context_precision_with_reference": 1.0,
    "ragas:context_recall": 0.75,
    "deepeval:Contextual Precision": 1.0,
-   "deepeval:Contextual Recall": 1.0
+   "deepeval:Contextual Recall": 1.0,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 1.00 because the relevant nodes are ranked higher than the irrelevant nodes. The first and second nodes in the retrieval contexts are relevant, while the third and fourth nodes are irrelevant, as the third node describes a different case and the fourth node concerns employment law rathe",
+    "deepeval:Contextual Recall": "The score is 1.00 because every sentence in the expected output is fully supported by the nodes in retrieval context, with no unsupported claims."
+   }
   },
   {
    "id": "e19",
@@ -328,7 +400,11 @@
    "ragas:llm_context_precision_with_reference": 0.95,
    "ragas:context_recall": 1.0,
    "deepeval:Contextual Precision": 1.0,
-   "deepeval:Contextual Recall": 1.0
+   "deepeval:Contextual Recall": 1.0,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 1.00 because all relevant nodes in the retrieval contexts are ranked higher than the irrelevant nodes. Specifically, the first, second, and third nodes are relevant and provide strong support for the answer, while the fourth and fifth nodes are irrelevant—one discusses disability discri",
+    "deepeval:Contextual Recall": "The score is 1.00 because every sentence in the expected output is fully supported by the nodes in retrieval context, with clear attributions to node 1 and node 2 for all legal points and claims."
+   }
   },
   {
    "id": "e20",
@@ -344,7 +420,11 @@
    "ragas:llm_context_precision_with_reference": 1.0,
    "ragas:context_recall": 0.583,
    "deepeval:Contextual Precision": 1.0,
-   "deepeval:Contextual Recall": 0.727
+   "deepeval:Contextual Recall": 0.727,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 1.00 because all relevant nodes are ranked higher than irrelevant nodes in the retrieval contexts. The first and second nodes are relevant and provide key legal support, while the third, fourth, and fifth nodes are irrelevant and appear later in the ranking. This perfect ordering ensure",
+    "deepeval:Contextual Recall": "The score is 0.73 because most sentences in the expected output are supported by nodes in retrieval context, such as the 1st node covering the doubtfulness of club membership and the 2nd node covering the board member's statement and two-month claim, but three sentences lack support: no node in retr"
+   }
   },
   {
    "id": "e01",
@@ -360,7 +440,11 @@
    "ragas:llm_context_precision_with_reference": 1.0,
    "ragas:context_recall": 0.5,
    "deepeval:Contextual Precision": 1.0,
-   "deepeval:Contextual Recall": 0.833
+   "deepeval:Contextual Recall": 0.833,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 1.00 because all nodes in the retrieval contexts are relevant, with no irrelevant nodes present, so the relevant nodes are perfectly ranked at the top.",
+    "deepeval:Contextual Recall": "The score is 0.83 because the expected output is largely supported by nodes in retrieval context, with sentences 1-5 aligning with nodes 1-5, but the final sentence about a claim for reasonable compensation lacks support from any node."
+   }
   },
   {
    "id": "e02",
@@ -376,7 +460,11 @@
    "ragas:llm_context_precision_with_reference": 1.0,
    "ragas:context_recall": 0.0,
    "deepeval:Contextual Precision": 0,
-   "deepeval:Contextual Recall": 0.0
+   "deepeval:Contextual Recall": 0.0,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 0.00 because all nodes in retrieval contexts are irrelevant, so there are no relevant nodes ranked higher than irrelevant ones. For example, the first node discusses employment discrimination rather than compensation from a state school under the AGG, the second node addresses private s",
+    "deepeval:Contextual Recall": "The score is 0.00 because none of the sentences in the expected output can be attributed to any node in retrieval context; no node discusses the claim failing, the distinction between civil-law and public-law obligations for state schools, § 2 (1) no. 7, the absence of a claim under § 21 (2), or alt"
+   }
   },
   {
    "id": "e03",
@@ -392,7 +480,11 @@
    "ragas:llm_context_precision_with_reference": 0.679,
    "ragas:context_recall": 0.333,
    "deepeval:Contextual Precision": 0.325,
-   "deepeval:Contextual Recall": 0.8
+   "deepeval:Contextual Recall": 0.8,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 0.33 because the relevant nodes are ranked lower than irrelevant nodes. The first node is irrelevant, as it describes a different scenario involving a 'young team' and 'career starters with up to three years of experience', which does not address the specific legal issues. The second no",
+    "deepeval:Contextual Recall": "The score is 0.80 because most sentences in the expected output are supported by the 1st node in retrieval context, but the final sentence about compensation and not being hired is unsupported as no node in retrieval context mentions it."
+   }
   },
   {
    "id": "e04",
@@ -408,7 +500,11 @@
    "ragas:llm_context_precision_with_reference": 1.0,
    "ragas:context_recall": 0.667,
    "deepeval:Contextual Precision": 1.0,
-   "deepeval:Contextual Recall": 0.833
+   "deepeval:Contextual Recall": 0.833,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 1.00 because all relevant nodes are ranked above the irrelevant node. The first four nodes in the retrieval contexts are relevant, while the fifth node is irrelevant and correctly ranked last. This perfect ranking ensures that the most useful information is prioritized.",
+    "deepeval:Contextual Recall": "The score is 0.83 because most sentences are supported by nodes in retrieval context, but one sentence about the phone call and letter timing is contradicted by the 2nd node, which mentions an e-mail received within two months."
+   }
   },
   {
    "id": "e05",
@@ -424,7 +520,11 @@
    "ragas:llm_context_precision_with_reference": 1.0,
    "ragas:context_recall": 0.4,
    "deepeval:Contextual Precision": 1.0,
-   "deepeval:Contextual Recall": 0.833
+   "deepeval:Contextual Recall": 0.833,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 1.00 because all relevant nodes are ranked higher than the irrelevant node. The first node discusses the prohibition of discrimination, the second node defines direct discrimination including pregnancy, the third node provides legal assessment on damages and compensation, and the fourth",
+    "deepeval:Contextual Recall": "The score is 0.83 because most sentences in the expected output are supported by nodes in retrieval context, such as node 3 for direct sex discrimination and pregnancy as a motive, node 2 for § 3 (1) sentence 2 AGG, node 1 for § 7 (1) AGG, and node 4 for § 15 (2) sentence 2 AGG and the three-month s"
+   }
   },
   {
    "id": "e06",
@@ -440,7 +540,11 @@
    "ragas:llm_context_precision_with_reference": 1.0,
    "ragas:context_recall": 0.429,
    "deepeval:Contextual Precision": 1.0,
-   "deepeval:Contextual Recall": 0.375
+   "deepeval:Contextual Recall": 0.375,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 1.00 because all relevant nodes are ranked higher than irrelevant nodes. The first three nodes in the retrieval contexts are relevant, providing key legal principles on religious requirements and direct discrimination. The fourth and fifth nodes are irrelevant, as the fourth only provid",
+    "deepeval:Contextual Recall": "The score is 0.38 because while some legal principles in the expected output are supported by nodes 2 and 3 in retrieval context, key elements such as the undecidable outcome, the kitchen-based post, the indicium and two-month claim, and the actual duties and employer's self-understanding are not me"
+   }
   },
   {
    "id": "e07",
@@ -456,7 +560,11 @@
    "ragas:llm_context_precision_with_reference": 0.639,
    "ragas:context_recall": 0.625,
    "deepeval:Contextual Precision": 0.367,
-   "deepeval:Contextual Recall": 0.75
+   "deepeval:Contextual Recall": 0.75,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 0.37 because the relevant nodes are not ranked high enough. The first node in the retrieval contexts is irrelevant, as it discusses a withdrawn job offer and a missed time limit, which does not address the pregnancy question, rejection, or compensation claim. The second node is also irr",
+    "deepeval:Contextual Recall": "The score is 0.75 because most sentences are supported by nodes in retrieval context, but one sentence about the two-month written claim and no right to be hired is not supported by any node."
+   }
   },
   {
    "id": "e08",
@@ -472,7 +580,11 @@
    "ragas:llm_context_precision_with_reference": 0.7,
    "ragas:context_recall": 0.167,
    "deepeval:Contextual Precision": 0,
-   "deepeval:Contextual Recall": 0.2
+   "deepeval:Contextual Recall": 0.2,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 0.00 because all nodes in the retrieval contexts are irrelevant to the input. The first node discusses pay discrimination, not promotion discrimination, and does not address the sufficiency of statistics about men in leadership. The second node deals with discrimination based on family ",
+    "deepeval:Contextual Recall": "The score is 0.20 because only the sentence about promotion being covered by the Act can be attributed to node 5 in retrieval context, while the other four sentences in the expected output cannot be attributed to any node in retrieval context."
+   }
   },
   {
    "id": "e09",
@@ -488,7 +600,11 @@
    "ragas:llm_context_precision_with_reference": 1.0,
    "ragas:context_recall": 0.333,
    "deepeval:Contextual Precision": 0.806,
-   "deepeval:Contextual Recall": 0.8
+   "deepeval:Contextual Recall": 0.8,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 0.81 because the relevant nodes are mostly ranked higher than the irrelevant nodes, but the second node is irrelevant and should be ranked lower than the third and fourth nodes, which are relevant. Specifically, the second node is just a source citation for the AGG law and does not cont",
+    "deepeval:Contextual Recall": "The score is 0.80 because most sentences in the expected output are supported by nodes in retrieval context, such as node 1 for harassment and duty to protect, and node 4 for compensation and time limits, but one sentence about § 14 AGG and stopping work without loss of pay is not mentioned in any n"
+   }
   },
   {
    "id": "e10",
@@ -504,7 +620,11 @@
    "ragas:llm_context_precision_with_reference": 1.0,
    "ragas:context_recall": 0.833,
    "deepeval:Contextual Precision": 1.0,
-   "deepeval:Contextual Recall": 1.0
+   "deepeval:Contextual Recall": 1.0,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 1.00 because the relevant nodes are ranked higher than the irrelevant nodes. The first node directly addresses that a colleague cannot be liable under § 15, and the second node notes that personal claims under other provisions remain possible. The irrelevant nodes, such as the third nod",
+    "deepeval:Contextual Recall": "The score is 1.00 because every sentence in the expected output is fully supported by specific nodes in retrieval context, with clear attributions for each legal point and no unsupported claims."
+   }
   },
   {
    "id": "e11",
@@ -520,7 +640,11 @@
    "ragas:llm_context_precision_with_reference": 1.0,
    "ragas:context_recall": 0.6,
    "deepeval:Contextual Precision": 1.0,
-   "deepeval:Contextual Recall": 1.0
+   "deepeval:Contextual Recall": 1.0,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 1.00 because all nodes in the retrieval contexts are relevant, with no irrelevant nodes present, so the relevant nodes are perfectly ranked at the top.",
+    "deepeval:Contextual Recall": "The score is 1.00 because every sentence in the expected output is fully supported by the nodes in retrieval context, with no unsupportive reasons."
+   }
   },
   {
    "id": "e12",
@@ -536,7 +660,11 @@
    "ragas:llm_context_precision_with_reference": 0.7,
    "ragas:context_recall": 0.125,
    "deepeval:Contextual Precision": 0.7,
-   "deepeval:Contextual Recall": 0.556
+   "deepeval:Contextual Recall": 0.556,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 0.70 because the first node is relevant, but the second, third, and fourth nodes are irrelevant and should be ranked lower than the fifth relevant node. Specifically, the second node discusses a different case (Drubin AG and Mr Tuškan), the third node concerns a different case (Mr Dusse",
+    "deepeval:Contextual Recall": "The score is 0.56 because while the first and fifth nodes in retrieval context support the general legal framework and cost-based reasonableness analysis, several key details in the expected output—such as recognised degree of disability, recognition as severely disabled, conversion of toilet and de"
+   }
   },
   {
    "id": "e13",
@@ -552,7 +680,11 @@
    "ragas:llm_context_precision_with_reference": 0.887,
    "ragas:context_recall": 0.0,
    "deepeval:Contextual Precision": 0.5,
-   "deepeval:Contextual Recall": 0.0
+   "deepeval:Contextual Recall": 0.0,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 0.50 because the first node in retrieval contexts is irrelevant, as it discusses a different case and § 20 justification, which does not address compensation under § 21 AGG. The second node is relevant, quoting § 19 (1) AGG to support the civil-law limitation. However, the third node is",
+    "deepeval:Contextual Recall": "The score is 0.00 because none of the sentences in the expected output can be attributed to any node in retrieval context, as there are no supportive reasons and all sentences lack corresponding information in the retrieved nodes."
+   }
   },
   {
    "id": "e14",
@@ -568,7 +700,11 @@
    "ragas:llm_context_precision_with_reference": 1.0,
    "ragas:context_recall": 0.333,
    "deepeval:Contextual Precision": 0.806,
-   "deepeval:Contextual Recall": 0.889
+   "deepeval:Contextual Recall": 0.889,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 0.81 because the first, third, and fourth nodes in retrieval contexts are relevant, but the second and fifth nodes are irrelevant and should be ranked lower. The second node discusses conduct-based dismissal rules under the KSchG, which is not useful for the pregnancy-related dismissal ",
+    "deepeval:Contextual Recall": "The score is 0.89 because most sentences in the expected output are supported by nodes in retrieval context, such as node 1 for the exclusivity of dismissal protection and pregnancy prohibition, node 4 for action deadlines and compensation, and node 5 for written form, but the final sentence about p"
+   }
   },
   {
    "id": "e15",
@@ -584,7 +720,11 @@
    "ragas:llm_context_precision_with_reference": 0.95,
    "ragas:context_recall": 0.5,
    "deepeval:Contextual Precision": 0.95,
-   "deepeval:Contextual Recall": 0.667
+   "deepeval:Contextual Recall": 0.667,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 0.95 because the relevant nodes are ranked higher than the irrelevant node, with the first, second, third, and fifth nodes in retrieval contexts providing directly applicable legal and factual information. However, the fourth node in retrieval contexts is irrelevant, as it concerns a di",
+    "deepeval:Contextual Recall": "The score is 0.67 because most sentences in the expected output are supported by nodes in retrieval context, such as the public offer by a large landlord and the two-month deadline, but some details like § 20 justification and the demand to stop adverts are not mentioned in any node."
+   }
   },
   {
    "id": "e16",
@@ -600,7 +740,11 @@
    "ragas:llm_context_precision_with_reference": 1.0,
    "ragas:context_recall": 0.556,
    "deepeval:Contextual Precision": 0.95,
-   "deepeval:Contextual Recall": 0.5
+   "deepeval:Contextual Recall": 0.5,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 0.95 because the relevant nodes are ranked higher than the irrelevant node, but the irrelevant node at rank 4 should be ranked lower than the relevant nodes. Specifically, the irrelevant node discusses a different landlord and couple, which is not useful for the input, while the relevan",
+    "deepeval:Contextual Recall": "The score is 0.50 because while the retrieval context supports the legal principles in sentences 1-3 (nodes 1, 3, and 4), it fails to support the specific factual details in sentences 2 and 5 (Ms Liebelt letting three flats) and the conclusion in sentence 4 (no claim under § 21), as the context refe"
+   }
   },
   {
    "id": "e17",
@@ -616,7 +760,11 @@
    "ragas:llm_context_precision_with_reference": 0.7,
    "ragas:context_recall": 0.417,
    "deepeval:Contextual Precision": 0,
-   "deepeval:Contextual Recall": 0.5
+   "deepeval:Contextual Recall": 0.5,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 0.00 because all nodes in the retrieval contexts are irrelevant to the input. The first node is about a taxi service and a different party, the second node concerns a taxi driver refusing a blind passenger with a guide dog, the third node involves a wheelchair user at a restaurant, the ",
+    "deepeval:Contextual Recall": "The score is 0.50 because the expected output includes several sentences about public remarks, harassment, compensation, deadlines, and specific amounts that are not supported by any node in retrieval context, while only the mass transaction, guide dog refusal, disability link, and lack of objective"
+   }
   },
   {
    "id": "e18",
@@ -632,7 +780,11 @@
    "ragas:llm_context_precision_with_reference": 0.325,
    "ragas:context_recall": 0.667,
    "deepeval:Contextual Precision": 0.325,
-   "deepeval:Contextual Recall": 1.0
+   "deepeval:Contextual Recall": 1.0,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 0.33 because the relevant nodes are ranked lower than the irrelevant ones. The first three nodes in retrieval contexts are irrelevant: the first node is about a different person and bank, the second node is a general legal provision not addressing the specific facts, and the third node ",
+    "deepeval:Contextual Recall": "The score is 1.00 because every sentence in the expected output is directly supported by content in nodes 4 and 5 in retrieval context, with no unsupported claims."
+   }
   },
   {
    "id": "e19",
@@ -648,7 +800,11 @@
    "ragas:llm_context_precision_with_reference": 1.0,
    "ragas:context_recall": 1.0,
    "deepeval:Contextual Precision": 0.756,
-   "deepeval:Contextual Recall": 1.0
+   "deepeval:Contextual Recall": 1.0,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 0.76 because relevant nodes are mostly ranked higher than irrelevant ones, but the second node is irrelevant and appears before the third relevant node, and the fourth node is irrelevant and appears before the fifth relevant node. The second node should be ranked lower because it only d",
+    "deepeval:Contextual Recall": "The score is 1.00 because every sentence in the expected output is fully supported by the nodes in retrieval context, with no unsupportive reasons."
+   }
   },
   {
    "id": "e20",
@@ -664,8 +820,11 @@
    "ragas:llm_context_precision_with_reference": 0.804,
    "ragas:context_recall": 0.333,
    "deepeval:Contextual Precision": 0.7,
-   "deepeval:Contextual Recall": 0.6
+   "deepeval:Contextual Recall": 0.6,
+   "reasons": {
+    "deepeval:Contextual Precision": "The score is 0.70 because the first node in the retrieval contexts is relevant, but the second, third, and fourth nodes are irrelevant and should be ranked lower than the fifth node, which is also relevant. The second node discusses direct discrimination and religious community exceptions but does n",
+    "deepeval:Contextual Recall": "The score is 0.60 because the first node in retrieval context supports the first three sentences of the expected output, but the remaining sentences about direct discrimination, admission demand, dominant position, and board's actual reasons are not supported by any node in retrieval context."
+   }
   }
- ],
- "scores_only": true
+ ]
 }

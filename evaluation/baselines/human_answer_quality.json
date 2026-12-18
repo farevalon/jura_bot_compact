@@ -1,0 +1,184 @@
+{
+ "experiment": "answer_quality",
+ "run": "answer_quality_20261218T093758Z.json",
+ "frozen": "2026-12-18T20:45:23+00:00",
+ "scores_only": true,
+ "reviewers": 1,
+ "reviews": 30,
+ "answers": 30,
+ "minutes": 28.9,
+ "by_condition": [
+  {
+   "condition": "system",
+   "item": "relevance",
+   "n": 30,
+   "median": 5.0,
+   "top2": 1.0,
+   "mean": 0.992,
+   "low": 0.975,
+   "high": 1.0
+  },
+  {
+   "condition": "system",
+   "item": "completeness",
+   "n": 30,
+   "median": 5.0,
+   "top2": 1.0,
+   "mean": 0.95,
+   "low": 0.908,
+   "high": 0.983
+  },
+  {
+   "condition": "system",
+   "item": "actionability",
+   "n": 30,
+   "median": 5.0,
+   "top2": 1.0,
+   "mean": 0.933,
+   "low": 0.892,
+   "high": 0.967
+  },
+  {
+   "condition": "system",
+   "item": "clarity",
+   "n": 30,
+   "median": 5.0,
+   "top2": 1.0,
+   "mean": 0.925,
+   "low": 0.883,
+   "high": 0.967
+  },
+  {
+   "condition": "system",
+   "item": "explanation",
+   "n": 30,
+   "median": 5.0,
+   "top2": 1.0,
+   "mean": 0.933,
+   "low": 0.892,
+   "high": 0.967
+  },
+  {
+   "condition": "system",
+   "item": "tone",
+   "n": 30,
+   "median": 5.0,
+   "top2": 1.0,
+   "mean": 0.975,
+   "low": 0.942,
+   "high": 1.0
+  },
+  {
+   "condition": "system",
+   "item": "legal",
+   "n": 30,
+   "median": 5.0,
+   "top2": 1.0,
+   "mean": 0.95,
+   "low": 0.908,
+   "high": 0.983
+  }
+ ],
+ "ranking": [
+  {
+   "condition": "system",
+   "answers": 30,
+   "human": 0.951,
+   "judge": 0.942
+  }
+ ],
+ "judge_agreement": [
+  {
+   "criterion": "relevance",
+   "n": 30,
+   "kappa": -0.047,
+   "within_one": 1.0,
+   "bias": -0.033,
+   "rho": -0.05
+  },
+  {
+   "criterion": "completeness",
+   "n": 30,
+   "kappa": 0.157,
+   "within_one": 0.967,
+   "bias": -0.233,
+   "rho": 0.165
+  },
+  {
+   "criterion": "actionability",
+   "n": 30,
+   "kappa": -0.165,
+   "within_one": 0.967,
+   "bias": 0.0,
+   "rho": -0.16
+  },
+  {
+   "criterion": "clarity",
+   "n": 30,
+   "kappa": 0.0,
+   "within_one": 1.0,
+   "bias": -0.033,
+   "rho": 0.0
+  },
+  {
+   "criterion": "explanation",
+   "n": 30,
+   "kappa": -0.056,
+   "within_one": 0.967,
+   "bias": -0.033,
+   "rho": -0.034
+  },
+  {
+   "criterion": "tone",
+   "n": 30,
+   "kappa": 0.0,
+   "within_one": 1.0,
+   "bias": 0.1,
+   "rho": null
+  }
+ ],
+ "consistency": [
+  {
+   "item": "relevance",
+   "alpha": null,
+   "answers rated twice": 0,
+   "kind": "intra-rater"
+  },
+  {
+   "item": "completeness",
+   "alpha": null,
+   "answers rated twice": 0,
+   "kind": "intra-rater"
+  },
+  {
+   "item": "actionability",
+   "alpha": null,
+   "answers rated twice": 0,
+   "kind": "intra-rater"
+  },
+  {
+   "item": "clarity",
+   "alpha": null,
+   "answers rated twice": 0,
+   "kind": "intra-rater"
+  },
+  {
+   "item": "explanation",
+   "alpha": null,
+   "answers rated twice": 0,
+   "kind": "intra-rater"
+  },
+  {
+   "item": "tone",
+   "alpha": null,
+   "answers rated twice": 0,
+   "kind": "intra-rater"
+  },
+  {
+   "item": "legal",
+   "alpha": null,
+   "answers rated twice": 0,
+   "kind": "intra-rater"
+  }
+ ]
+}
