@@ -5,7 +5,7 @@ All notable changes to this project are documented here, in the
 
 ## [Unreleased]
 
-### Baseline reference committed (docs/baseline-reference, not opened yet)
+### Baseline reference committed ([#24](https://github.com/farevalon/jura_bot_compact/pull/24), not merged yet)
 
 #### Added
 
