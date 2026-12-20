@@ -5,7 +5,7 @@ All notable changes to this project are documented here, in the
 
 ## [Unreleased]
 
-### Evaluation options, presentation and TL;DR (docs/evaluation-options)
+### Evaluation options, presentation and TL;DR ([#27](https://github.com/farevalon/jura_bot_compact/pull/27))
 
 #### Added
 
