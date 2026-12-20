@@ -5,6 +5,19 @@ All notable changes to this project are documented here, in the
 
 ## [Unreleased]
 
+### Evaluation options diagrams (docs/evaluation-options, not opened yet)
+
+#### Added
+
+- **Evaluation options page** (`docs/evaluation-options.md`, in the docs nav after *Baseline reference*): a
+  decision tree from the question to the evaluation that answers it (tests, E1–E5 with `--compare-baseline`,
+  re-judge, security, tools, conversations, expert and user ratings, production monitor), with commands, costs
+  and where the results appear; and a diagram of the options and metrics per area (prompt engineering, RAG,
+  tool selection, LLM answer quality, human evaluation) with each metric's meaning, method and baseline value.
+
+**OpenRouter usage:** 0 calls, 0 tokens, $0.0000 (source: no API calls; documentation only).
+Coding-assistant tokens are not included.
+
 ### The baseline in the deployed app ([#26](https://github.com/farevalon/jura_bot_compact/pull/26))
 
 #### Added
