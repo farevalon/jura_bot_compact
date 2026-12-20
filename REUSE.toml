@@ -48,3 +48,16 @@ path = [
 precedence = "override"
 SPDX-FileCopyrightText = "2026 The jura_bot_compact contributors"
 SPDX-License-Identifier = "MIT"
+
+# Photos in the presentation, from Wikimedia Commons (credits also on the slides).
+[[annotations]]
+path = "docs/presentation/images/justitia.jpg"
+precedence = "override"
+SPDX-FileCopyrightText = "Gerd Eichmann (https://commons.wikimedia.org/wiki/File:Frankfurt-Roemerberg-06-Justitia-Brunnen-2016-gje.jpg)"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+[[annotations]]
+path = "docs/presentation/images/bundesarbeitsgericht.jpg"
+precedence = "override"
+SPDX-FileCopyrightText = "Ralf Roletschek (https://commons.wikimedia.org/wiki/File:2011-05-19-bundesarbeitsgericht-by-RalfR-03.jpg)"
+SPDX-License-Identifier = "LAL-1.3"

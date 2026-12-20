@@ -5,6 +5,12 @@ screen.
 
 ## What Jura Bot does
 
+!!! info "Who it is for"
+    Jura Bot is made for the **counsellors of anti-discrimination offices**: it prepares a case, finds comparable
+    cases and checks deadlines, and the counsellor checks the result and decides. Anyone else can use it for an
+    **initial assessment** only: it is AI-generated, not legal advice, and a counselling office or a lawyer
+    should look at your case.
+
 Jura Bot helps you check whether a situation may be discrimination under the German General Act on Equal
 Treatment (AGG): at work (for example a job rejection because of age) or in everyday business (for example a
 flat refused because of origin). You describe your case; Jura Bot shows the most similar cases and the
