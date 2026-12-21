@@ -25,6 +25,23 @@ It is the compact course-project version of [jura_bot](https://github.com/fareva
 session view and a Settings view (opened from the sidebar), and the same corpus and 20 evaluation questions
 (`agg_cases_v1`), so the results can be compared with jura_bot.
 
+## TL;DR
+
+- **What:** a research assistant on German anti-discrimination law (AGG) for the **counsellors of
+  anti-discrimination offices**. It finds similar cases and AGG sections, assesses the case with cited sources,
+  computes deadlines and the compensation frame, and writes a report. The counsellor checks and decides.
+- **Public use:** possible, but only as an **initial assessment**, with a disclaimer (AI-generated, not legal
+  advice) and a referral to an anti-discrimination office or a lawyer.
+- **How:** LangChain + OpenRouter (Claude Haiku 5.5 by default), advanced RAG (query translation, filters, hybrid
+  search with RRF), four tools in a capped loop, security layers, Streamlit, deployed on Render.
+- **Measured:** a frozen baseline (E1–E5). With retrieval, legal correctness rises from 0.48 to 0.68–0.72; the
+  gold page is among the first five in 90% of the questions (jura_bot: 20%). A legal expert rated 30 answers at
+  0.95, the same level as the LLM judge (0.94), but the judge cannot rank answers like the expert (kappa ≈ 0):
+  [baseline reference](docs/baseline.md).
+- **See it:** the [presentation](https://farevalon.github.io/jura_bot_compact/presentation/) (16 interactive
+  slides, also in `docs/presentation/`), the [user guide](docs/user-guide.md) and the
+  [docs site](https://farevalon.github.io/jura_bot_compact/).
+
 > **Not legal advice.** Answers are AI-generated and can be wrong. The case notes are fictitious; only the law
 > texts are real.
 
@@ -107,7 +124,7 @@ docs/                    MkDocs site (GitHub Pages, Read the Docs theme)
 **<https://farevalon.github.io/jura_bot_compact/>**: [user guide](docs/user-guide.md),
 [setup and deployment](docs/setup.md), [architecture](docs/architecture.md) (RAG, tool calling, security,
 limitations, improvements), [security limitations](docs/security.md), [development](docs/development.md),
-[requirements map](docs/requirements.md), [baseline reference](docs/baseline.md), [pending work](docs/pending.md), [future features](docs/future-features.md), [best practices](docs/best-practices.md) (reusable in other LLM projects),
+[requirements map](docs/requirements.md), [baseline reference](docs/baseline.md), [evaluation options](docs/evaluation-options.md), [presentation](https://farevalon.github.io/jura_bot_compact/presentation/), [pending work](docs/pending.md), [future features](docs/future-features.md), [best practices](docs/best-practices.md) (reusable in other LLM projects),
 API reference and [changelog](CHANGELOG.md).
 
 ## Contributors

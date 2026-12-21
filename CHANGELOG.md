@@ -5,6 +5,33 @@ All notable changes to this project are documented here, in the
 
 ## [Unreleased]
 
+### Evaluation options, presentation and TL;DR ([#27](https://github.com/farevalon/jura_bot_compact/pull/27))
+
+#### Added
+
+- **Presentation** (`docs/presentation/index.html`, published on the docs site as `/presentation/` and in the
+  nav): 16 interactive slides in one HTML file. They cover the motivation, the app (screenshots of example cases),
+  an interactive system diagram (click a component; follow the flow from query to online evaluation), and the
+  knowledge base, RAG, tools and security. They show the results per area (prompt engineering, RAG, tool
+  selection and LLM quality, human expert, **LLM judge vs expert** per criterion), the requirements and the
+  outcome. A sidebar shows the progress and the groups, and a mini system map on every slide shows where the
+  talk is. Photo credits are on the slides and in `REUSE.toml` (`LICENSES/CC-BY-4.0.txt`, `LICENSES/LAL-1.3.txt`).
+- **TL;DR** at the top of the README and of the docs overview: audience, how it works, key results, links.
+- **Evaluation options page** (`docs/evaluation-options.md`, in the docs nav after *Baseline reference*): a
+  decision tree from the question to the evaluation that answers it (tests, E1–E5 with `--compare-baseline`,
+  re-judge, security, tools, conversations, expert and user ratings, production monitor), with commands, costs
+  and where the results appear; and a diagram of the options and metrics per area (prompt engineering, RAG,
+  tool selection, LLM answer quality, human evaluation) with each metric's meaning, method and baseline value.
+
+#### Changed
+
+- **Audience** stated in the README, the docs overview and the user guide: the app is made for the counsellors of
+  anti-discrimination offices; the public can use it only as an initial assessment, with the disclaimer and a
+  referral to an office or a lawyer.
+
+**OpenRouter usage:** 0 calls, 0 tokens, $0.0000 (source: no API calls; documentation only; the app
+screenshots were taken from saved example sessions). Coding-assistant tokens are not included.
+
 ### The baseline in the deployed app ([#26](https://github.com/farevalon/jura_bot_compact/pull/26))
 
 #### Added

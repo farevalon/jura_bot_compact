@@ -193,6 +193,10 @@ of jura_bot's data.
 - Logs contain ids, counts and timings, never question, answer or document text. Evaluation reports
   (`evaluation/results/`, gitignored) may hold the judges' reasons, which quote answers to the evaluation
   questions (`EVAL_SAVE_REASONS=0` drops them); pass thresholds live in `evaluation/thresholds.py`.
+- `docs/presentation/index.html`: the project presentation (16 slides, one self-contained HTML file with
+  images in `docs/presentation/images/`; MkDocs copies it to the site as `/presentation/`). Its numbers come
+  from the frozen baseline: update them with a new baseline. The two photos carry their own licences in
+  `REUSE.toml` (CC-BY-4.0, LAL-1.3); the app screenshots show only example cases, never a user's session.
 - `docs/security.md` lists the known security gaps of a public deployment (no login, no spending cap, ...);
   update it when one is fixed or a new one appears.
 - Open tasks live in `docs/pending.md`, each linked to a GitHub issue (move done items to the CHANGELOG, close

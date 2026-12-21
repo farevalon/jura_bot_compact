@@ -13,6 +13,9 @@ the run marked *· baseline* is the frozen one, with every plot and, for E1, the
 the checks), *Expert: knowledge base* and *Expert: chatbot* (the ratings and their summaries). The online app
 shows the same, from the committed copies in `evaluation/baselines/`.
 
+Which evaluation answers which question, and the metrics per area (prompt engineering, RAG, tool selection,
+LLM quality, human evaluation), are drawn as two diagrams in [Evaluation options](evaluation-options.md).
+
 ## Fixed conditions
 
 | | Value |

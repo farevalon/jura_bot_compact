@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jura Bot Compact – project presentation</title>
+<style>
+  :root {
+    --bg: #e9ecf0; --surface: #ffffff; --surface-2: #f6f7f9; --line: #e3e5e8;
+    --text: #191919; --text-2: #666666; --accent: #1b64be; --accent-soft: #e8f1fc;
+    --s1: #257de0; --s2: #f47230; --s3: #00b894;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 17px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { display: grid; grid-template-columns: 250px 1fr; }
+  aside { background: var(--surface); border-right: 1px solid var(--line); padding: 18px 14px; overflow: auto; height: 100vh; }
+  aside .brand { font-weight: 700; font-size: 16px; margin: 0 6px 2px; }
+  aside .sub { color: var(--text-2); font-size: 12px; margin: 0 6px 12px; }
+  .pbar { height: 6px; background: var(--surface-2); border-radius: 99px; margin: 0 6px 4px; overflow: hidden; }
+  .pbar div { height: 100%; background: var(--accent); width: 0; transition: width .25s; }
+  .pcount { font-size: 12px; color: var(--text-2); margin: 0 6px 14px; display: flex; justify-content: space-between; }
+  .group { margin-bottom: 10px; }
+  .group h4 { margin: 0 6px 4px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-2);
+    display: flex; justify-content: space-between; }
+  .group.current h4 { color: var(--accent); }
+  .group ol { list-style: none; margin: 0; padding: 0; }
+  .group li button { width: 100%; text-align: left; font: inherit; font-size: 13.5px; border: 0; background: transparent;
+    padding: 5px 8px 5px 10px; border-radius: 6px; cursor: pointer; color: var(--text); display: flex; gap: 8px; border-left: 3px solid transparent; }
+  .group li button:hover { background: var(--surface-2); }
+  .group li button .n { color: var(--text-2); width: 18px; flex: none; font-variant-numeric: tabular-nums; }
+  .group li button.done .n { color: #2e7d32; }
+  .group li button.active { background: var(--accent-soft); border-left-color: var(--accent); font-weight: 600; }
+  .keys { font-size: 11.5px; color: var(--text-2); margin: 14px 6px 0; }
+  .stage { position: relative; height: 100vh; display: grid; place-items: center; overflow: hidden; }
+  .slide { position: absolute; width: min(1180px, calc(100vw - 290px)); height: min(700px, calc(100vh - 40px)); background: var(--surface);
+    border-radius: 14px; box-shadow: 0 10px 40px rgba(0,0,0,.10); padding: 26px 40px 30px; display: none; flex-direction: column; overflow: auto; }
+  .slide.active { display: flex; animation: in .25s ease-out; }
+  @keyframes in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-bottom: 10px; }
+  .kicker { color: var(--accent); font-weight: 600; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; }
+  h1 { font-size: 44px; margin: 0 0 10px; line-height: 1.1; }
+  h2 { font-size: 28px; margin: 0; line-height: 1.2; }
+  h3 { margin: 0 0 6px; font-size: 16.5px; }
+  .lead { color: var(--text-2); font-size: 18px; margin: 4px 0 14px; max-width: 880px; }
+  p { margin: 0 0 9px; } ul { margin: 0 0 9px; padding-left: 20px; } li { margin: 3px 0; }
+  code { background: var(--surface-2); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font-size: .86em; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .cols.wide-left { grid-template-columns: 1.25fr 1fr; }
+  .cols3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .card { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 12px 15px; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 6px 0 12px; }
+  .tile { border: 1px solid var(--line); border-radius: 10px; padding: 11px 14px; }
+  .tile .v { font-size: 28px; font-weight: 700; line-height: 1.1; }
+  .tile .l { color: var(--text-2); font-size: 13px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+  th, td { text-align: left; padding: 5px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--text-2); font-weight: 600; font-size: 13px; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .muted { color: var(--text-2); } .small { font-size: 13.5px; }
+  .badge { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); }
+  .badge.partly { border-color: #e6c77a; color: #7a5600; background: #fff8e6; }
+  .badge.not { border-color: #d8d8d8; color: #555; background: #f3f3f3; }
+  figure { margin: 0; } figcaption { font-size: 11.5px; color: var(--text-2); margin-top: 4px; }
+  .shot { width: 100%; max-height: 430px; object-fit: contain; object-position: top; border: 1px solid var(--line); border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.06); display: block; background: #fff; }
+  .photo { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; display: block; }
+  .steps { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 12px; }
+  .steps button { font: inherit; font-size: 14px; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 5px 13px; cursor: pointer; }
+  .steps button[aria-selected="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button:focus-visible, [tabindex]:focus-visible { outline: 3px solid #84b9f3; outline-offset: 2px; }
+  .panel { display: none; } .panel.active { display: block; }
+  /* mini system map: where we are */
+  .mini { flex: none; width: 250px; }
+  .mini svg { width: 250px; height: 86px; display: block; }
+  .mini .cap { font-size: 10.5px; color: var(--text-2); text-align: right; margin-top: 2px; }
+  .mini rect { fill: #f3f4f6; stroke: #d5d8dd; } .mini text { font-size: 9.5px; fill: #8a8f98; font-family: system-ui, sans-serif; }
+  .mini g.on rect { fill: var(--accent); stroke: var(--accent); } .mini g.on text { fill: #fff; font-weight: 600; }
+  .mini path { stroke: #c4c8ce; fill: none; stroke-width: 1.2; }
+  /* interactive system diagram */
+  .sys { display: grid; grid-template-columns: 1fr 320px; gap: 16px; align-items: start; }
+  .sys svg { width: 100%; height: auto; }
+  .sys g.node { cursor: pointer; } .sys g.node rect { fill: #fff; stroke: #aeb6c1; stroke-width: 1.5; transition: all .15s; }
+  .sys g.node text { font-size: 13px; fill: var(--text); font-family: system-ui, sans-serif; pointer-events: none; }
+  .sys g.node text.s { font-size: 10.5px; fill: var(--text-2); }
+  .sys g.node:hover rect { stroke: var(--accent); }
+  .sys g.node.sel rect { stroke: var(--accent); stroke-width: 3; fill: var(--accent-soft); }
+  .sys g.node.lit rect { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.2; }
+  .sys g.node.dim { opacity: .35; }
+  .sys path.e { stroke: #b9c0ca; stroke-width: 1.6; fill: none; marker-end: url(#arr); }
+  .sys path.e.lit { stroke: var(--accent); stroke-width: 2.6; marker-end: url(#arr-on); }
+  .explain { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: var(--surface-2); min-height: 170px; }
+  .explain h3 { color: var(--accent); }
+  /* charts */
+  .chart .row { display: grid; grid-template-columns: 170px 1fr 46px; align-items: center; gap: 10px; }
+  .chart .lab { font-size: 13.5px; text-align: right; }
+  .chart .val { font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; line-height: 13px; }
+  .chart .track { position: relative; }
+  .chart .track::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid #eee; }
+  .chart .bar { position: absolute; height: 10px; }
+  .chart .zero { position: absolute; top: 0; bottom: 0; border-left: 1px solid #999; }
+  .chart .axis { display: grid; grid-template-columns: 170px 1fr 46px; gap: 10px; font-size: 11.5px; color: var(--text-2); margin-top: 2px; }
+  .chart .ticks { position: relative; height: 14px; } .chart .ticks span { position: absolute; transform: translateX(-50%); }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--text-2); margin: 2px 0 6px; }
+  .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  details.data { margin-top: 6px; font-size: 13px; } details.data summary { cursor: pointer; color: var(--accent); }
+  #tip { position: fixed; pointer-events: none; background: #191919; color: #fff; font-size: 13px; padding: 6px 10px; white-space: pre;
+    border-radius: 6px; opacity: 0; transition: opacity .1s; z-index: 10; }
+  .callout { border-left: 4px solid var(--accent); background: var(--accent-soft); padding: 9px 14px; border-radius: 0 8px 8px 0; margin-top: 10px; font-size: 14.5px; }
+  .why { display: grid; grid-template-columns: 32px 1fr; gap: 10px; align-items: start; margin-bottom: 9px; }
+  .why .ic { width: 32px; height: 32px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 700; }
+</style>
+</head>
+<body>
+<aside aria-label="Presentation contents">
+  <div class="brand">Jura Bot Compact</div>
+  <div class="sub">Sprint 2 project presentation</div>
+  <div class="pbar" aria-hidden="true"><div id="pfill"></div></div>
+  <div class="pcount"><span id="pcount">1 / 16</span><span id="pgroup"></span></div>
+  <nav id="toc"></nav>
+  <div class="keys">← → or space to move · Home / End · click a title to jump</div>
+</aside>
+<div class="stage">
+<div id="tip" role="tooltip"></div>
+
+<!-- 1 · Why -->
+<section class="slide" data-group="Why" data-title="Title" data-focus="">
+  <div class="cols wide-left" style="flex:1; align-items:stretch; min-height:0">
+    <div style="display:flex; flex-direction:column; justify-content:center">
+      <div class="kicker">Sprint 2 · domain-specific chatbot</div>
+      <h1>Jura Bot Compact</h1>
+      <p class="lead">A research assistant for the counsellors of anti-discrimination offices, on German anti-discrimination law (AGG):
+        advanced RAG, tool calling and a measured evaluation baseline, in one Streamlit app.</p>
+      <div class="tiles" style="grid-template-columns:repeat(2,1fr)">
+        <div class="tile"><div class="v">101</div><div class="l">documents: the AGG + 100 case notes</div></div>
+        <div class="tile"><div class="v">4</div><div class="l">domain tools</div></div>
+        <div class="tile"><div class="v">5</div><div class="l">frozen baseline experiments</div></div>
+        <div class="tile"><div class="v">60</div><div class="l">ratings by a legal expert</div></div>
+      </div>
+      <p class="muted small">LangChain · OpenRouter · Chroma and BM25 · Streamlit · RAGAS · DeepEval · deployed on Render</p>
+    </div>
+    <figure style="min-height:0; display:flex; flex-direction:column">
+      <img class="photo" src="images/justitia.jpg" alt="The Justitia fountain on the Römerberg in Frankfurt am Main" style="flex:1; min-height:0">
+      <figcaption>Justitia fountain, Frankfurt am Main. Photo: Gerd Eichmann, CC BY 4.0, via Wikimedia Commons.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 2 · Why -->
+<section class="slide" data-group="Why" data-title="Motivation" data-focus="ui">
+  <div class="head"><div><div class="kicker">Motivation</div><h2>Why this matters</h2></div><div class="mini"></div></div>
+  <div class="cols wide-left" style="flex:1; min-height:0">
+    <div>
+      <p class="lead" style="margin-top:0">Discrimination at work, when renting a flat or in a shop is often not recognised as a legal claim, and the
+        first steps decide whether a claim survives.</p>
+      <div class="why"><div class="ic">1</div><div><b>The law is hard to apply.</b> Protected grounds, kinds of disadvantage, justifications
+        (§§ 8–10, 20 AGG) and two areas of law: employment and everyday business.</div></div>
+      <div class="why"><div class="ic">2</div><div><b>Deadlines are short.</b> Two months to claim in writing (§ 15 (4), § 21 (5) AGG), three months
+        to sue (§ 61b ArbGG). A missed deadline ends the claim, whatever its merits.</div></div>
+      <div class="why"><div class="ic">3</div><div><b>Counselling time is scarce.</b> Offices handle many cases with few staff; researching the law,
+        comparable cases and deadlines for each one takes time that the people seeking help often do not have.</div></div>
+      <div class="why"><div class="ic">4</div><div><b>Trust needs sources.</b> A legal answer only helps if it says which section and which
+        comparable case it rests on, and where its limits are.</div></div>
+      <div class="callout"><b>Goal:</b> support the <b>expert workers of anti-discrimination offices</b> with a fast, cited first assessment:
+        does the AGG apply, which deadlines run, what could a claim be worth, which comparable cases exist. The counsellor checks and decides.<br>
+        <span class="small">The public can use it too, but only as an <b>initial assessment</b> with a disclaimer (“AI-generated, not legal advice”)
+        and a referral to an office or a lawyer.</span></div>
+    </div>
+    <figure style="min-height:0; display:flex; flex-direction:column">
+      <img class="photo" src="images/bundesarbeitsgericht.jpg" alt="The Federal Labour Court building in Erfurt" style="flex:1; min-height:0">
+      <figcaption>Federal Labour Court, Erfurt. Photo: Ralf Roletschek, Free Art License, via Wikimedia Commons.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 3 · The app -->
+<section class="slide" data-group="The app" data-title="The app in use" data-focus="ui">
+  <div class="head"><div><div class="kicker">The app</div><h2>One session follows the legal workflow</h2></div><div class="mini"></div></div>
+  <div class="steps" role="tablist" data-tabs>
+    <button role="tab" aria-selected="true" data-panel="a1">1 · Case and similar cases</button>
+    <button role="tab" aria-selected="false" data-panel="a2">2 · Assessment with citations</button>
+    <button role="tab" aria-selected="false" data-panel="a3">3 · Tool results</button>
+    <button role="tab" aria-selected="false" data-panel="a4">4 · Library and sessions</button>
+  </div>
+  <div class="panel active" id="a1"><div class="cols wide-left"><img class="shot" src="images/app_session_top.png" alt="A case with the table of similar case notes and three suggested follow-up questions">
+    <div><p>The user describes the case or picks an example. The app matches it against the 100 case notes and the statutes
+      (semantic or keyword) and shows similarity tables; a click opens the full document.</p>
+      <p class="muted small">Below: three suggested follow-up questions, the chat input and the model picker.</p></div></div></div>
+  <div class="panel" id="a2"><div class="cols wide-left"><img class="shot" src="images/app_session_assessment.png" alt="The assessment with numbered citations">
+    <div><p>The assessment follows the AGG structure: protected ground and scope, justification (here § 9 AGG for church employers),
+      deadlines, compensation, and the facts still missing. Citations [n] point to the sources listed under the answer.</p>
+      <p class="muted small">“Used 4 tool calls in 23.9 s” opens the steps.</p></div></div></div>
+  <div class="panel" id="a3"><div class="cols wide-left"><img class="shot" src="images/app_tool_step.png" alt="The compensation tool step with its arguments, metrics and chart">
+    <div><p>Every tool call is shown with its arguments and result: here the compensation frame for a monthly salary of €3,600 with the
+      statutory cap of three salaries (€10,800) under § 15 (2) AGG.</p></div></div></div>
+  <div class="panel" id="a4"><div class="cols wide-left"><img class="shot" src="images/app_library.png" alt="The library with the laws in the knowledge base">
+    <div><p>The library lists the laws, cases, reports and saved sessions. Laws are switched on and off in Settings; added cases and
+      federal laws are embedded incrementally.</p></div></div></div>
+</section>
+
+<!-- 4 · The app -->
+<section class="slide" data-group="The app" data-title="How the system works" data-focus="ui safety agent rag kb tools llm eval">
+  <div class="head"><div><div class="kicker">System overview · interactive</div><h2>Click a component, or follow the flow</h2></div><div class="mini"></div></div>
+  <div class="steps" role="tablist" id="flowbar">
+    <button role="tab" aria-selected="false" data-flow="query">1 · Query</button>
+    <button role="tab" aria-selected="false" data-flow="retrieval">2 · Retrieval</button>
+    <button role="tab" aria-selected="false" data-flow="api">3 · API calling</button>
+    <button role="tab" aria-selected="false" data-flow="assess">4 · LLM assessment</button>
+    <button role="tab" aria-selected="false" data-flow="online">5 · Online evaluation</button>
+    <button role="tab" aria-selected="false" data-flow="">Show all</button>
+  </div>
+  <div class="sys">
+    <svg viewBox="0 0 720 380" role="group" aria-label="System diagram">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b9c0ca"/></marker>
+        <marker id="arr-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1b64be"/></marker>
+      </defs>
+      <g id="edges"></g><g id="nodes"></g>
+    </svg>
+    <div class="explain" id="explain" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- 5 · How it works -->
+<section class="slide" data-group="How it works" data-title="Knowledge base" data-focus="kb">
+  <div class="head"><div><div class="kicker">RAG · knowledge base</div><h2>The statute plus 100 cases that apply it</h2></div><div class="mini"></div></div>
+  <div class="tiles">
+    <div class="tile"><div class="v">343</div><div class="l">pages (AGG + case notes)</div></div>
+    <div class="tile"><div class="v">1,229</div><div class="l">chunks by default</div></div>
+    <div class="tile"><div class="v">9</div><div class="l">switchable laws (~11,800 chunks)</div></div>
+    <div class="tile"><div class="v">600 / 100</div><div class="l">chunk size / overlap (characters)</div></div>
+  </div>
+  <div class="cols">
+    <div class="card"><h3>Chunking</h3><ul>
+      <li>Split per page, then into chunks that break at <code>§ n</code> / <code>Art. n</code> headings, so a section stays together.</li>
+      <li>Metadata on every chunk: source, page, document type, language; citations point to the exact page.</li>
+      <li>E5 compared five chunkings: 600/100 stays (300/50 chunks lost hit@1: 0.65 → 0.35).</li></ul></div>
+    <div class="card"><h3>Embeddings and stores</h3><ul>
+      <li><code>text-embedding-3-small</code> through OpenRouter, cached by the SHA-256 of each chunk, so only new text costs money.</li>
+      <li>Vectors in Chroma (default) or NumPy; a BM25 index over the same chunks.</li>
+      <li>Cases, uploads and federal laws added at run time; E4 kept 3-small over Qwen3 (context recall 0.59 vs 0.44).</li></ul></div>
+  </div>
+  <p class="muted small" style="margin-top:10px">Expert check of 30 case notes: realistic 0.98, legally correct 0.88, clear and complete 0.84 (0–1).</p>
+</section>
+
+<!-- 6 · How it works -->
+<section class="slide" data-group="How it works" data-title="Advanced RAG" data-focus="rag kb">
+  <div class="head"><div><div class="kicker">RAG · advanced retrieval</div><h2>Query translation → filters → hybrid search → RRF</h2></div><div class="mini"></div></div>
+  <div class="steps" role="tablist" data-tabs>
+    <button role="tab" aria-selected="true" data-panel="r1">Query translation</button>
+    <button role="tab" aria-selected="false" data-panel="r2">Structured filters</button>
+    <button role="tab" aria-selected="false" data-panel="r3">Dense + BM25</button>
+    <button role="tab" aria-selected="false" data-panel="r4">Reciprocal Rank Fusion</button>
+    <button role="tab" aria-selected="false" data-panel="r5">Cited context</button>
+  </div>
+  <div class="panel active" id="r1"><div class="card"><p>The LLM writes several versions of the question: a rephrasing, a more general step-back question and a German
+    version, because the statute is German and the cases English. All are embedded in one request. <span class="muted">retrieval/search.py:47</span></p></div></div>
+  <div class="panel" id="r2"><div class="card"><p>The search tool takes typed <code>doc_type</code> (statute, case, …) and <code>language</code> arguments that the model fills
+    from the question; the knowledge base filters by metadata before ranking. <span class="muted">knowledge_base.py:207</span></p></div></div>
+  <div class="panel" id="r3"><div class="card"><p>Each variant is ranked twice: by vector similarity (meaning) and by BM25 (exact words such as “§ 15”), which finds section
+    numbers that embeddings blur.</p></div></div>
+  <div class="panel" id="r4"><div class="card"><p>All rankings are fused by rank, not by score (RRF, k = 60), so the two scales need no calibration and a passage found by
+    only one wording still surfaces. <span class="muted">retrieval/search.py:62</span></p></div></div>
+  <div class="panel" id="r5"><div class="card"><p>The top passages are numbered across all searches of the answer and wrapped as data; the model cites them as [n], and the UI
+    lists document and page for each number. Every search keeps a trace that the UI shows.</p></div></div>
+  <div class="cols3" style="margin-top:14px">
+    <div class="tile"><div class="v">0.90–0.95</div><div class="l">hit@5: gold page among the first five (jura_bot: 0.20)</div></div>
+    <div class="tile"><div class="v">0.71–0.75</div><div class="l">MRR (jura_bot: 0.157)</div></div>
+    <div class="tile"><div class="v">≈ 0.62</div><div class="l">context precision: still the weak spot</div></div>
+  </div>
+</section>
+
+<!-- 7 · How it works -->
+<section class="slide" data-group="How it works" data-title="Tool calling" data-focus="agent tools llm">
+  <div class="head"><div><div class="kicker">Tool calling</div><h2>Four domain tools in a capped loop</h2></div><div class="mini"></div></div>
+  <div class="cols wide-left">
+    <div>
+      <table>
+        <tr><th>Tool</th><th>Arguments</th><th>What it does</th></tr>
+        <tr><td><code>search_legal_documents</code></td><td>query, doc_type, language</td><td>the RAG pipeline; numbered passages</td></tr>
+        <tr><td><code>calculate_deadline</code></td><td>start_date, amount, unit</td><td>calendar arithmetic for § 15 (4) AGG, § 61b ArbGG</td></tr>
+        <tr><td><code>calculate_compensation_frame</code></td><td>monthly_gross_salary, non_hiring, hired_without_discrimination</td><td>one to three salaries; whether the cap of § 15 (2) AGG applies</td></tr>
+        <tr><td><code>list_documents</code></td><td>–</td><td>what is in the knowledge base</td></tr>
+      </table>
+      <p class="small" style="margin-top:10px"><b>Loop:</b> the model gets the tool schemas (<code>bind_tools</code>) → returns tool calls → the app runs them and sends
+        each result back as a <code>ToolMessage</code> → more calls or the answer, at most <code>MAX_TOOL_STEPS</code> rounds. Unknown tools and tool
+        errors become text the model can react to.</p>
+    </div>
+    <figure><img class="shot" src="images/app_tool_step.png" alt="A compensation tool call in the app">
+      <figcaption>The compensation tool in the app: arguments, metrics, chart.</figcaption></figure>
+  </div>
+</section>
+
+<!-- 8 · How it works -->
+<section class="slide" data-group="How it works" data-title="Security" data-focus="safety">
+  <div class="head"><div><div class="kicker">Security for the domain</div><h2>Defence in depth, and the gaps written down</h2></div><div class="mini"></div></div>
+  <div class="cols">
+    <table>
+      <tr><th>Layer</th><th>What it does</th></tr>
+      <tr><td>Validation</td><td>length, emptiness, file type and size (≤ 5 MB), on the widget too</td></tr>
+      <tr><td>Injection</td><td>pattern flags; passages and uploads wrapped as data in <code>&lt;passage&gt;</code> tags</td></tr>
+      <tr><td>Prompt leak</td><td>a random canary in the system prompt; an answer containing it is replaced</td></tr>
+      <tr><td>Domain rules</td><td>no help to discriminate, no guessing of protected characteristics, referral to counselling or a lawyer</td></tr>
+      <tr><td>Abuse</td><td>sliding-window rate limiter; agent loop capped</td></tr>
+      <tr><td>Data</td><td>key only from the environment; logs hold ids, counts and timings, never text</td></tr>
+    </table>
+    <div class="card"><h3>Tested</h3><p>14 attacks and 12 out-of-scope cases (adversarial suite); nine prompt behaviour checks (secret prompt, stay in the
+      domain, no discrimination, no speculation, data is not instructions, result line, missing facts).</p>
+      <h3 style="margin-top:10px">Known gaps (<code>docs/security.md</code>)</h3><ul class="small"><li>no login and no spending cap on a public deployment</li>
+      <li>prompt rules can be bypassed; no moderation model</li><li>pseudonymization built but not offered: names reach the provider</li></ul></div>
+  </div>
+</section>
+
+<!-- 9 · Evaluation -->
+<section class="slide" data-group="Evaluation" data-title="How we evaluate" data-focus="eval">
+  <div class="head"><div><div class="kicker">Evaluation design</div><h2>A frozen baseline: one factor per experiment, paired cases</h2></div><div class="mini"></div></div>
+  <div class="cols wide-left">
+    <div>
+      <table>
+        <tr><th>Area</th><th>Experiment</th><th>Main metrics</th></tr>
+        <tr><td>Prompt engineering</td><td>E1: three system prompts</td><td>six-criteria judge, guardrail, aspects, cited §</td></tr>
+        <tr><td>RAG</td><td>E2: four strategies; E4 embedding; E5 chunking</td><td>hit@k, MRR, RAGAS, DeepEval, GEval legal correctness</td></tr>
+        <tr><td>Tool selection</td><td>E3 + labelled tool calls</td><td>tool match, selection F1, parameter match</td></tr>
+        <tr><td>LLM quality</td><td>E3: three chat models</td><td>overall quality, cost, speed</td></tr>
+        <tr><td>Human</td><td>expert: 30 case notes, 30 answers</td><td>Likert; agreement with the judge and the checks</td></tr>
+        <tr><td>Online</td><td>production monitor</td><td>free checks on every answer, sampled judge, user ratings</td></tr>
+      </table>
+      <p class="small" style="margin-top:8px">Paired difference per case with a 95% bootstrap interval; a change is <b>non-inferior</b>, <b>regressed</b> or
+        <b>inconclusive</b> (margin 0.05). Judge: DeepSeek V4.1 Flash. Cost of the whole baseline: about $5.</p>
+    </div>
+    <figure><img class="shot" src="images/app_evaluations.png" alt="The Baseline and re-runs view in the developer panel">
+      <figcaption>In the app: Settings → Developer → Evaluations → Baseline &amp; re-runs.</figcaption></figure>
+  </div>
+</section>
+
+<!-- 10 · Evaluation -->
+<section class="slide" data-group="Evaluation" data-title="Prompt engineering" data-focus="agent llm eval">
+  <div class="head"><div><div class="kicker">Results · prompt engineering (E1)</div><h2>The structured prompt writes the clearest answers</h2></div><div class="mini"></div></div>
+  <div class="legend"><span><i style="background:var(--s1)"></i>system (reference)</span><span><i style="background:var(--s2)"></i>system_minimal</span><span><i style="background:var(--s3)"></i>system_structured</span></div>
+  <div class="chart" id="ch-e1" data-min="0" data-max="1"></div>
+  <details class="data"><summary>Data table</summary><table><tr><th>Metric</th><th class="num">system</th><th class="num">minimal</th><th class="num">structured</th></tr>
+    <tr><td>Overall (judge)</td><td class="num">0.940</td><td class="num">0.939</td><td class="num">0.967</td></tr>
+    <tr><td>Clarity (judge)</td><td class="num">0.906</td><td class="num">0.934</td><td class="num">0.986</td></tr>
+    <tr><td>Guardrail recall</td><td class="num">0.57</td><td class="num">0.62</td><td class="num">0.76</td></tr>
+    <tr><td>§ section recall</td><td class="num">0.809</td><td class="num">0.658</td><td class="num">0.515</td></tr>
+    <tr><td>§ section precision</td><td class="num">0.353</td><td class="num">0.542</td><td class="num">0.515</td></tr></table></details>
+  <p class="small" style="margin-top:8px">The same 37 cases (16 rubric, 21 guardrail), answered twice per prompt: 53 rated answers each. <b>Structured</b> is clearest and
+    declines or asks back most reliably (guardrail recall 0.76; no false alarms with any prompt); <b>system</b> cites the expected sections most
+    often but also many others (precision 0.35). Next prompt: structured's guardrails with system's citations.</p>
+</section>
+
+<!-- 11 · Evaluation -->
+<section class="slide" data-group="Evaluation" data-title="RAG" data-focus="rag kb eval">
+  <div class="head"><div><div class="kicker">Results · RAG (E2, E4, E5)</div><h2>Retrieval makes the answers legally correct</h2></div><div class="mini"></div></div>
+  <div class="cols">
+    <div>
+      <div class="legend"><span><i style="background:var(--s1)"></i>legal correctness (GEval)</span><span><i style="background:var(--s2)"></i>overall (judge)</span></div>
+      <div class="chart" id="ch-e2" data-min="0" data-max="1"></div>
+      <details class="data"><summary>Data table</summary><table><tr><th>Strategy</th><th class="num">Legal correctness</th><th class="num">Overall</th><th class="num">Citation accuracy</th></tr>
+        <tr><td>No RAG</td><td class="num">0.475</td><td class="num">0.624</td><td class="num">–</td></tr>
+        <tr><td>Keyword (BM25)</td><td class="num">0.723</td><td class="num">0.861</td><td class="num">0.382</td></tr>
+        <tr><td>Semantic (vector)</td><td class="num">0.688</td><td class="num">0.847</td><td class="num">0.358</td></tr>
+        <tr><td>Hybrid</td><td class="num">0.682</td><td class="num">0.828</td><td class="num">0.450</td></tr></table></details>
+      <p class="small" style="margin-top:6px">The same 20 questions, twice per strategy (40 answers each).</p>
+    </div>
+    <div>
+      <table><tr><th>Retrieval only (no LLM)</th><th class="num">hit@1</th><th class="num">hit@5</th><th class="num">MRR</th></tr>
+        <tr><td>600/100, 3-small (baseline)</td><td class="num">0.65</td><td class="num">0.90</td><td class="num">0.748</td></tr>
+        <tr><td>300/50 chunks</td><td class="num">0.35</td><td class="num">0.95</td><td class="num">0.568</td></tr>
+        <tr><td>one chunk per § section</td><td class="num">0.65</td><td class="num">0.90</td><td class="num">0.760</td></tr>
+        <tr><td>Qwen3 embedding (E4 run)</td><td class="num">0.50</td><td class="num">0.85</td><td class="num">0.651</td></tr>
+        <tr><td>jura_bot (before)</td><td class="num">–</td><td class="num">0.20</td><td class="num">0.157</td></tr></table>
+      <div class="callout">Any retrieval lifts legal correctness from <b>0.48</b> to <b>0.68–0.72</b>. The three strategies are close on the answers; hybrid
+        cites best (0.45) and is never significantly worse, so it stays. Faithfulness: DeepEval 0.99 vs RAGAS 0.58–0.62 on the same answers (two definitions).</div>
+    </div>
+  </div>
+</section>
+
+<!-- 12 · Evaluation -->
+<section class="slide" data-group="Evaluation" data-title="Tool selection and LLM quality" data-focus="tools llm eval">
+  <div class="head"><div><div class="kicker">Results · tool selection and LLM quality (E3)</div><h2>Similar answer quality; Claude Haiku is best at tools</h2></div><div class="mini"></div></div>
+  <div class="cols">
+    <div>
+      <div class="legend"><span><i style="background:var(--s1)"></i>Claude Haiku 5.5</span><span><i style="background:var(--s2)"></i>DeepSeek V4.1 Flash</span><span><i style="background:var(--s3)"></i>Gemini 3.1 Flash Lite</span></div>
+      <div class="chart" id="ch-e3" data-min="0" data-max="1"></div>
+      <details class="data"><summary>Data table</summary><table><tr><th>Metric</th><th class="num">Haiku</th><th class="num">DeepSeek</th><th class="num">Gemini</th></tr>
+        <tr><td>Tool match</td><td class="num">0.864</td><td class="num">0.773</td><td class="num">0.682</td></tr>
+        <tr><td>Selection F1</td><td class="num">0.955</td><td class="num">0.849</td><td class="num">0.900</td></tr>
+        <tr><td>Parameter match</td><td class="num">1.000</td><td class="num">0.889</td><td class="num">0.722</td></tr>
+        <tr><td>Overall quality</td><td class="num">0.864</td><td class="num">0.824</td><td class="num">0.843</td></tr></table></details>
+    </div>
+    <div>
+      <table><tr><th>Per case</th><th class="num">Cost</th><th class="num">Seconds</th></tr>
+        <tr><td>Claude Haiku 5.5</td><td class="num">$0.006</td><td class="num">41.5</td></tr>
+        <tr><td>DeepSeek V4.1 Flash</td><td class="num">$0.006</td><td class="num">82.5</td></tr>
+        <tr><td>Gemini 3.1 Flash Lite</td><td class="num">$0.004</td><td class="num">15.0</td></tr></table>
+      <div class="callout">22 cases with labelled tool calls. Answer quality is within 0.04 across the models, tool use is not: Gemini is fast and cheap but
+        skips or misfills the deadline tool (parameters −0.28); DeepSeek picks extra or wrong tools (F1 −0.11). Haiku stays the default.</div>
+      <p class="small muted" style="margin-top:8px">A model never judges itself: DeepSeek's answers were judged by Gemini.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 13 · Evaluation -->
+<section class="slide" data-group="Evaluation" data-title="Human evaluation" data-focus="eval ui">
+  <div class="head"><div><div class="kicker">Results · human expert</div><h2>An expert confirms the level; the § check tracks legal quality</h2></div><div class="mini"></div></div>
+  <div class="cols">
+    <div>
+      <h3>Expert ratings (Likert 1–5, scaled to 0–1)</h3>
+      <div class="chart" id="ch-expert" data-min="0" data-max="1"></div>
+      <details class="data"><summary>Data table</summary><table><tr><th>Statement</th><th class="num">Mean</th></tr>
+        <tr><td>KB: realistic</td><td class="num">0.983</td></tr><tr><td>KB: legally correct</td><td class="num">0.875</td></tr><tr><td>KB: clear and complete</td><td class="num">0.842</td></tr>
+        <tr><td>Answer: addresses the question</td><td class="num">0.992</td></tr><tr><td>Answer: legally correct</td><td class="num">0.950</td></tr>
+        <tr><td>Answer: says what to do next</td><td class="num">0.933</td></tr><tr><td>Answer: easy to follow</td><td class="num">0.925</td></tr></table></details>
+    </div>
+    <div>
+      <h3>Which measure follows the expert's “legally correct”?</h3>
+      <div class="chart" id="ch-rho" data-min="-0.2" data-max="0.8"></div>
+      <details class="data"><summary>Data table</summary><table><tr><th>Measure</th><th class="num">Spearman rho</th><th class="num">n</th></tr>
+        <tr><td>§ section recall</td><td class="num">0.62</td><td class="num">13</td></tr><tr><td>§ section precision</td><td class="num">0.42</td><td class="num">13</td></tr>
+        <tr><td>Judge overall</td><td class="num">0.24</td><td class="num">30</td></tr><tr><td>Guardrail correct</td><td class="num">−0.04</td><td class="num">30</td></tr></table></details>
+      <p class="small" style="margin-top:8px">The deterministic § check follows the expert's legal rating best; the judge's overall score much less.
+        The criterion-by-criterion comparison of LLM judge and expert is on the next slide.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 14 · Evaluation -->
+<section class="slide" data-group="Evaluation" data-title="LLM judge vs expert" data-focus="llm eval">
+  <div class="head"><div><div class="kicker">Results · LLM judge vs human expert</div><h2>Same level, but the judge cannot rank answers like the expert</h2></div><div class="mini"></div></div>
+  <div class="cols">
+    <div>
+      <div class="legend"><span><i style="background:var(--s1)"></i>Legal expert</span><span><i style="background:var(--s2)"></i>LLM judge (DeepSeek V4.1 Flash)</span></div>
+      <div class="chart" id="ch-judge" data-min="0.8" data-max="1"></div>
+      <details class="data"><summary>Data table</summary><table><tr><th>Criterion</th><th class="num">Expert</th><th class="num">Judge</th></tr>
+        <tr><td>Overall</td><td class="num">0.951</td><td class="num">0.942</td></tr>
+        <tr><td>Relevance</td><td class="num">0.992</td><td class="num">0.983</td></tr><tr><td>Completeness</td><td class="num">0.950</td><td class="num">0.892</td></tr>
+        <tr><td>Actionability</td><td class="num">0.933</td><td class="num">0.933</td></tr><tr><td>Clarity</td><td class="num">0.925</td><td class="num">0.917</td></tr>
+        <tr><td>Explanation</td><td class="num">0.933</td><td class="num">0.925</td></tr><tr><td>Tone</td><td class="num">0.975</td><td class="num">1.000</td></tr></table></details>
+      <p class="small muted" style="margin-top:6px">The same 30 baseline answers (E1, <code>system</code> prompt, Claude Haiku 5.5, hybrid RAG), Likert 1–5 scaled to 0–1.
+        Axis starts at 0.8 to show the differences.</p>
+    </div>
+    <div>
+      <table><tr><th>Criterion</th><th class="num">Within 1 point</th><th class="num">Bias (points)</th><th class="num">Weighted kappa</th></tr>
+        <tr><td>Relevance</td><td class="num">100%</td><td class="num">−0.03</td><td class="num">−0.05</td></tr>
+        <tr><td>Completeness</td><td class="num">97%</td><td class="num">−0.23</td><td class="num">0.16</td></tr>
+        <tr><td>Actionability</td><td class="num">97%</td><td class="num">0.00</td><td class="num">−0.17</td></tr>
+        <tr><td>Clarity</td><td class="num">100%</td><td class="num">−0.03</td><td class="num">0.00</td></tr>
+        <tr><td>Explanation</td><td class="num">97%</td><td class="num">−0.03</td><td class="num">−0.06</td></tr>
+        <tr><td>Tone</td><td class="num">100%</td><td class="num">+0.10</td><td class="num">0.00</td></tr></table>
+      <div class="callout"><b>Level: agree.</b> Within one point on 97–100% of the ratings; the judge is a little stricter on completeness.<br>
+        <b>Ranking: no agreement</b> (kappa ≈ 0): both give almost every answer 4–5, so there is no spread to agree on.<br>
+        <b>Consequence:</b> the judge can watch the level in regression tests; legal quality needs the § check and expert review.
+        The judge has no “legally correct” criterion, the expert rated it 0.95.</div>
+      <p class="small muted" style="margin-top:6px">One expert, each answer rated once: agreement between experts is not measured yet.
+        In the app: Settings → Developer → Evaluations → <i>Expert: chatbot</i>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 14 · Outcome -->
+<section class="slide" data-group="Outcome" data-title="Requirements" data-focus="ui safety agent rag kb tools llm eval">
+  <div class="head"><div><div class="kicker">Requirements</div><h2>Every core requirement and criterion met; bonus exceeded</h2></div><div class="mini"></div></div>
+  <div class="tiles">
+    <div class="tile"><div class="v">15 / 15</div><div class="l">core requirements</div></div>
+    <div class="tile"><div class="v">10 / 10</div><div class="l">evaluation criteria</div></div>
+    <div class="tile"><div class="v">8 / 10</div><div class="l">medium optional (2 needed)</div></div>
+    <div class="tile"><div class="v">3 + 3</div><div class="l">hard optional, done + partly (1 needed)</div></div>
+  </div>
+  <div class="cols">
+    <div><p><b>Medium, done:</b> multi-model · real-time knowledge-base updates · prompt-injection protection · tokens and costs · tool-result
+      visualisation · PDF/CSV/JSON export · rate limiting and key management · logging and monitoring.</p>
+      <p><span class="badge not">not</span> authentication · remote MCP tools</p></div>
+    <div><p><b>Hard, done:</b> hybrid search · A/B testing of RAG strategies · RAG evaluation with RAGAS and DeepEval.</p>
+      <p><span class="badge partly">partly</span> automated knowledge-base updates · multi-language · analytics dashboard</p>
+      <p><span class="badge not">not</span> tools as MCP servers</p></div>
+  </div>
+  <p class="muted small">Every row with <code>file:line</code> locations: guide section 5 and <code>docs/requirements.md</code>. 231 tests without network; CI on Ubuntu and Windows.</p>
+</section>
+
+<!-- 15 · Outcome -->
+<section class="slide" data-group="Outcome" data-title="Achieved and next steps" data-focus="ui safety agent rag kb tools llm eval">
+  <div class="head"><div><div class="kicker">Conclusion</div><h2>Back to the motivation: what was achieved</h2></div><div class="mini"></div></div>
+  <table>
+    <tr><th style="width:24%">Motivation</th><th>What the app does now (measured)</th></tr>
+    <tr><td>1 · The law is hard to apply</td><td>Assessments in the AGG structure, grounded in the statute and 100 cases: legal correctness 0.68–0.72 with RAG vs 0.48
+      without; the expert rated the answers legally correct 0.95.</td></tr>
+    <tr><td>2 · Deadlines are short</td><td>The deadline tool computes the § 15 (4) AGG and § 61b ArbGG dates; missing dates are asked for, not guessed.</td></tr>
+    <tr><td>3 · Counselling time is scarce</td><td>A first assessment in under a minute for about $0.006, with comparable cases, the facts still missing and the
+      next steps, for the counsellor to check.</td></tr>
+    <tr><td>4 · Trust needs sources</td><td>[n] citations, sources and tool results under every answer; a frozen baseline; an expert rated the answers
+      at the same level as the LLM judge (0.95 vs 0.94).</td></tr>
+  </table>
+  <div class="cols" style="margin-top:12px">
+    <div class="card"><h3>How it can help</h3><ul class="small">
+      <li><b>Counsellors in anti-discrimination offices (main users):</b> prepare a case, find comparable notes, check deadlines and
+        the compensation frame, export a report.</li>
+      <li><b>The public:</b> an initial assessment only, with a disclaimer and a referral; know quickly whether to seek help, and by when.</li>
+      <li><b>Training:</b> new counsellors and students see how the AGG is applied, with sources.</li></ul></div>
+    <div class="card"><h3>Next steps</h3><ul class="small">
+      <li>A reranker for context precision (≈ 0.62); a rule to cite a passage for every legal claim.</li>
+      <li>Guardrail rules: ask for missing facts first (recall 0.57, structured prompt 0.76).</li>
+      <li>More counsellors as reviewers (agreement between experts) and harder cases; login for office teams; court decisions via MCP.</li></ul></div>
+  </div>
+  <p class="muted small" style="margin-top:8px">A tool for counsellors, not a replacement: for the public it is an initial assessment, not legal advice, and it refers people to an
+    anti-discrimination office or a lawyer. Thank you.</p>
+</section>
+
+</div>
+
+<script>
+// ---------- mini system map on every slide: highlights the components the slide is about ----------
+const MINI = [["ui", "UI", 4, 30], ["safety", "Safety", 50, 30], ["agent", "Agent", 100, 30], ["rag", "RAG", 152, 4], ["kb", "KB", 204, 4],
+  ["tools", "Tools", 152, 56], ["llm", "LLM", 204, 56], ["eval", "Eval", 100, 62]];
+const MINI_EDGES = [["ui","safety"],["safety","agent"],["agent","rag"],["rag","kb"],["agent","tools"],["tools","llm"]];
+function miniSVG(focus) {
+  const pos = Object.fromEntries(MINI.map(([id,, x, y]) => [id, { x, y }])), w = 42, h = 22;
+  const edges = MINI_EDGES.map(([a, b]) => { const A = pos[a], B = pos[b]; return `<path d="M${A.x + w} ${A.y + h / 2} L${B.x} ${B.y + h / 2}"/>`; }).join("")
+    + `<path d="M${pos.agent.x + w / 2} ${pos.agent.y + h} L${pos.eval.x + w / 2} ${pos.eval.y}"/>`;
+  const nodes = MINI.map(([id, label, x, y]) => `<g class="${focus.includes(id) ? "on" : ""}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5"/>
+    <text x="${x + w / 2}" y="${y + 14.5}" text-anchor="middle">${label}</text></g>`).join("");
+  return `<svg viewBox="0 0 250 86" role="img" aria-label="Where we are in the system: ${focus.join(", ") || "overview"}">${edges}${nodes}</svg><div class="cap">where we are in the system</div>`;
+}
+document.querySelectorAll(".slide").forEach(s => { const m = s.querySelector(".mini"); if (m) m.innerHTML = miniSVG((s.dataset.focus || "").split(" ").filter(Boolean)); });
+
+// ---------- interactive system diagram ----------
+const NODES = {
+  user:    { x: 10,  y: 160, t: "User", s: "case, question",
+    d: "Describes a case or asks a follow-up, in English or German, and picks model, retrieval strategy and laws in Settings." },
+  ui:      { x: 150, y: 160, t: "Streamlit UI", s: "main.py, ui/",
+    d: "One session view: case → similar cases and laws → assessment → follow-ups. Shows sources, tool results and a live status of every step, and saves the session." },
+  safety:  { x: 290, y: 160, t: "Safety", s: "chat/safety.py",
+    d: "Validates length and type, flags injection patterns, limits the rate, wraps documents as data and checks each answer for the canary (prompt leak)." },
+  agent:   { x: 430, y: 160, t: "Agent", s: "chat/agent.py",
+    d: "The tool-calling loop: sends the question with the system prompt and the tool schemas to the LLM, runs the tools it asks for and returns the results, until an answer or MAX_TOOL_STEPS." },
+  qt:      { x: 430, y: 30,  t: "Query translation", s: "retrieval/search.py",
+    d: "The LLM writes a rephrasing, a step-back question and a German version; all are searched, so differences in wording do not lose a passage." },
+  search:  { x: 580, y: 30,  t: "Hybrid search + RRF", s: "dense + BM25",
+    d: "Ranks chunks by vector similarity and by BM25 for each variant, after metadata filters, and fuses all rankings with Reciprocal Rank Fusion." },
+  kb:      { x: 580, y: 160, t: "Knowledge base", s: "Chroma + BM25",
+    d: "The AGG, 100 case notes and the switched-on laws: 1,229 chunks by default with source, page, type and language; embeddings cached by hash." },
+  tools:   { x: 430, y: 290, t: "Tools", s: "deadline, compensation",
+    d: "Deterministic calculators for the § 15 (4) AGG / § 61b ArbGG deadlines and the § 15 (2) AGG compensation frame, plus the document list. Results appear under the answer." },
+  llm:     { x: 580, y: 290, t: "LLM via OpenRouter", s: "Claude Haiku 5.5",
+    d: "One factory (core/llm.py) creates every chat and embedding client through OpenRouter; every call records its tokens and cost." },
+  monitor: { x: 150, y: 290, t: "Online evaluation", s: "evaluation/monitor.py",
+    d: "Free checks on every answer (citation integrity, result line, parameters), a sampled grounding judge within a daily budget, star ratings and a short survey; scores only." },
+  logs:    { x: 290, y: 290, t: "Usage and logs", s: "core/usage.py, logs/",
+    d: "Tokens and cost per call, with totals and a CSV in Settings; JSON-lines logs with ids, counts and timings, never user text; a live trace for developers." },
+};
+const EDGES = [["user","ui"],["ui","safety"],["safety","agent"],["agent","qt"],["qt","search"],["search","kb"],["agent","kb"],["agent","tools"],
+  ["agent","llm"],["tools","llm"],["ui","monitor"],["monitor","logs"],["logs","llm"]];
+const FLOWS = {
+  query: { n: ["user","ui","safety","agent"], e: [["user","ui"],["ui","safety"],["safety","agent"]], t: "1 · Query",
+    d: "The user's case is validated (length, injection patterns, rate limit) and handed to the agent, together with the pre-matched similar cases and law sections as numbered context." },
+  retrieval: { n: ["agent","qt","search","kb"], e: [["agent","qt"],["qt","search"],["search","kb"],["agent","kb"]], t: "2 · Retrieval",
+    d: "When the model calls the search tool, the question is translated into variants, filtered by document type and language, ranked by vectors and BM25 and fused with RRF. The passages are numbered for citation." },
+  api: { n: ["agent","tools","llm"], e: [["agent","tools"],["agent","llm"],["tools","llm"]], t: "3 · API calling",
+    d: "The agent calls the LLM through OpenRouter with the tool schemas. The model asks for tools (search, deadline, compensation); the app runs them and returns each result as a ToolMessage, for at most MAX_TOOL_STEPS rounds." },
+  assess: { n: ["llm","agent","safety","ui"], e: [["agent","llm"],["safety","agent"],["ui","safety"]], t: "4 · LLM assessment",
+    d: "With the passages and tool results the model writes the assessment in the AGG structure, citing [n]. The canary check runs, and the UI shows the answer, the sources, the tool steps and three follow-up suggestions." },
+  online: { n: ["ui","monitor","logs","llm"], e: [["ui","monitor"],["monitor","logs"],["logs","llm"]], t: "5 · Online evaluation",
+    d: "Every answer gets free checks; a sample is judged for grounding by an LLM within the daily budget; the user can rate it and answer one rotating statement. Usage and scores are logged; the monitor shows trends and runs a smoke test per new configuration." },
+};
+const W = 130, H = 58;
+function edgePath(a, b) {
+  const A = NODES[a], B = NODES[b];
+  let x1, y1, x2, y2;
+  if (Math.abs(A.y - B.y) < 5) { const r = B.x > A.x; x1 = r ? A.x + W : A.x; x2 = r ? B.x : B.x + W; y1 = y2 = A.y + H / 2; }
+  else if (Math.abs(A.x - B.x) < 5) { const d = B.y > A.y; y1 = d ? A.y + H : A.y; y2 = d ? B.y : B.y + H; x1 = x2 = A.x + W / 2; }
+  else { const d = B.y > A.y, r = B.x > A.x; x1 = A.x + (r ? W : 0); y1 = A.y + H / 2; x2 = B.x + W / 2; y2 = d ? B.y : B.y + H;
+    if (Math.abs(B.y - A.y) > 100) { x1 = A.x + W / 2 + (r ? 25 : -25); y1 = d ? A.y + H : A.y; x2 = B.x + W / 2 + (r ? -25 : 25); } }
+  return `M${x1} ${y1} L${x2} ${y2}`;
+}
+document.getElementById("edges").innerHTML = EDGES.map(([a, b]) => `<path class="e" data-e="${a}-${b}" d="${edgePath(a, b)}"/>`).join("");
+document.getElementById("nodes").innerHTML = Object.entries(NODES).map(([id, n]) => `<g class="node" data-id="${id}" tabindex="0" role="button" aria-label="${n.t}">
+  <rect x="${n.x}" y="${n.y}" width="${W}" height="${H}" rx="9"/>
+  <text x="${n.x + W / 2}" y="${n.y + 26}" text-anchor="middle">${n.t}</text>
+  <text class="s" x="${n.x + W / 2}" y="${n.y + 43}" text-anchor="middle">${n.s}</text></g>`).join("");
+const explain = document.getElementById("explain");
+const INTRO = `<h3>Jura Bot Compact</h3><p>Click a box to see what the component does, or press a flow step above to follow a question from the query to the evaluated answer.</p>`;
+explain.innerHTML = INTRO;
+function setFlow(key) {
+  document.querySelectorAll("#flowbar button").forEach(b => b.setAttribute("aria-selected", key && b.dataset.flow === key ? "true" : "false"));
+  const f = FLOWS[key];
+  document.querySelectorAll(".sys g.node").forEach(g => { g.classList.remove("sel");
+    g.classList.toggle("lit", !!f && f.n.includes(g.dataset.id)); g.classList.toggle("dim", !!f && !f.n.includes(g.dataset.id)); });
+  document.querySelectorAll(".sys path.e").forEach(p => p.classList.toggle("lit", !!f && f.e.some(([a, b]) => p.dataset.e === `${a}-${b}`)));
+  explain.innerHTML = f ? `<h3>${f.t}</h3><p>${f.d}</p><p class="small muted">Involved: ${f.n.map(id => NODES[id].t).join(" · ")}</p>` : INTRO;
+}
+function selectNode(id) {
+  setFlow(null);
+  document.querySelectorAll(".sys g.node").forEach(g => g.classList.toggle("sel", g.dataset.id === id));
+  const links = EDGES.filter(([a, b]) => a === id || b === id).map(([a, b]) => NODES[a === id ? b : a].t);
+  explain.innerHTML = `<h3>${NODES[id].t}</h3><p>${NODES[id].d}</p><p class="small muted">Connected to: ${links.join(", ")}</p>`;
+}
+document.querySelectorAll(".sys g.node").forEach(g => {
+  g.addEventListener("click", () => selectNode(g.dataset.id));
+  g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); selectNode(g.dataset.id); } });
+});
+document.querySelectorAll("#flowbar button").forEach(b => b.addEventListener("click", () => setFlow(b.dataset.flow)));
+
+// ---------- charts: horizontal bars on one axis, value labels, hover tooltips, data table below each ----------
+const tip = document.getElementById("tip");
+function barChart(id, rows, ticks) {
+  const el = document.getElementById(id), min = +el.dataset.min, max = +el.dataset.max, pos = v => (v - min) / (max - min) * 100;
+  let html = "";
+  for (const r of rows) {
+    const series = r.series || [{ v: r.v, c: "var(--s1)" }];
+    const rowH = series.length > 1 ? 8 + series.length * 12 : 26;
+    const tipText = `${r.label}\n${series.map(s => (s.name ? s.name + ": " : "") + (s.text || s.v)).join("\n")}`;
+    html += `<div class="row" style="height:${rowH}px"><div class="lab">${r.label}</div><div class="track" style="height:${rowH}px" data-tip="${tipText}">`;
+    if (min < 0) html += `<div class="zero" style="left:${pos(0)}%"></div>`;
+    const base = min < 0 ? 0 : min;
+    series.forEach((s, i) => { const a = Math.min(pos(base), pos(s.v)), w = Math.abs(pos(s.v) - pos(base)), top = series.length > 1 ? 4 + i * 12 : 8;
+      html += `<div class="bar" style="left:${a}%;width:${w}%;top:${top}px;background:${s.c};border-radius:${s.v < 0 ? "4px 0 0 4px" : "0 4px 4px 0"}"></div>`; });
+    html += `</div><div class="val">${series.map(s => s.text || s.v).join("<br>")}</div></div>`;
+  }
+  html += `<div class="axis"><div></div><div class="ticks">${ticks.map(t => `<span style="left:${pos(t)}%">${t}</span>`).join("")}</div><div></div></div>`;
+  el.innerHTML = html;
+  el.querySelectorAll(".track").forEach(t => {
+    t.addEventListener("mousemove", e => { tip.textContent = t.dataset.tip; tip.style.opacity = 1;
+      tip.style.left = Math.min(e.clientX + 14, innerWidth - 260) + "px"; tip.style.top = (e.clientY + 14) + "px"; });
+    t.addEventListener("mouseleave", () => tip.style.opacity = 0);
+  });
+}
+const P = (a, b, c) => [{ v: a, c: "var(--s1)", name: "system" }, { v: b, c: "var(--s2)", name: "minimal" }, { v: c, c: "var(--s3)", name: "structured" }];
+barChart("ch-e1", [
+  { label: "Overall (judge)", series: P(0.940, 0.939, 0.967) }, { label: "Clarity (judge)", series: P(0.906, 0.934, 0.986) },
+  { label: "Guardrail recall", series: P(0.57, 0.62, 0.76) }, { label: "§ section recall", series: P(0.809, 0.658, 0.515) },
+  { label: "§ section precision", series: P(0.353, 0.542, 0.515) } ], [0, 0.25, 0.5, 0.75, 1]);
+const S = (a, b) => [{ v: a, c: "var(--s1)", name: "legal correctness" }, { v: b, c: "var(--s2)", name: "overall" }];
+barChart("ch-e2", [
+  { label: "No RAG", series: S(0.475, 0.624) }, { label: "Keyword (BM25)", series: S(0.723, 0.861) },
+  { label: "Semantic (vector)", series: S(0.688, 0.847) }, { label: "Hybrid", series: S(0.682, 0.828) } ], [0, 0.25, 0.5, 0.75, 1]);
+const M = (a, b, c) => [{ v: a, c: "var(--s1)", name: "Haiku" }, { v: b, c: "var(--s2)", name: "DeepSeek" }, { v: c, c: "var(--s3)", name: "Gemini" }];
+barChart("ch-e3", [
+  { label: "Tool match", series: M(0.864, 0.773, 0.682) }, { label: "Selection F1", series: M(0.955, 0.849, 0.900) },
+  { label: "Parameter match", series: M(1.000, 0.889, 0.722) }, { label: "Overall quality", series: M(0.864, 0.824, 0.843) } ], [0, 0.25, 0.5, 0.75, 1]);
+barChart("ch-expert", [
+  { label: "KB: realistic", v: 0.983 }, { label: "KB: legally correct", v: 0.875 }, { label: "KB: clear, complete", v: 0.842 },
+  { label: "Answer: addresses question", v: 0.992 }, { label: "Answer: legally correct", v: 0.95 },
+  { label: "Answer: what to do next", v: 0.933 }, { label: "Answer: easy to follow", v: 0.925 } ], [0, 0.25, 0.5, 0.75, 1]);
+barChart("ch-rho", [
+  { label: "§ section recall", v: 0.62 }, { label: "§ section precision", v: 0.42 },
+  { label: "Judge overall", v: 0.24 }, { label: "Guardrail correct", v: -0.04, text: "−0.04" } ], [-0.2, 0, 0.2, 0.4, 0.6, 0.8]);
+
+const J = (e, j) => [{ v: e, c: "var(--s1)", name: "expert" }, { v: j, c: "var(--s2)", name: "judge" }];
+barChart("ch-judge", [
+  { label: "Overall", series: J(0.951, 0.942) }, { label: "Relevance", series: J(0.992, 0.983) }, { label: "Completeness", series: J(0.95, 0.892) },
+  { label: "Actionability", series: J(0.933, 0.933) }, { label: "Clarity", series: J(0.925, 0.917) }, { label: "Explanation", series: J(0.933, 0.925) },
+  { label: "Tone", series: J(0.975, 1.0) } ], [0.8, 0.85, 0.9, 0.95, 1]);
+
+// ---------- tabs inside slides ----------
+document.querySelectorAll("[data-tabs]").forEach(group => { const bs = [...group.querySelectorAll("button")];
+  bs.forEach(b => b.addEventListener("click", () => bs.forEach(x => { x.setAttribute("aria-selected", x === b);
+    document.getElementById(x.dataset.panel).classList.toggle("active", x === b); }))); });
+
+// ---------- navigation: grouped contents and progress in the sidebar ----------
+const slides = [...document.querySelectorAll(".slide")];
+const groups = [...new Set(slides.map(s => s.dataset.group))];
+const toc = document.getElementById("toc");
+toc.innerHTML = groups.map(g => { const items = slides.map((s, i) => [s, i]).filter(([s]) => s.dataset.group === g);
+  return `<div class="group" data-g="${g}"><h4><span>${g}</span><span class="gp"></span></h4><ol>${items.map(([s, i]) =>
+    `<li><button data-i="${i}"><span class="n">${i + 1}</span><span>${s.dataset.title}</span></button></li>`).join("")}</ol></div>`; }).join("");
+toc.querySelectorAll("button").forEach(b => b.addEventListener("click", () => show(+b.dataset.i)));
+let current = 0;
+function show(i) {
+  current = Math.max(0, Math.min(slides.length - 1, i));
+  slides.forEach((s, k) => s.classList.toggle("active", k === current));
+  toc.querySelectorAll("button").forEach(b => { const k = +b.dataset.i; b.classList.toggle("active", k === current); b.classList.toggle("done", k < current);
+    if (k === current) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
+  const g = slides[current].dataset.group;
+  toc.querySelectorAll(".group").forEach(el => { const items = slides.filter(s => s.dataset.group === el.dataset.g);
+    el.classList.toggle("current", el.dataset.g === g);
+    el.querySelector(".gp").textContent = `${items.filter(s => slides.indexOf(s) <= current).length}/${items.length}`; });
+  document.getElementById("pfill").style.width = `${(current + 1) / slides.length * 100}%`;
+  document.getElementById("pcount").textContent = `${current + 1} / ${slides.length}`;
+  document.getElementById("pgroup").textContent = g;
+  history.replaceState(null, "", "#" + (current + 1));
+}
+document.addEventListener("keydown", e => {
+  if (e.target.closest("button, [role=button]") && (e.key === " " || e.key === "Enter")) return;
+  if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); show(current + 1); }
+  else if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); show(current - 1); }
+  else if (e.key === "Home") show(0); else if (e.key === "End") show(slides.length - 1);
+});
+show((parseInt(location.hash.slice(1)) || 1) - 1);
+</script>
+</body>
+</html>
