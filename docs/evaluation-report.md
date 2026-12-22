@@ -756,7 +756,7 @@ grounding metrics.
 
 **No RAG re-run (2026-12-18, after the fix).** Cause of the empty answers: without passages Claude Haiku 5.5
 spent all 3,000 output tokens on reasoning (`finish_reason: length`); the agent now asks once more with reasoning
-off. Run `rag_session_20261218T133327Z.json` (not frozen; $0.093): No RAG on all 20 curated cases once, 0 empty
+off. Run `rag_session_20261218T133327Z.json` (not frozen, committed in `evaluation/baselines/`; $0.093): No RAG on all 20 curated cases once, 0 empty
 answers, paired with E2's first repeat of the retrieval conditions (Δ = retrieval − No RAG):
 
 | Metric | No RAG | keyword (Δ) | dense (Δ) | hybrid (Δ) |

@@ -11,7 +11,13 @@ All notable changes to this project are documented here, in the
 
 - **Retrieval gain** in the README TL;DR, the docs overview and the presentation: legal correctness without
   retrieval is 0.57 in the No RAG re-run (after the fix for empty answers), not 0.48. The first E2 run had 12 of
-  40 empty No-RAG answers (`docs/evaluation-report.md`, section 11.6b), so retrieval adds 0.12–0.16, not about 0.2.
+  40 empty No-RAG answers (`docs/evaluation-report.md`, section 11.6b), so retrieval adds 0.12–0.16, not about 0.2: 0.14–0.16 with keyword and vector search (significant), 0.12
+  with hybrid (not significant).
+
+#### Added
+
+- **The No RAG re-run** `evaluation/baselines/rag_session_20261218T133327Z.json` (20 answers, not frozen as the
+  E2 baseline), so the numbers above can be checked from the repo; the app lists it in *Baseline & re-runs*.
 
 **OpenRouter usage:** 0 calls, 0 tokens, $0.0000 (source: no API calls; documentation only).
 Coding-assistant tokens are not included.

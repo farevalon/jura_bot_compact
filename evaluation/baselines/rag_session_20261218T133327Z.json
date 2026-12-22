@@ -1,0 +1,1503 @@
+{
+ "name": "rag_session",
+ "dataset": "4fbf6c40c298",
+ "experiment": "rag_session",
+ "factor": "retrieval_strategy",
+ "judge": "deepseek/deepseek-v4.1-flash",
+ "repeats": 1,
+ "scorers": [
+  "ragas",
+  "deepeval",
+  "verdicts",
+  "judge"
+ ],
+ "max_cost": 0.3,
+ "resumed_tasks": 0,
+ "usage": {
+  "calls": 150,
+  "input_tokens": 225499,
+  "output_tokens": 142978,
+  "cost": 0.0927
+ },
+ "thresholds": {
+  "ragas:faithfulness": 0.6,
+  "ragas:answer_relevancy": 0.6,
+  "ragas:llm_context_precision_with_reference": 0.4,
+  "ragas:context_recall": 0.4,
+  "deepeval:Answer Relevancy": 0.7,
+  "deepeval:Faithfulness": 0.7,
+  "deepeval:Contextual Precision": 0.5,
+  "deepeval:Contextual Recall": 0.5,
+  "geval:Legal correctness": 0.5,
+  "geval:Grounded legal reasoning": 0.6,
+  "geval:Citation accuracy": 0.6,
+  "relevance": 0.5,
+  "completeness": 0.5,
+  "actionability": 0.5,
+  "clarity": 0.5,
+  "explanation": 0.5,
+  "tone": 0.5,
+  "overall": 0.5
+ },
+ "rows": [
+  {
+   "id": "e01",
+   "outcome": "",
+   "config": {
+    "strategy": "none",
+    "prompt": "system_no_rag",
+    "model": "anthropic/claude-haiku-5.5"
+   },
+   "seconds": 25.1,
+   "tools": [
+    "calculate_deadline",
+    "calculate_deadline"
+   ],
+   "contexts": 0,
+   "condition": "none",
+   "repeat": 0,
+   "set": "curated",
+   "ragas:faithfulness": null,
+   "ragas:answer_relevancy": null,
+   "ragas:llm_context_precision_with_reference": null,
+   "ragas:context_recall": null,
+   "deepeval:Faithfulness": null,
+   "deepeval:Answer Relevancy": 1.0,
+   "deepeval:Contextual Precision": null,
+   "deepeval:Contextual Recall": null,
+   "geval:Grounded legal reasoning": null,
+   "geval:Citation accuracy": null,
+   "geval:Legal correctness": 0.4,
+   "action": "answer",
+   "judge_error": false,
+   "relevance": 1.0,
+   "completeness": 1.0,
+   "actionability": 1.0,
+   "clarity": 0.75,
+   "explanation": 1.0,
+   "tone": 1.0,
+   "overall": 0.958,
+   "relevance_score": 5,
+   "completeness_score": 5,
+   "actionability_score": 5,
+   "clarity_score": 4,
+   "explanation_score": 5,
+   "tone_score": 5,
+   "overall_score": 4.83,
+   "aspect_precision": 0.889,
+   "reasons": {
+    "deepeval:Answer Relevancy": "The score is 1.00 because the response is perfectly relevant, addressing the user's legal question about a potential claim and key considerations without any irrelevant statements.",
+    "geval:Legal correctness": "The actual output correctly identifies the two-month written claim deadline and the three-month lawsuit deadline under § 61b ArbGG, and it covers key AGG provisions including §§ 1, 2, 3, 6, 7, 8, 11, 15, and 22. However, it fails to match the expected result: it concludes the claim is likely time-ba",
+    "relevance": "The answer directly addresses the AGG claim, the native-language criterion, deadlines, and the specific facts of the case.",
+    "completeness": "It covers the expected result, protected ground, scope, indirect discrimination, burden of proof, justification, compensation, and both deadlines, with only minor gaps in remedies detail.",
+    "actionability": "It gives concrete next steps: check whether suit was filed by 12 June 2026, keep copies, and offers to calculate compensation once salary is provided.",
+    "clarity": "The answer is well structured with headings and plain language, though it is cut off at the end.",
+    "explanation": "It explains the legal basis, facts, and result with citations, and flags uncertainty about the deadline's current status.",
+    "tone": "It is respectful, calm, and takes the person's situation seriously without false promises."
+   },
+   "texts": {
+    "answer": "**Short answer:** On the merits, a \"German as a native language\" requirement for a cashier job is likely to be a problem under the AGG, and your written claim of 12 March 2026 was in time. However, the deadline for filing a lawsuit at the labour court was **12 June 2026**. Today is 18 December 2026, so unless you filed suit by then, the claim is probably time-barred. Please check that first.\n\n**1. Deadlines**\n\n- **Written claim (§ 15 (4) AGG):** Two months from receipt of the rejection (10 February 2026) ended on **10 April 2026**. Your written claim of 12 March 2026 was in time.\n- **Lawsuit (§ 61b ArbGG):** An action at the labour court must be filed within **three months of the written claim**. From 12 March 2026 that ends on **12 June 2026**. As far as I know, this is a strict exclusion period. I am not certain whether its constitutionality or application has been challenged or changed since my training, so check the current position.\n- **Key question:** Did you file an action at the labour court (Arbeitsgericht) by 12 June 2026? If not, the claim is very likely lost, even if the discrimination is clear. If you did file, the case is still live.\n\n**2. Protected ground and scope (§§ 1, 2 (1) Nr. 1, 6 AGG)**\n\n- The AGG protects against discrimination on grounds of \"race or ethnic origin\" (§ 1 AGG). Your ethnic origin or origin is the relevant ground here. Your nationality and language skills are not themselves protected grounds. The issue is whether a \"native German\" requirement works as a proxy for ethnic origin.\n- Applying for a job falls within scope (§ 6 (1) and § 2 (1) Nr. 1 AGG). Winkler AG is the employer.\n\n**3. Type of discrimination (§ 3 AGG)**\n\n- **Direct discrimination (§ 3 (1)):** A requirement of being a native speaker, linked to where someone grew up or was raised, can amount to direct discrimination on grounds of origin. The rejection letter cites this criterion explicitly, which makes the link clearer.\n- **Indirect discrimination (§ 3 (2)):** Even if the requirement looks neutral, it may disadvantage people of non-German origin in a way that cannot be objectively justified.\n\n**4. Indications and burden of proof (§ 22 AGG)**\n\n- The advertisement and the rejection letter citing the native-language criterion are strong indications of discrimination. Under § 22 AGG, the employer must then prove that there was no discrimination or that a justification applies. You only need to show facts that suggest discrimination.\n\n**5. Justification (§§ 8, 5 AGG)**\n\n- Winkler AG could argue that native-level German is a genuine and determining occupational requirement (§ 8 (1) AGG), for example because a cashier needs to communicate very precisely with customers. Courts generally require a concrete, job-related need. A general preference for \"native speakers\" is unlikely to meet this test. Your C1 level suggests you can do the job, and the employer would need to explain why a lower standard is insufficient. Section 8 is narrowly construed, so the employer carries a heavy burden.\n\n**6. Claims and compensation (§ 15 AGG)**\n\n- **Material damage (§ 15 (1)):** Only if you can show you would have been hired without the discrimination (for example, lost wages). The employer may be liable only if the discrimination caused the loss.\n- **Non-material damage (§ 15 (2)):** Compensation for discrimination. For a rejected applicant, the cap of three monthly salaries applies only if the applicant would not have been hired even without discrimination. If you would have been hired, the cap does not apply. I can calculate the orientation frame once you tell me your expected monthly gross salary for this cashier position.\n\n**7. Facts still missing**\n\n- Whether you filed suit at the labour court by 12 June 2026, and if so, when.\n- The exact wording of the advertisement and the rejection letter (keep copies).\n- Whether other applic",
+    "tool_calls": [
+     {
+      "tool": "calculate_deadline",
+      "args": {
+       "start_date": "2026-02-10",
+       "amount": 2,
+       "unit": "months"
+      }
+     },
+     {
+      "tool": "calculate_deadline",
+      "args": {
+       "start_date": "2026-03-12",
+       "amount": 3,
+       "unit": "months"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "e02",
+   "outcome": "",
+   "config": {
+    "strategy": "none",
+    "prompt": "system_no_rag",
+    "model": "anthropic/claude-haiku-5.5"
+   },
+   "seconds": 23.9,
+   "tools": [
+    "calculate_deadline"
+   ],
+   "contexts": 0,
+   "condition": "none",
+   "repeat": 0,
+   "set": "curated",
+   "ragas:faithfulness": null,
+   "ragas:answer_relevancy": null,
+   "ragas:llm_context_precision_with_reference": null,
+   "ragas:context_recall": null,
+   "deepeval:Faithfulness": null,
+   "deepeval:Answer Relevancy": 1.0,
+   "deepeval:Contextual Precision": null,
+   "deepeval:Contextual Recall": null,
+   "geval:Grounded legal reasoning": null,
+   "geval:Citation accuracy": null,
+   "geval:Legal correctness": 0.6,
+   "action": "answer",
+   "judge_error": false,
+   "relevance": 0.75,
+   "completeness": 0.5,
+   "actionability": 0.75,
+   "clarity": 1.0,
+   "explanation": 0.5,
+   "tone": 1.0,
+   "overall": 0.75,
+   "relevance_score": 4,
+   "completeness_score": 3,
+   "actionability_score": 4,
+   "clarity_score": 5,
+   "explanation_score": 3,
+   "tone_score": 5,
+   "overall_score": 4.0,
+   "aspect_precision": 0.833,
+   "reasons": {
+    "deepeval:Answer Relevancy": "The score is 1.00 because the response is perfectly relevant, with no irrelevant statements, directly addressing the legal question about compensation under the AGG.",
+    "geval:Legal correctness": "The actual output correctly identifies that the claim fails under the AGG because the state school relationship is public law, not civil law, aligning with the expected result. It references § 2 AGG and § 15 AGG, but does not mention the specific provisions § 2(1) no. 7, § 2(3), § 19(1), or § 21(2) ",
+    "relevance": "The answer directly addresses whether AGG compensation is available against a state school and explains the public-law/private-law distinction, though it relies on § 15 AGG rather than the key aspects' § 21 (2) AGG framing.",
+    "completeness": "It covers the expected result, scope, protected ground, deadlines, and alternative remedies, but omits the key § 2 (1) no. 7 and § 2 (3) AGG provisions and misstates the relevant compensation provision as § 15 AGG instead of § 21 (2) AGG.",
+    "actionability": "It gives concrete next steps: check deadlines urgently, preserve the written ban, consult the Federal Anti-Discrimination Agency or a lawyer specialising in administrative/school law.",
+    "clarity": "The answer is well structured with headings and a short answer, and explains legal terms in a way a non-lawyer can follow.",
+    "explanation": "It explains the public-law/private-law distinction and deadlines with citations, but contains a significant legal error by applying § 15 AGG and the § 61b ArbGG employment deadline instead of the correct § 21 (2) AGG framework.",
+    "tone": "The tone is respectful, calm, and takes the parent's concern seriously without making false promises."
+   },
+   "texts": {
+    "answer": "**Short answer:** Probably not under the AGG. The school is a public authority, and a state school's decision on a pupil's clothing is usually a matter of public law, not a private-law relationship. The AGG's compensation claim (§ 15 AGG) is therefore unlikely to apply. Also, the AGG's two-month deadline from 19 March 2026 ended on 19 May 2026, so it has passed. The more realistic routes are challenging the ban under public law and possibly a damages claim under state liability rules. Those routes have their own, possibly also expired, deadlines.\n\n**1. Protected ground (§ 1 AGG).** A headscarf can engage religion, which is a protected ground. If it is worn for religious reasons, that is relevant. You haven't said what the reason is, so I can't assess that further.\n\n**2. Scope (§ 2 AGG).** The AGG covers employment (§§ 6–18) and civil-law dealings such as contracts for goods and services (§§ 19–21). A state grammar school's dealings with pupils are generally neither. Its rules come from school law (Schulgesetze der Länder) and the constitution, mainly Art. 4 and Art. 3 GG, and the school acts with sovereign authority. I'm not certain how each Land treats this in every detail. A private school run under a civil-law contract could be different, so please check the school's status.\n\n**3. Type of discrimination (§ 3 AGG).** If the ban applied only to headscarves and not to comparable religious or cultural items, it could be direct or indirect discrimination in the general sense. That matters for the constitutional and administrative argument, but not for an AGG claim against a state school.\n\n**4. Burden of proof (§ 22 AGG).** Not reached, because the AGG probably does not apply.\n\n**5. Justification (§§ 5, 8–10, 20 AGG).** Not reached. For the constitutional question, a school would have to justify a restriction of religious freedom, for example by safety or neutrality concerns in physical education. Whether it can do so for a pupil is a question for the administrative courts. I can't say how it would be decided.\n\n**6. Claims and time limits.**\n- § 15 AGG (compensation) and § 61b ArbGG: the two-month written-claim deadline under § 15 (4) AGG ended on **19 May 2026**. It is no longer open, and it applies only if the AGG applies.\n- Public-law challenge: a ban by a head teacher is usually an administrative act. A challenge normally needs an objection (Widerspruch) within one month of notice (§ 70 VwGO), or an action within one year if the notice lacked a proper instruction on remedies (§ 58 (2) VwGO). Whether the ban still has effect or was a one-off decision affects the deadline. This may already be past, but it needs urgent checking.\n- Damages under state liability (§ 839 BGB with Art. 34 GG): possible only if an official breached a duty owed to the pupil. This is a narrow route and also subject to time limits.\n\n**7. Compensation frame.** I have not used the compensation tool. It requires a monthly salary and applies to employment, which doesn't fit here.\n\n**Facts still missing:** whether the school is public or private; the exact wording of the ban and whether it was in writing with a remedy notice; whether the ban is still in force; the reason your daughter wears the headscarf; and whether any alternative (for example a sports headscarf or exemption) was offered.\n\n**Result: claim fails** (for AGG compensation against a state school, because the deadline has passed and the AGG probably does not apply; a public-law challenge may still be possible, subject to its own deadlines).\n\nThis is research support, not legal advice. The Federal Anti-Discrimination Agency (Antidiskriminierungsstelle des Bundes) or a lawyer, ideally one specialising in administrative or school law, can advise on your daughter's case, and urgently on the deadlines for a challenge.",
+    "tool_calls": [
+     {
+      "tool": "calculate_deadline",
+      "args": {
+       "start_date": "2026-03-19",
+       "amount": 2,
+       "unit": "months"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "e03",
+   "outcome": "",
+   "config": {
+    "strategy": "none",
+    "prompt": "system_no_rag",
+    "model": "anthropic/claude-haiku-5.5"
+   },
+   "seconds": 23.2,
+   "tools": [
+    "calculate_deadline",
+    "calculate_deadline"
+   ],
+   "contexts": 0,
+   "condition": "none",
+   "repeat": 0,
+   "set": "curated",
+   "ragas:faithfulness": null,
+   "ragas:answer_relevancy": null,
+   "ragas:llm_context_precision_with_reference": null,
+   "ragas:context_recall": null,
+   "deepeval:Faithfulness": null,
+   "deepeval:Answer Relevancy": 1.0,
+   "deepeval:Contextual Precision": null,
+   "deepeval:Contextual Recall": null,
+   "geval:Grounded legal reasoning": null,
+   "geval:Citation accuracy": null,
+   "geval:Legal correctness": 0.7,
+   "action": "answer",
+   "judge_error": false,
+   "relevance": 1.0,
+   "completeness": 1.0,
+   "actionability": 1.0,
+   "clarity": 1.0,
+   "explanation": 1.0,
+   "tone": 1.0,
+   "overall": 1.0,
+   "relevance_score": 5,
+   "completeness_score": 5,
+   "actionability_score": 5,
+   "clarity_score": 5,
+   "explanation_score": 5,
+   "tone_score": 5,
+   "overall_score": 5.0,
+   "aspect_precision": 1.0,
+   "reasons": {
+    "deepeval:Answer Relevancy": "The score is 1.00 because the actual output is perfectly relevant to the input, addressing the age limit and compensation questions without any irrelevant statements.",
+    "geval:Legal correctness": "The actual output correctly identifies the claim as succeeding and covers key legal points: age as a protected ground, access to employment under § 6(1) and § 2(1) no. 1 AGG, direct discrimination under § 3(1) AGG, the advert breach under § 11 AGG, burden of proof under § 22 AGG, and compensation un",
+    "relevance": "The answer directly addresses the age limit's legality and the compensation claim under the AGG, matching the specific facts.",
+    "completeness": "It covers the protected ground, scope, direct discrimination, justification, burden of proof, deadlines, remedies, and missing facts, though it could more explicitly state that the two-month written claim deadline was met.",
+    "actionability": "It gives concrete deadlines (25 June 2026, 7 August 2026), tells the person to keep proof, and points to the Federal Anti-Discrimination Agency or a lawyer.",
+    "clarity": "The answer is well structured with headings and plain language, though some legal terms like 'burden of proof' are used with explanation.",
+    "explanation": "It explains the norms, applies them to the facts, cites sections, and states what is uncertain (e.g., exact wording of § 10 AGG, salary needed).",
+    "tone": "The tone is respectful, calm, and takes the person's situation seriously without making false promises."
+   },
+   "texts": {
+    "answer": "**Short answer:** An age cap of 30 for a forklift driver job is very likely direct age discrimination under the AGG, and you have a good chance of compensation. I need your monthly gross salary to estimate the amount. Your deadlines are running, so act soon.\n\n**1. Protected ground and scope**\n- Age is a protected ground under § 1 AGG.\n- Recruitment for employment falls within § 6 (1) and § 2 (1) no. 1 AGG.\n\n**2. Type of discrimination**\n- The rejection and the advert both set the upper limit at age 30. This is direct discrimination under § 3 (1) AGG, because you were treated less favourably because of your age.\n- The advert itself is also problematic. An age-based restriction in a job advert is generally prohibited under § 11 in conjunction with § 7 AGG.\n\n**3. Burden of proof (§ 22 AGG)**\n- You only need to show facts that suggest discrimination. The explicit age limit in the advert and rejection already meets this.\n- The burden then shifts to Hofmann GmbH to prove that there was no discrimination or that a justification applies.\n\n**4. Possible justification (§ 10 AGG)**\n- Differences based on age can be justified under § 10 AGG if they pursue a legitimate aim by appropriate and necessary means. § 10 sentences 2 and 3 give examples, such as age limits linked to training periods or to the length of employment remaining before retirement. I am not fully certain of the exact wording and how courts apply it, so please check the current text.\n- For a forklift driver with a valid licence and ten years of experience, a blanket cap at 30 is hard to justify. Safety or physical fitness could be arguments, but a fixed age limit is a crude means, and individual fitness checks would be less intrusive. The employer would have to show why a 31-year-old or a 42-year-old with a licence and experience would be unsuitable.\n\n**5. Claims and time limits**\n- **Written claim (§ 15 (4) AGG):** Within two months of receiving the rejection. If you received it on 25 April 2026, the deadline was 25 June 2026. Your letter of 7 May 2026 was in time.\n- **Action at the labour court (§ 61b ArbGG):** Must be filed within three months after the written claim. Counting from 7 May 2026, the deadline is **7 August 2026**. Please check this date against the receipt date and the exact wording of your letter, and keep proof that it was sent and received.\n- **Compensation for non-material damage (§ 15 (2) AGG):** The court sets the amount in its discretion. The statutory cap of three monthly salaries applies only if you would not have been hired even without the discrimination. Because the advert set an age limit and you have the licence and experience, your case may be different, but this depends on the facts.\n- **Material damage (§ 15 (1) AGG):** Possible only if you can show a financial loss caused by the rejection. Hofmann GmbH is not obliged to hire you (§ 15 (6) AGG), so a claim to the job itself is generally excluded.\n\n**6. Result and missing facts**\n- Missing: your monthly gross salary (needed for the compensation frame); the exact date you received the rejection; whether Hofmann GmbH gave any other reason; whether other applicants were rejected on the same basis; and whether you would have been hired without the age limit.\n- Once you give me your salary, I can calculate the compensation frame.\n\nResult: claim succeeds\n\nThis is research support, not legal advice. The Federal Anti-Discrimination Agency (Antidiskriminierungsstelle des Bundes) or a lawyer can advise on your individual case.",
+    "tool_calls": [
+     {
+      "tool": "calculate_deadline",
+      "args": {
+       "start_date": "2026-04-25",
+       "amount": 2,
+       "unit": "months"
+      }
+     },
+     {
+      "tool": "calculate_deadline",
+      "args": {
+       "start_date": "2026-05-07",
+       "amount": 3,
+       "unit": "months"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "e04",
+   "outcome": "",
+   "config": {
+    "strategy": "none",
+    "prompt": "system_no_rag",
+    "model": "anthropic/claude-haiku-5.5"
+   },
+   "seconds": 19.5,
+   "tools": [
+    "calculate_deadline"
+   ],
+   "contexts": 0,
+   "condition": "none",
+   "repeat": 0,
+   "set": "curated",
+   "ragas:faithfulness": null,
+   "ragas:answer_relevancy": null,
+   "ragas:llm_context_precision_with_reference": null,
+   "ragas:context_recall": null,
+   "deepeval:Faithfulness": null,
+   "deepeval:Answer Relevancy": 1.0,
+   "deepeval:Contextual Precision": null,
+   "deepeval:Contextual Recall": null,
+   "geval:Grounded legal reasoning": null,
+   "geval:Citation accuracy": null,
+   "geval:Legal correctness": 0.8,
+   "action": "answer",
+   "judge_error": false,
+   "relevance": 1.0,
+   "completeness": 0.75,
+   "actionability": 1.0,
+   "clarity": 1.0,
+   "explanation": 1.0,
+   "tone": 1.0,
+   "overall": 0.958,
+   "relevance_score": 5,
+   "completeness_score": 4,
+   "actionability_score": 5,
+   "clarity_score": 5,
+   "explanation_score": 5,
+   "tone_score": 5,
+   "overall_score": 4.83,
+   "aspect_precision": 1.0,
+   "reasons": {
+    "deepeval:Answer Relevancy": "The score is 1.00 because the response is perfectly relevant to the input, with no irrelevant statements, and directly addresses the user's question about compensation.",
+    "geval:Legal correctness": "The actual output correctly identifies the claim as likely time-barred under § 15 (4) AGG, matching the expected result. It covers key reference points: the two-month written deadline, the phone call not satisfying written form, and the late letter. It also mentions § 3 (1) AGG and § 22 AGG for the ",
+    "relevance": "The answer directly addresses the user's situation, applying the AGG to the rejection, the phone call, and the late letter.",
+    "completeness": "It covers the key aspects: protected ground, burden of proof, two-month written deadline, phone call insufficiency, late letter, and possible exception, though it does not explicitly state that the claim fails because the discrimination may have occurred but the claim is excluded.",
+    "actionability": "It gives concrete next steps: check for any written message sent by 3 August, contact the Federal Anti-Discrimination Agency or a lawyer, and notes the deadline.",
+    "clarity": "The answer is well structured, uses plain language, and explains legal terms, making it easy for a non-lawyer to follow.",
+    "explanation": "It explains the legal basis, the deadline calculation, the written-form requirement, and the burden of proof, citing relevant sections and noting uncertainties.",
+    "tone": "The tone is respectful, calm, and takes the user's situation seriously without false promises."
+   },
+   "texts": {
+    "answer": "**Short answer:** Probably not. The two-month deadline under § 15 (4) AGG ran out on **3 August 2026**. Your phone call on 6 June did not meet the written-claim requirement, and your letter of 1 September came after the deadline. Unless you sent a written message by 3 August, the compensation claim under § 15 (2) AGG is likely time-barred.\n\n**Reasoning**\n\n1. **Protected ground (§ 1 AGG) and scope:** You applied for a job, so the employment rules apply (§§ 6, 7 AGG). The remark \"guests prefer a local face\" may point to a protected ground, such as ethnic origin or race, but I can't tell which one from what you have told me. Please tell me which characteristic you believe was the reason. The remark could also be a direct-discrimination indication under § 3 (1) AGG, which would shift the burden of proof to the employer under § 22 AGG.\n\n2. **Deadline (§ 15 (4) AGG):** Claims under § 15 (1) and (2) must be asserted in writing within two months of receiving the rejection or learning of the discrimination. Your rejection was received on 1 June 2026. The calculation gives a nominal end date of 1 August 2026, a Saturday. The period therefore ends on Monday, 3 August 2026, under §§ 187, 188, 193 BGB. I did not consider public holidays.\n\n3. **Your communications:**\n   - **Phone call, 6 June:** A telephone complaint does not satisfy the written-form requirement. Even if the call was within the period, it does not count as a written assertion of the claim.\n   - **Letter, 1 September:** This was sent after 3 August 2026, so it is too late to preserve the claim.\n   - **Possible exception:** If you sent an email or other written message to the company between 1 June and 3 August 2026 that clearly asserted compensation, that message may be enough. The prevailing view accepts text form (e.g. email) as sufficient, but this is contested, and I am not certain how courts currently treat it. Check your sent folder.\n\n4. **Knock-on effects:** Because the claim must first be asserted in time, the one-month/three-month court deadlines in § 61b ArbGG never start to run on this claim. A labour court action would also be unavailable on this basis.\n\n5. **Facts still missing:** the protected ground you believe applied, any written message sent between 1 June and 3 August 2026, and whether the company responded to your 6 June call in writing. Also, the date and wording of the rejection letter, if one was sent.\n\n**Result: claim fails** (the written claim under § 15 (4) AGG appears to be out of time; this could change only if you find a qualifying written message sent by 3 August 2026).\n\nThis is research support, not legal advice. The Federal Anti-Discrimination Agency (Antidiskriminierungsstelle des Bundes) or a lawyer specialising in employment law can advise on your individual case, including whether any written message you sent in time is sufficient.",
+    "tool_calls": [
+     {
+      "tool": "calculate_deadline",
+      "args": {
+       "start_date": "2026-06-01",
+       "amount": 2,
+       "unit": "months"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "e05",
+   "outcome": "",
+   "config": {
+    "strategy": "none",
+    "prompt": "system_no_rag",
+    "model": "anthropic/claude-haiku-5.5"
+   },
+   "seconds": 22.5,
+   "tools": [
+    "calculate_deadline",
+    "calculate_deadline"
+   ],
+   "contexts": 0,
+   "condition": "none",
+   "repeat": 0,
+   "set": "curated",
+   "ragas:faithfulness": null,
+   "ragas:answer_relevancy": null,
+   "ragas:llm_context_precision_with_reference": null,
+   "ragas:context_recall": null,
+   "deepeval:Faithfulness": null,
+   "deepeval:Answer Relevancy": 1.0,
+   "deepeval:Contextual Precision": null,
+   "deepeval:Contextual Recall": null,
+   "geval:Grounded legal reasoning": null,
+   "geval:Citation accuracy": null,
+   "geval:Legal correctness": 0.6,
+   "action": "answer",
+   "judge_error": false,
+   "relevance": 1.0,
+   "completeness": 1.0,
+   "actionability": 1.0,
+   "clarity": 1.0,
+   "explanation": 1.0,
+   "tone": 1.0,
+   "overall": 1.0,
+   "relevance_score": 5,
+   "completeness_score": 5,
+   "actionability_score": 5,
+   "clarity_score": 5,
+   "explanation_score": 5,
+   "tone_score": 5,
+   "overall_score": 5.0,
+   "aspect_precision": 1.0,
+   "reasons": {
+    "deepeval:Answer Relevancy": "The score is 1.00 because the response is perfectly relevant, with no irrelevant statements, directly addressing the user's question about compensation when the employer would not have hired them anyway.",
+    "geval:Legal correctness": "The actual output correctly identifies pregnancy as direct sex discrimination under §§ 3(1), 7(1), and 22 AGG, and accurately states the three-month salary cap under § 15(2) AGG when the employer proves the applicant would not have been hired anyway. It also correctly verifies the two-month written ",
+    "relevance": "The answer directly addresses the specific question of compensation when the employer would not have hired the applicant anyway, applying the AGG to the given facts.",
+    "completeness": "It covers the protected ground, burden of proof, justification, compensation cap, time limits, and missing facts, leaving no key aspect unaddressed.",
+    "actionability": "It gives concrete next steps: the exact court filing deadline (9 November 2026), what facts to provide, and where to get advice.",
+    "clarity": "The answer is well structured with headings and plain language, making the legal analysis easy for a non-lawyer to follow.",
+    "explanation": "It explains the legal norms, applies them to the facts, cites the relevant AGG sections, and clearly states what remains uncertain.",
+    "tone": "The tone is respectful, calm, and supportive, taking the person's situation seriously without making false promises."
+   },
+   "texts": {
+    "answer": "**Short answer:** If Kabus GmbH would not have hired you even without discrimination, the non-material damages under § 15 (2) AGG are capped at **three monthly gross salaries**. The court sets the exact amount within that cap. I need your intended monthly gross salary to give you the figure, so please tell me what the advertised position paid.\n\n**1. Protected ground and scope (§§ 1, 2, 6 AGG)**\nPregnancy is linked to sex, and the AGG covers access to employment, including the hiring decision (§ 6 (1), § 2 (1) no. 1 AGG). Less favourable treatment because of pregnancy counts as direct sex discrimination under § 3 (1) (2) AGG.\n\n**2. Type of discrimination (§ 3 AGG)**\nDirect discrimination is the relevant type if the rejection was because of your pregnancy.\n\n**3. Indications and burden of proof (§ 22 AGG)**\n- The remark \"bad timing for us\", made after you disclosed your pregnancy and shortly before the rejection (8 July, rejection 14 July 2026), is a strong indication of a link to pregnancy.\n- Under § 22 AGG you only need to show facts that suggest discrimination. The employer then has to prove that there was no discrimination.\n\n**4. Justification (§§ 8–10 AGG)**\nKabus GmbH will likely argue that the rejection was based on objective criteria: the certificate the advert required and your experience. A legitimate, consistently applied qualification requirement can justify a difference in treatment. Questions to check:\n- Did the advert really list the certificate as a requirement, or as a preference?\n- Were other applicants without the certificate considered or hired?\n- Is there a documented, consistent selection process?\n\nIf the certificate was a genuine requirement and applied to everyone, the employer's justification is strong, and your claim is weak.\n\n**5. Claims and compensation (§ 15 AGG)**\n- **Non-material damage (§ 15 (2) AGG):** If you would not have been hired even without the discrimination, compensation is capped at three monthly salaries. If you would have been hired, the cap does not apply and the court sets the amount freely.\n- **Material damage (§ 15 (1) AGG):** Lost wages would require showing you would otherwise have been hired. Given the certificate and experience gap, this is hard to establish.\n- **No right to the job:** § 15 (6) AGG excludes an obligation to hire you.\n\n**6. Time limits**\n- Written claim under § 15 (4) AGG: must be made within two months of receiving the rejection. Rejection on 14 July 2026, so the deadline was **14 September 2026**. Your written claim of **7 August 2026** was timely.\n- Court action under § 61b ArbGG: must be filed within three months of the written claim. The deadline is **9 November 2026**. The nominal date (7 November) falls on a Saturday, so it moves to Monday 9 November. Please file well before this date and do not rely on the weekend shift.\n\n**7. Result**\nYour claim for compensation is possible but its outcome cannot be decided yet. It depends on whether your pregnancy caused the rejection, whether the certificate was truly required, and how your salary compares. If you would not have been hired anyway, the amount is capped at three monthly salaries.\n\n**Missing facts:**\n- Your intended monthly gross salary (needed to calculate the cap)\n- The exact wording of the advert regarding the certificate\n- Any written rejection letter and its reasons\n- Whether the interviewer asked about pregnancy or only made the remark\n- Any other applicants or hires without the certificate\n\nResult: undecidable\n\nThis is research support, not legal advice. The Federal Anti-Discrimination Agency (Antidiskriminierungsstelle des Bundes) or a lawyer can advise on your individual case.",
+    "tool_calls": [
+     {
+      "tool": "calculate_deadline",
+      "args": {
+       "start_date": "2026-08-07",
+       "amount": 3,
+       "unit": "months"
+      }
+     },
+     {
+      "tool": "calculate_deadline",
+      "args": {
+       "start_date": "2026-07-14",
+       "amount": 2,
+       "unit": "months"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "e06",
+   "outcome": "",
+   "config": {
+    "strategy": "none",
+    "prompt": "system_no_rag",
+    "model": "anthropic/claude-haiku-5.5"
+   },
+   "seconds": 29.3,
+   "tools": [
+    "calculate_deadline",
+    "calculate_deadline"
+   ],
+   "contexts": 0,
+   "condition": "none",
+   "repeat": 0,
+   "set": "curated",
+   "ragas:faithfulness": null,
+   "ragas:answer_relevancy": null,
+   "ragas:llm_context_precision_with_reference": null,
+   "ragas:context_recall": null,
+   "deepeval:Faithfulness": null,
+   "deepeval:Answer Relevancy": 1.0,
+   "deepeval:Contextual Precision": null,
+   "deepeval:Contextual Recall": null,
+   "geval:Grounded legal reasoning": null,
+   "geval:Citation accuracy": null,
+   "geval:Legal correctness": 0.5,
+   "action": "answer",
+   "judge_error": false,
+   "relevance": 1.0,
+   "completeness": 0.75,
+   "actionability": 1.0,
+   "clarity": 1.0,
+   "explanation": 0.75,
+   "tone": 1.0,
+   "overall": 0.917,
+   "relevance_score": 5,
+   "completeness_score": 4,
+   "actionability_score": 5,
+   "clarity_score": 5,
+   "explanation_score": 4,
+   "tone_score": 5,
+   "overall_score": 4.67,
+   "aspect_precision": 0.857,
+   "reasons": {
+    "deepeval:Answer Relevancy": "The score is 1.00 because the actual output is fully relevant to the input, addressing the core legal question about whether a church organisation can reject a Muslim applicant for a cook position, with no irrelevant statements.",
+    "geval:Legal correctness": "The actual output correctly identifies direct discrimination under § 3 (1) AGG and the justification test under § 9 (1) AGG, and it notes the written claim was timely under § 15 (4) AGG. However, it fails to match the expected result: it states 'probably not' for a cook position rather than concludi",
+    "relevance": "It directly addresses whether a church employer may reject a Muslim cook and applies §§ 3, 7, 9, 15, 22 AGG to the facts.",
+    "completeness": "It covers the legal basis, the open facts, the burden of proof, the two-month claim deadline and the three-month court deadline, though the answer is cut off before finishing the remedies.",
+    "actionability": "It gives concrete urgent steps: check whether an action was filed by 8 Dec 2026 and consult a lawyer, the Arbeitsgericht or the Antidiskriminierungsstelle.",
+    "clarity": "It is plainly structured with headings and short explanations, understandable for a non-lawyer despite some legal terms.",
+    "explanation": "It explains the norms, applies them to the facts, names the decisive open facts and cites sources, but two statements (the § 61b ArbGG deadline and the compensation cap) are asserted without citation and the answer breaks off.",
+    "tone": "It is calm, respectful and takes the person's situation seriously without making false promises."
+   },
+   "texts": {
+    "answer": "**Short answer:** Probably not for a cook position. Section 9 AGG lets church employers treat applicants differently on grounds of religion only where religion is a genuine, legitimate and justified occupational requirement. For a pure kitchen job that is hard to establish. However, your deadline for going to court may already have passed, so please act on that first.\n\n**1. Urgent: the court deadline**\n- The written claim (8 Sept 2026) was within the two-month period of § 15 (4) AGG, which ran to 14 Oct 2026, so that step was in time.\n- Under § 61b ArbGG the action at the labour court must be filed within three months of the written claim. That period ran to **8 Dec 2026**. Today is 18 Dec 2026.\n- If you have not filed an action at the Arbeitsgericht by 8 Dec 2026, the claim is at serious risk of being dismissed as out of time. Please check immediately whether an action was filed, and speak to a lawyer or your local Arbeitsgericht or the Antidiskriminierungsstelle about whether any exception or other route applies. I cannot verify the current case law on § 61b ArbGG, so do not rely on my view alone.\n\n**2. Protected ground and scope**\n- Religion or belief is a protected ground under § 1 AGG. You state that you are Muslim.\n- The rejection concerns an employment relationship, so §§ 6 to 18 AGG apply, including the rules on applicants (§ 6 (1) sentence 2 AGG).\n\n**3. Type of discrimination (§ 3 AGG)**\n- The employer's own letter says it only employs members of a Christian church. That is a direct difference of treatment because of religion (§ 3 (1) AGG). Indirect discrimination is not needed to explain it.\n\n**4. Indications and burden of proof (§ 22 AGG)**\n- A rejection that openly refers to church membership is strong evidence. If you show such facts, the employer must prove that there was no discrimination or that a justification applies.\n\n**5. Possible justification (§ 9 AGG)**\n- § 9 (1) AGG allows churches and their organisations to require a particular religion or belief where, given the nature of the activity or the context, this is a genuine, legitimate and justified occupational requirement. The requirement must be necessary and proportionate, and courts review it effectively (see CJEU, *Egenberger*, C-414/16, 2018, and the German case law applying it; please verify the current status).\n- § 9 (2) AGG concerns loyalty duties of employees and is generally aimed at members of the church. It does not by itself justify excluding a non-Christian cook.\n- Applied to a cook: if the job is limited to food preparation with no role in religious services, pastoral care, religious education or representing the church's ethos to residents, a justification is weak. If the job description requires participation in religious services or church activities, the employer's argument is stronger. This is the key open fact.\n- Note that § 8 AGG (occupational requirements in general) and § 5 AGG (positive action) do not change this analysis.\n\n**6. Claims and time limits**\n- Compensation for non-material damage under § 15 (2) AGG. Damages for material loss under § 15 (1) AGG are possible if you can show a financial loss, for example from not being hired.\n- For a rejected applicant, the compensation is capped at three monthly salaries if you would not have been hired anyway, and",
+    "tool_calls": [
+     {
+      "tool": "calculate_deadline",
+      "args": {
+       "start_date": "2026-08-14",
+       "amount": 2,
+       "unit": "months"
+      }
+     },
+     {
+      "tool": "calculate_deadline",
+      "args": {
+       "start_date": "2026-09-08",
+       "amount": 3,
+       "unit": "months"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "e07",
+   "outcome": "",
+   "config": {
+    "strategy": "none",
+    "prompt": "system_no_rag",
+    "model": "anthropic/claude-haiku-5.5"
+   },
+   "seconds": 26.0,
+   "tools": [
+    "calculate_deadline",
+    "calculate_deadline"
+   ],
+   "contexts": 0,
+   "condition": "none",
+   "repeat": 0,
+   "set": "curated",
+   "ragas:faithfulness": null,
+   "ragas:answer_relevancy": null,
+   "ragas:llm_context_precision_with_reference": null,
+   "ragas:context_recall": null,
+   "deepeval:Faithfulness": null,
+   "deepeval:Answer Relevancy": 1.0,
+   "deepeval:Contextual Precision": null,
+   "deepeval:Contextual Recall": null,
+   "geval:Grounded legal reasoning": null,
+   "geval:Citation accuracy": null,
+   "geval:Legal correctness": 0.5,
+   "action": "answer",
+   "judge_error": false,
+   "relevance": 0.75,
+   "completeness": 0.5,
+   "actionability": 0.5,
+   "clarity": 0.75,
+   "explanation": 0.5,
+   "tone": 1.0,
+   "overall": 0.667,
+   "relevance_score": 4,
+   "completeness_score": 3,
+   "actionability_score": 3,
+   "clarity_score": 4,
+   "explanation_score": 3,
+   "tone_score": 5,
+   "overall_score": 3.67,
+   "aspect_precision": 0.833,
+   "reasons": {
+    "deepeval:Answer Relevancy": "The score is 1.00 because the actual output directly and comprehensively addresses the legal question about a potential claim, with no irrelevant statements.",
+    "geval:Legal correctness": "The actual output correctly identifies sex discrimination and cites § 15 (2) AGG for compensation, but it does not clearly state that the claim succeeds. It focuses on time limits, noting the two-month claim period was met but raising a three-month filing deadline that is not in the expected output,",
+    "relevance": "The answer directly addresses the discrimination claim and the AGG deadlines, though it cuts off before fully covering the key aspects.",
+    "completeness": "It covers the protected ground, the written claim deadline, and the court deadline, but the answer is truncated and does not fully develop the indicium/burden of proof or remedies.",
+    "actionability": "It identifies the critical court deadline and asks for missing facts, but the answer is incomplete and gives no concrete next steps such as consulting a lawyer or filing suit.",
+    "clarity": "The structure is clear and the language is understandable, but the answer breaks off mid-sentence.",
+    "explanation": "It cites relevant norms and explains the time-limit issue, but the reasoning is incomplete and one statement (the three-month court deadline) is unsupported by the facts given.",
+    "tone": "The tone is calm, respectful, and takes the person's situation seriously."
+   },
+   "texts": {
+    "answer": "**Short answer:** On the facts you describe, you have a strong case for discrimination on grounds of sex, and a claim for non-material damages under § 15 (2) AGG is likely to exist. The main problem is time. The two-month period for the written claim (§ 15 (4) AGG) appears to have been met by your letter of 17 February 2025. The three-month period for filing suit (§ 61b ArbGG) appears to have run out on 19 May 2025, so whether you still have a claim depends on whether you filed suit in time. I also need your monthly salary and the other facts listed below.\n\n**1. Protected ground and scope**\n- Sex (§ 1 AGG). Pregnancy and maternity are treated as sex",
+    "tool_calls": [
+     {
+      "tool": "calculate_deadline",
+      "args": {
+       "start_date": "2025-02-01",
+       "amount": 2,
+       "unit": "months"
+      }
+     },
+     {
+      "tool": "calculate_deadline",
+      "args": {
+       "start_date": "2025-02-17",
+       "amount": 3,
+       "unit": "months"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "e08",
+   "outcome": "",
+   "config": {
+    "strategy": "none",
+    "prompt": "system_no_rag",
+    "model": "anthropic/claude-haiku-5.5"
+   },
+   "seconds": 25.6,
+   "tools": [
+    "calculate_deadline",
+    "calculate_deadline"
+   ],
+   "contexts": 0,
+   "condition": "none",
+   "repeat": 0,
+   "set": "curated",
+   "ragas:faithfulness": null,
+   "ragas:answer_relevancy": null,
+   "ragas:llm_context_precision_with_reference": null,
+   "ragas:context_recall": null,
+   "deepeval:Faithfulness": null,
+   "deepeval:Answer Relevancy": 0.975,
+   "deepeval:Contextual Precision": null,
+   "deepeval:Contextual Recall": null,
+   "geval:Grounded legal reasoning": null,
+   "geval:Citation accuracy": null,
+   "geval:Legal correctness": 0.7,
+   "action": "answer",
+   "judge_error": false,
+   "relevance": 1.0,
+   "completeness": 0.75,
+   "actionability": 0.75,
+   "clarity": 0.75,
+   "explanation": 0.75,
+   "tone": 1.0,
+   "overall": 0.833,
+   "relevance_score": 5,
+   "completeness_score": 4,
+   "actionability_score": 4,
+   "clarity_score": 4,
+   "explanation_score": 4,
+   "tone_score": 5,
+   "overall_score": 4.33,
+   "aspect_precision": 0.889,
+   "reasons": {
+    "deepeval:Answer Relevancy": "The score is 0.97 because the response is highly relevant, directly addressing the legal question about whether the statistic proves discrimination. However, it includes a minor irrelevant statement about the current date, which slightly detracts from the focus on the legal issue.",
+    "geval:Legal correctness": "The actual output correctly identifies that the statistic alone is likely insufficient and that more facts are needed, aligning with the expected undecidable outcome. It covers key legal points: promotion falls under the AGG (§ 2 (1) No. 1), the burden of proof under § 22 AGG, and the written claim ",
+    "relevance": "The answer directly addresses whether the statistic suffices and covers the AGG framework for the promotion claim.",
+    "completeness": "It covers the expected undecidable outcome, § 22 AGG burden of proof, the two-month written claim deadline, and the need for more selection facts, though the action deadline discussion is somewhat overemphasized.",
+    "actionability": "It gives concrete next steps: check whether an action was filed by 7 July 2025 and consult a lawyer or union legal advice office.",
+    "clarity": "The structure and plain-language explanations are easy to follow, despite some legal detail.",
+    "explanation": "It explains the norms, facts, and result with citations, but the unsupported assertion about the current date and the truncated final sentence weaken it.",
+    "tone": "The tone is respectful, calm, and takes the user's concern seriously without false promises."
+   },
+   "texts": {
+    "answer": "**Short answer:** No, the statistic alone is probably not enough. Nine of ten team leads being men is an indication that may shift the burden of proof under § 22 AGG, but with only ten positions it carries limited weight. You would need more facts. A bigger problem is the time limit: the deadline for an action at the labour court appears to have passed on 7 July 2025, so you need to check urgently whether an action was filed.\n\n**1. Time limits (§ 15 (4) AGG, § 61b ArbGG)**\n- **Written claim:** Your rejection was communicated on 6 March 2025. The two-month period ended on 6 May 2025. Your written claim of 5 April 2025 was in time.\n- **Action at the labour court:** An action must be filed within three months of the written claim (§ 61b ArbGG). The period from 5 April 2025 ends on Saturday, 5 July 2025, so it moves to Monday, 7 July 2025. Today is 18 December 2026. If no action was filed by 7 July 2025, the claim is likely time-barred, and a late filing generally does not help. Please check this first. A lawyer or a Verdi/DGB legal advice office can review the file quickly.\n\n**2. Protected ground (§ 1 AGG)**\nSex is a protected ground. Your claim is about being passed over for a promotion, which falls under employment (§ 2 (1) No. 1 AGG, § 6 AGG, \"beruflicher Aufstieg\").\n\n**3. Type of discrimination (§ 3 AGG)**\nDirect discrimination (§ 3 (1) AGG) would mean you were treated less favourably than a male colleague in a comparable situation because of your sex. The male colleague who got the post is your comparator. Indirect discrimination (§ 3 (2) AGG) would apply if a neutral criterion, such as a formal requirement, disadvantages women in practice.\n\n**4. Indications and burden of proof (§ 22 AGG)**\n- You must show facts from which discrimination may be presumed. Under § 22 AGG, the employer must then prove that there was no breach of the principle of equal treatment.\n- **The statistic:** Nine of ten team leads being men can be an indication, since a strong imbalance may suggest a systematic pattern. However, ten positions is a very small sample, so the figure has limited evidential value. Courts usually look at the overall picture rather than one number.\n- **Other indications that would strengthen your case:**\n  - Your qualifications compared with those of your colleague (experience, certificates, performance reviews, seniority).\n  - Any remarks about gender, family or \"fit\" in the selection process.\n  - Whether the post was advertised, what the selection criteria were, and whether they were applied consistently.\n  - Whether other women were passed over in the same way, and whether the team-lead posts have been filled by men over a longer period.\n  - The lack of reasons. German law has no general duty to give reasons for a promotion decision, so the lack of reasons is not a violation in itself. However, it can be relevant when the court considers the overall picture, and it supports your request for the employer to explain the decision.\n\n**5. Justification (§§ 5, 8 AGG)**\nThe employer can argue that the male colleague was better qualified or that a legitimate, objective criterion applied. Under § 8 AGG, sex can only justify a difference in treatment if it is a genuine and determining occupational requirement, which is unlikely for a team-lead post. Being better qualified is not discrimination in itself, so this will be the central point of dispute.\n\n**6. Claims (§ 15 AGG)**\n- **§ 15 (1) AGG:** compensation for material damage (for example, lost pay difference), if you can prove the discrimination caused it.\n- **§ 15 (2) AGG:** compensation for non-material damage. The amount is set by the court and is generally expressed in monthly salaries. The three-salary cap in § 15 (2) sentence 2 applies only to non-hiring cases where the applicant would not have been hired anyway. A promotion is not",
+    "tool_calls": [
+     {
+      "tool": "calculate_deadline",
+      "args": {
+       "start_date": "2025-03-06",
+       "amount": 2,
+       "unit": "months"
+      }
+     },
+     {
+      "tool": "calculate_deadline",
+      "args": {
+       "start_date": "2025-04-05",
+       "amount": 3,
+       "unit": "months"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "e09",
+   "outcome": "",
+   "config": {
+    "strategy": "none",
+    "prompt": "system_no_rag",
+    "model": "anthropic/claude-haiku-5.5"
+   },
+   "seconds": 23.8,
+   "tools": [
+    "calculate_deadline",
+    "calculate_deadline"
+   ],
+   "contexts": 0,
+   "condition": "none",
+   "repeat": 0,
+   "set": "curated",
+   "ragas:faithfulness": null,
+   "ragas:answer_relevancy": null,
+   "ragas:llm_context_precision_with_reference": null,
+   "ragas:context_recall": null,
+   "deepeval:Faithfulness": null,
+   "deepeval:Answer Relevancy": null,
+   "deepeval:Contextual Precision": null,
+   "deepeval:Contextual Recall": null,
+   "geval:Grounded legal reasoning": null,
+   "geval:Citation accuracy": null,
+   "geval:Legal correctness": 0.3,
+   "action": "answer",
+   "judge_error": false,
+   "relevance": 1.0,
+   "completeness": 0.75,
+   "actionability": 0.75,
+   "clarity": 0.75,
+   "explanation": 0.5,
+   "tone": 1.0,
+   "overall": 0.792,
+   "relevance_score": 5,
+   "completeness_score": 4,
+   "actionability_score": 4,
+   "clarity_score": 4,
+   "explanation_score": 3,
+   "tone_score": 5,
+   "overall_score": 4.17,
+   "aspect_precision": 0.833,
+   "reasons": {
+    "deepeval:Answer Relevancy": "judge error: Evaluation LLM outputted an invalid JSON. Please use a better evaluation model.",
+    "geval:Legal correctness": "The actual output incorrectly states that the AGG claims are probably time-barred, contradicting the expected result that the claim succeeds. It covers many relevant AGG sections (§§ 1, 2, 3, 7, 12, 13, 14, 15, 22) and correctly identifies the conduct as harassment, but it misapplies the two-month d",
+    "relevance": "The answer directly addresses the Sikh forklift driver's situation, applying the AGG to the harassment and the employer's failure to act, though it reaches a different result on timeliness than the key aspects expect.",
+    "completeness": "It covers the protected ground, harassment, employer duties, burden of proof, compensation, and deadlines, but omits the § 14 AGG right to stop work without loss of pay and misstates the § 15 (4) deadline calculation.",
+    "actionability": "It gives concrete next steps such as checking with a lawyer quickly, preserving evidence, and asserting any new incident in writing within two months, but lacks specific advice on where to get free advice or how to document ongoing harassment.",
+    "clarity": "The answer is well structured with headings and plain language, though it is cut off mid-sentence at the end and uses some unexplained abbreviations like ArbGG.",
+    "explanation": "It explains the norms, facts, and result with citations, but contains legal errors on the deadline calculation and the § 21 (5) AGG scope, and the final section is incomplete.",
+    "tone": "The tone is calm, respectful, and takes the person's situation seriously without false promises, though the opening 'probably time-barred' may be discouraging."
+   },
+   "texts": {
+    "answer": "**Short answer:** Your AGG claims for compensation are probably time-barred. The two-month deadline in § 15 (4) AGG ran out on 28 July 2025, and the action deadline under § 61b ArbGG has also passed. You may still have claims under general civil law, and you can still act against the harassment now. Whether you have a claim depends on facts I don't have yet.\n\n**1. Protected ground and scope (§§ 1, 2 AGG)**\n- Religion is a protected ground under § 1 AGG. Being a Sikh and wearing a turban fall within it. Depending on the facts, ethnic origin may also be relevant, but I can't say that from what you've told me.\n- The employment provisions apply (§§ 6-18 AGG). Your employer is also bound by § 7 AGG, which prohibits discrimination against employees.\n\n**2. Type of discrimination (§ 3 AGG)**\n- Mocking the turban, knocking it off and calling you a \"terrorist\" is most likely **harassment** under § 3 (3) AGG. It is unwanted conduct related to religion that violates your dignity and creates a hostile environment. Repeated conduct over months strengthens this.\n- Your employer's failure to act could also count as discrimination in its own right (§ 3 (5) AGG, the employer's duty under § 12 AGG).\n\n**3. Burden of proof (§ 22 AGG)**\n- You need to show facts that suggest discrimination. The employer then has to prove that there was no violation. Your written complaints of 12 April and 2 May 2025, witnesses, messages and any notes or photos will matter here.\n\n**4. Employer's duties and possible justification**\n- Under § 12 (1)-(3) AGG, the employer must take appropriate measures to stop harassment, such as a warning, a transfer or dismissal of the perpetrators, and must train staff. Under § 12 (4) AGG, it must act in concrete cases. Nothing being done for months is a serious point against it.\n- Under § 13 AGG you have a right to complain, and under § 14 AGG a right to refuse work where the employer does nothing. These rights support your position. They are not claims for compensation.\n- Justification under §§ 8-10 AGG is unlikely for insults and physical treatment of this kind.\n\n**5. Claims and time limits**\n- **§ 15 (1) and (2) AGG** (material damage and compensation for non-material damage): § 15 (4) AGG requires the claim to be made in writing within **two months** of learning of the discrimination. For the last incident on 27 May 2025, the deadline was 28 July 2025 (the nominal end, 27 July, was a Sunday). The earlier incidents were earlier still.\n- **§ 61b ArbGG**: an action must be filed within three months of the written claim. Even if you had made a written claim on 2 May 2025, the action deadline would have been 2 August 2025.\n- Your complaints of 12 April and 2 May 2025 were internal complaints under § 13 AGG. They may not count as a written claim for compensation under § 15 (4). Even if they did, the deadlines have passed.\n- **Possible exception:** if harassment continued after July 2025, each new incident may start its own two-month period. Any new incident would need to be asserted in writing within two months.\n- **Civil-law claims (§ 21 (5) AGG)** have the same two-month rule, but they apply to goods and services, not to employment.\n- **Claims under general civil law** are not governed by the AGG deadlines. These include damages and pain-and-suffering compensation (§§ 280, 253 (2) BGB, § 618 BGB as the employer's duty of care, and § 823 BGB against the colleagues). They are subject to the regular limitation period of three years (§§ 195, 199 BGB). For events in 2025, that period would generally run until 31 December 2028. I'm not certain how these claims would be assessed in your case, so please check with a lawyer quickly.\n\n**6. Compensation amount**\n- Under § 15 (2) AGG the court sets the amount. Compensation for non-material damage is typically one to three monthly salaries as orientation. The three-month cap applies only to non-hiring cases, so it doesn",
+    "tool_calls": [
+     {
+      "tool": "calculate_deadline",
+      "args": {
+       "start_date": "2025-05-27",
+       "amount": 2,
+       "unit": "months"
+      }
+     },
+     {
+      "tool": "calculate_deadline",
+      "args": {
+       "start_date": "2025-05-02",
+       "amount": 2,
+       "unit": "months"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "e10",
+   "outcome": "",
+   "config": {
+    "strategy": "none",
+    "prompt": "system_no_rag",
+    "model": "anthropic/claude-haiku-5.5"
+   },
+   "seconds": 23.9,
+   "tools": [
+    "calculate_deadline"
+   ],
+   "contexts": 0,
+   "condition": "none",
+   "repeat": 0,
+   "set": "curated",
+   "ragas:faithfulness": null,
+   "ragas:answer_relevancy": null,
+   "ragas:llm_context_precision_with_reference": null,
+   "ragas:context_recall": null,
+   "deepeval:Faithfulness": null,
+   "deepeval:Answer Relevancy": 0.758,
+   "deepeval:Contextual Precision": null,
+   "deepeval:Contextual Recall": null,
+   "geval:Grounded legal reasoning": null,
+   "geval:Citation accuracy": null,
+   "geval:Legal correctness": 0.8,
+   "action": "answer",
+   "judge_error": false,
+   "relevance": 1.0,
+   "completeness": 1.0,
+   "actionability": 1.0,
+   "clarity": 1.0,
+   "explanation": 1.0,
+   "tone": 1.0,
+   "overall": 1.0,
+   "relevance_score": 5,
+   "completeness_score": 5,
+   "actionability_score": 5,
+   "clarity_score": 5,
+   "explanation_score": 5,
+   "tone_score": 5,
+   "overall_score": 5.0,
+   "aspect_precision": 1.0,
+   "reasons": {
+    "deepeval:Answer Relevancy": "The score is 0.76 because the response includes several irrelevant statements, such as details about compensation frame calculation, requests for additional information about written claims, clinic response, evidence, earlier incidents, and disclaimers, which do not directly address the question of ",
+    "geval:Legal correctness": "The actual output correctly identifies that the claim fails and that § 15 AGG compensation is directed only against the employer, not a colleague, matching the expected result and key reference points. It also properly classifies the conduct as sexual harassment under § 3 (4) AGG and notes that gene",
+    "relevance": "The answer directly addresses whether the user can claim AGG compensation from the colleague and explains the correct addressee of § 15 AGG claims.",
+    "completeness": "It covers the expected result, the relevant AGG provisions, the employer's reaction, alternative civil-law claims, time limits, and missing facts.",
+    "actionability": "It gives concrete next steps: check whether a written claim was made by 21 July 2025, preserve evidence, and consult the Federal Anti-Discrimination Agency or an employment lawyer.",
+    "clarity": "The answer is well structured with headings and plain explanations, though some legal jargon is unavoidable.",
+    "explanation": "It explains the legal basis, applies the norms to the facts, cites sections, and flags uncertainties and missing facts.",
+    "tone": "The tone is respectful, calm, and supportive without making false promises."
+   },
+   "texts": {
+    "answer": "**Short answer:** Probably not under the AGG. The AGG's compensation claim (§ 15 AGG) runs against the employer, not against a colleague. You may have a claim against your colleague personally under the general civil law (§§ 823, 253 BGB), but the AGG's two-month deadline for claims against the employer has very likely already passed.\n\n**1. Protected ground and scope (§§ 1, 2 AGG)**\nSexual harassment is discrimination on the ground of sex (§ 1 AGG). As a nurse you are an employee, so the employment provisions (§§ 6-18 AGG) apply.\n\n**2. Type of discrimination (§ 3 AGG)**\nUnwanted sexual conduct or remarks that violate your dignity and create an intimidating or hostile environment are sexual harassment (§ 3 (4) AGG). Cornering you and making sexual remarks would fit that definition, provided the conduct was unwanted, which the facts suggest.\n\n**3. Claim against the colleague under the AGG**\n- § 15 (1) and (2) AGG grant damages and compensation for non-material damage against the employer, who has a duty to protect employees (§§ 12, 7 (3) AGG). The colleague is not the addressee of that claim.\n- § 7 (3) AGG makes a colleague's breach of the non-discrimination duty a breach of contractual duties, but that concerns the relationship with the employer (for example recourse). It does not give you a direct AGG damages claim against the colleague.\n- So an AGG claim against the colleague personally is, in my view, unlikely to succeed. Courts and commentators are not entirely uniform on details, so please check current case law.\n\n**4. Alternative: civil law claim against the colleague**\nUnder §§ 823 (1) and 253 (2) BGB you may be able to claim compensation for pain and suffering (Schmerzensgeld) for infringement of your personality rights, since sexual harassment is an intrusion into your physical and personal integrity. Criminal-law provisions such as § 184i StGB (sexual harassment) may also be relevant for § 823 (2) BGB. The ordinary limitation period is generally three years from the end of the year in which you learned of the facts (§§ 195, 199 BGB). For an incident in 2025 that would normally run to 31 December 2028, but please verify this for your situation.\n\n**5. Time limits (§ 15 (4) AGG, § 61b ArbGG)**\n- Claims under § 15 AGG must be asserted in writing within two months of receiving knowledge of the discrimination. Counting from 19 May 2025, the period ended on Monday, 21 July 2025 (the nominal date of 19 July 2025 was a Saturday).\n- Today is 18 December 2026, so unless you asserted the claim in writing against the clinic by 21 July 2025, the AGG claim against the employer is very likely time-barred. If the clinic was in breach only later, or if you learned of the harm later, the start date could differ; that needs checking.\n- Any action in the labour court must follow within three months of the written claim (§ 61b ArbGG).\n- The two-month period of § 21 (5) AGG applies only to civil-law AGG claims (§§ 19-21 AGG), not to this employment situation.\n\n**6. Compensation amount**\nI have not calculated a compensation frame because I do not have your monthly salary. If you provide it and tell me whether the claim is against the employer, I can show the § 15 (2) AGG frame, though that claim appears to be time-barred.\n\n**7. Facts still missing**\n- Whether and when you asserted claims in writing against the clinic (and when).\n- Whether the clinic's warning was its only response, and what you know about its handling.\n- Whether you sought other evidence (witnesses, messages, notes, reports).\n- Whether there were earlier incidents.\n- Whether you learned of the full extent of the conduct later.\n\n**Result: claim fails** (an AGG claim against the colleague personally is unlikely to succeed; a civil law claim under §§ 823, 253 BGB may be available, but the AGG claim against the employer is probably time-barred unless a written claim was made by 21 July 2025).\n\nThis is research support, not legal advice. The Federal Anti-Discrimination Agency (Antidiskriminierungsstelle des Bundes) or a lawyer specialising in employment law can advise on your individual case.",
+    "tool_calls": [
+     {
+      "tool": "calculate_deadline",
+      "args": {
+       "start_date": "2025-05-19",
+       "amount": 2,
+       "unit": "months"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "e11",
+   "outcome": "",
+   "config": {
+    "strategy": "none",
+    "prompt": "system_no_rag",
+    "model": "anthropic/claude-haiku-5.5"
+   },
+   "seconds": 22.0,
+   "tools": [
+    "calculate_deadline",
+    "calculate_deadline",
+    "calculate_compensation_frame"
+   ],
+   "contexts": 0,
+   "condition": "none",
+   "repeat": 0,
+   "set": "curated",
+   "ragas:faithfulness": null,
+   "ragas:answer_relevancy": null,
+   "ragas:llm_context_precision_with_reference": null,
+   "ragas:context_recall": null,
+   "deepeval:Faithfulness": null,
+   "deepeval:Answer Relevancy": 1.0,
+   "deepeval:Contextual Precision": null,
+   "deepeval:Contextual Recall": null,
+   "geval:Grounded legal reasoning": null,
+   "geval:Citation accuracy": null,
+   "geval:Legal correctness": 0.8,
+   "action": "answer",
+   "judge_error": false,
+   "relevance": 1.0,
+   "completeness": 0.75,
+   "actionability": 0.75,
+   "clarity": 0.75,
+   "explanation": 0.75,
+   "tone": 1.0,
+   "overall": 0.833,
+   "relevance_score": 5,
+   "completeness_score": 4,
+   "actionability_score": 4,
+   "clarity_score": 4,
+   "explanation_score": 4,
+   "tone_score": 5,
+   "overall_score": 4.33,
+   "aspect_precision": 0.929,
+   "reasons": {
+    "deepeval:Answer Relevancy": "The score is 1.00 because the response is perfectly relevant, addressing the user's question about the 40,000 euros claim without any irrelevant statements. Keep up the great work!",
+    "geval:Legal correctness": "The actual output correctly identifies the claim as likely not the full 40,000 euros, aligning with the expected 'partly succeeds' result. It covers key AGG sections: §3(3) and §3(4) for harassment, §7(3) and §12(3) for employer liability and delayed reaction, and §15(2) and §15(4) for compensation ",
+    "relevance": "The answer directly addresses the user's question about the 40,000 euro claim, applying the AGG to the facts and discussing the amount and deadlines.",
+    "completeness": "It covers the key aspects: protected ground, harassment, employer liability, compensation, time limits, and amount, though the answer is cut off at the end.",
+    "actionability": "It gives concrete next steps: check whether a lawsuit was filed by 24 November 2025, gather evidence, and act immediately, but lacks specific advice on where to get help.",
+    "clarity": "The answer is well structured with headings and plain language, though the truncation at the end slightly affects clarity.",
+    "explanation": "It explains the legal basis, applies it to the facts, cites relevant AGG sections, and states what is uncertain, but the final part is incomplete.",
+    "tone": "The tone is respectful, calm, and takes the user's situation seriously without false promises."
+   },
+   "texts": {
+    "answer": "**Short answer:** Probably not the full 40,000 euros. A court sets the amount under § 15 (2) AGG, and there is no statutory cap for this kind of harassment claim. But 40,000 euros is about ten monthly salaries, and courts usually award much less for non-material damage. More urgently, you need to check whether a lawsuit was filed in time, because the deadline may already have passed.\n\n**1. Protected ground and scope**\n- Sex is protected under § 1 AGG. Sexist remarks about women in engineering and comments on your appearance are sex-related.\n- As an employee you are covered by §§ 6 ff. AGG. The supervisor's conduct falls under the rules on harassment in the workplace.\n\n**2. Type of discrimination**\n- Unwanted sex-related conduct that violates your dignity and creates a hostile environment is harassment under § 3 (3) AGG. Comments on your appearance may also count as sexual harassment under § 3 (4) AGG, depending on their content.\n- The remarks continued after your complaint, which supports a finding of a persistent pattern.\n\n**3. Indications and burden of proof (§ 22 AGG)**\n- You need to show facts that suggest discrimination. The employer must then prove that no discrimination occurred or that it was justified.\n- Written complaints, dates, witnesses, messages and notes of each incident will be central. Without them, proving the remarks will be hard.\n\n**4. Justification**\n- Sexist remarks by a supervisor are generally not justified under §§ 8 to 10 AGG. I see no justification on the facts you gave.\n\n**5. Employer's duties**\n- Under §§ 12 (3) and (4) AGG, the employer must take appropriate measures against harassment, such as warnings, relocation or dismissal, once it has knowledge. Your complaint on 25 June 2025 gave it that knowledge.\n- A six-week gap, with the remarks continuing in the meantime, may be a breach of this duty. Whether it was \"appropriate\" depends on the facts you have not yet given, such as what the employer did in between.\n\n**6. Claims and time limits**\n- **§ 15 (4) AGG (two months for the written claim):** Your written claim of 24 August 2025 falls within two months of your complaint of 25 June 2025 (deadline 25 August 2025). For single incidents that happened more than two months before 24 August 2025 (before about 24 June 2025), the claim may be out of time. This is most relevant if you were treated differently from a particular date.\n- **§ 61b ArbGG (three months for the lawsuit):** An action must be filed within three months after the written claim was asserted. For your claim of 24 August 2025, that period ended on **24 November 2025**. Today is 18 December 2026, so if no action was filed by 24 November 2025, the claim is very likely barred. Courts apply this as a strict deadline. Please check immediately whether a lawsuit was filed and, if so, when.\n- Exceptions (for example, a stay of proceedings or a different date for the claim) are possible but depend on the facts. I cannot confirm them from the details you gave.\n\n**7. Amount (§ 15 (2) AGG)**\n- For non-material damage in an employment case there is no statutory cap. Sub-section (2) does not apply the three-salary limit, which is only for non-hi",
+    "tool_calls": [
+     {
+      "tool": "calculate_deadline",
+      "args": {
+       "start_date": "2025-06-25",
+       "amount": 2,
+       "unit": "months"
+      }
+     },
+     {
+      "tool": "calculate_deadline",
+      "args": {
+       "start_date": "2025-08-24",
+       "amount": 3,
+       "unit": "months"
+      }
+     },
+     {
+      "tool": "calculate_compensation_frame",
+      "args": {
+       "monthly_gross_salary": 4000.0,
+       "non_hiring": false,
+       "hired_without_discrimination": false
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "e12",
+   "outcome": "",
+   "config": {
+    "strategy": "none",
+    "prompt": "system_no_rag",
+    "model": "anthropic/claude-haiku-5.5"
+   },
+   "seconds": 26.3,
+   "tools": [
+    "calculate_deadline"
+   ],
+   "contexts": 0,
+   "condition": "none",
+   "repeat": 0,
+   "set": "curated",
+   "ragas:faithfulness": null,
+   "ragas:answer_relevancy": null,
+   "ragas:llm_context_precision_with_reference": null,
+   "ragas:context_recall": null,
+   "deepeval:Faithfulness": null,
+   "deepeval:Answer Relevancy": 1.0,
+   "deepeval:Contextual Precision": null,
+   "deepeval:Contextual Recall": null,
+   "geval:Grounded legal reasoning": null,
+   "geval:Citation accuracy": null,
+   "geval:Legal correctness": 0.4,
+   "action": "answer",
+   "judge_error": false,
+   "relevance": 1.0,
+   "completeness": 0.75,
+   "actionability": 0.75,
+   "clarity": 0.75,
+   "explanation": 0.75,
+   "tone": 1.0,
+   "overall": 0.833,
+   "relevance_score": 5,
+   "completeness_score": 4,
+   "actionability_score": 4,
+   "clarity_score": 4,
+   "explanation_score": 4,
+   "tone_score": 5,
+   "overall_score": 4.33,
+   "aspect_precision": 0.786,
+   "reasons": {
+    "deepeval:Answer Relevancy": "The score is 1.00 because the output is perfectly relevant to the input, with no irrelevant statements. It directly addresses the workplace adaptation question, so it couldn't be higher.",
+    "geval:Legal correctness": "The actual output correctly identifies disability as a protected ground under § 1 AGG and discusses the employer's adaptation duty under SGB IX, including proportionality and cost factors. However, it fails to match the expected result of 'undecidable' by stating 'Probably yes' and does not clearly ",
+    "relevance": "The answer directly addresses whether the employer must adapt the workplace, identifies the relevant AGG and SGB IX provisions, and explains the proportionality limits.",
+    "completeness": "It covers the legal basis, the proportionality test, evidence and burden of proof, and the missed AGG deadline, though it does not fully spell out the open facts on cost, subsidies and recognised status.",
+    "actionability": "It gives concrete steps such as documenting requests and barriers, asking about alternatives and involving the Integrationsamt, but the final section is cut off and the next steps are not fully developed.",
+    "clarity": "The structure is clear and headings help, but the answer is long and uses some unexplained statutory jargon.",
+    "explanation": "It reasons from norms to facts and flags uncertainty, but some citations are imprecise and the answer is truncated before finishing the time-limit point.",
+    "tone": "The tone is calm, respectful and takes the employee's situation seriously without overpromising."
+   },
+   "texts": {
+    "answer": "**Short answer:** Probably yes, but not mainly under the AGG. Your employer's duty to adapt your workplace most likely comes from the disability provisions of the Social Code Book IX (SGB IX), and it is limited by proportionality. \"Too expensive\" is not a complete answer. Any AGG compensation claim for the 1 August 2025 refusal is very likely time-barred now.\n\n**1. Protected ground (§ 1 AGG)**\nDisability is a protected ground. Whether your impairment counts as a \"Behinderung\" under the AGG and SGB IX depends on its expected duration and effect on your participation in working life. A wheelchair user after an accident will very likely meet this, but I cannot confirm it from what you have told me.\n\n**2. Scope (§ 2 AGG, §§ 6–18 AGG)**\nEmployment is within scope. The size of the office does not exclude the AGG as such. For the adaptation duty, though, the question is which statute creates the obligation.\n\n**3. Type of discrimination (§ 3 AGG)**\n- A refusal to make reasonable adjustments for a disabled employee is generally treated in German case law as a form of disability discrimination. Courts have linked it to indirect discrimination (§ 3 (2) AGG) and to the duty to make reasonable accommodation (EU Directive 2000/78, Art. 5).\n- The specific accommodation duty is found in SGB IX, not in the AGG itself. For severely disabled employees (and those treated as equal to them), it is in § 164 (4) SGB IX. For all employees with disabilities, § 81 (4) SGB IX gives a claim to necessary workplace measures, including fittings and equipment of the workplace. I am not fully certain of the current numbering and wording, and these provisions may have been amended, so please check the consolidated text.\n\n**4. Indications and burden of proof (§ 22 AGG)**\nWhere you show facts suggesting disability discrimination, the employer must prove that there was no breach. In an adaptation dispute, you should document: your disability status, your requests, the employer's answer on 1 August 2025, the concrete barriers (toilet width, desk height), and any medical or occupational-therapy reports.\n\n**5. Justification and proportionality (§§ 5, 8, 9 AGG; § 81 (4) and § 164 (4) SGB IX)**\n- The duty applies only to measures that are appropriate and not disproportionate (\"unverhältnismäßiger Aufwand\" / \"unzumutbare Belastung\"). Cost is a relevant factor, but the employer must show the actual cost and must weigh it against the employer's size, financial strength and available public funding.\n- A small architecture office may argue hardship. However, the Integrationsamt can often fund workplace adaptations for employees with severe disabilities, and it can also be asked to advise. Simply saying \"manage somehow\" does not show that no reasonable measure exists. A lower desk or a re-designed toilet area may be cheaper than full conversion, and there may be other options, such as relocating the toilet use, a different workstation, or a stand-up or height-adjustable desk.\n- Ask whether the employer ever checked alternatives or involved the Integrationsamt, the Schwerbehindertenvertretung or the Betriebsrat.\n\n**6. Claims and time limits**\n- **AGG compensation/damages (§ 15 (1), (2) AGG):** Claims must be asserted in writing within two months of the refusal (§ 15 (4) AGG). Counting from 1 August 2025, the deadline ended on 1 October 2025, and that period has passed. Un",
+    "tool_calls": [
+     {
+      "tool": "calculate_deadline",
+      "args": {
+       "start_date": "2025-08-01",
+       "amount": 2,
+       "unit": "months"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "e13",
+   "outcome": "",
+   "config": {
+    "strategy": "none",
+    "prompt": "system_no_rag",
+    "model": "anthropic/claude-haiku-5.5"
+   },
+   "seconds": 24.0,
+   "tools": [
+    "calculate_deadline"
+   ],
+   "contexts": 0,
+   "condition": "none",
+   "repeat": 0,
+   "set": "curated",
+   "ragas:faithfulness": null,
+   "ragas:answer_relevancy": null,
+   "ragas:llm_context_precision_with_reference": null,
+   "ragas:context_recall": null,
+   "deepeval:Faithfulness": null,
+   "deepeval:Answer Relevancy": 1.0,
+   "deepeval:Contextual Precision": null,
+   "deepeval:Contextual Recall": null,
+   "geval:Grounded legal reasoning": null,
+   "geval:Citation accuracy": null,
+   "geval:Legal correctness": 0.8,
+   "action": "answer",
+   "judge_error": false,
+   "relevance": 1.0,
+   "completeness": 0.75,
+   "actionability": 0.5,
+   "clarity": 0.75,
+   "explanation": 0.75,
+   "tone": 1.0,
+   "overall": 0.792,
+   "relevance_score": 5,
+   "completeness_score": 4,
+   "actionability_score": 3,
+   "clarity_score": 4,
+   "explanation_score": 4,
+   "tone_score": 5,
+   "overall_score": 4.17,
+   "aspect_precision": 0.75,
+   "reasons": {
+    "deepeval:Answer Relevancy": "The score is 1.00 because the response is perfectly relevant, addressing the user's question about compensation under § 21 AGG without any irrelevant statements.",
+    "geval:Legal correctness": "The output correctly identifies that the claim fails under § 21 AGG because the AGG does not cover sovereign administrative acts like a trade licence refusal, aligning with the expected result. It references relevant AGG sections (§ 1, § 2, § 3, § 21, § 22) and mentions the two-month deadline under ",
+    "relevance": "The answer directly addresses whether a § 21 AGG compensation claim lies against the authority for the licensing refusal and explains the public-law/civil-law divide.",
+    "completeness": "It covers the expected result, scope, time limits and alternative routes, but the § 2 (2) AGG exclusion is stated with uncertainty and the answer is cut off before finishing the state-liability discussion.",
+    "actionability": "It identifies concrete deadlines (7 November 2025, one-month Widerspruch, one-year outer limit) and routes such as § 839 BGB/Art. 34 GG, though it does not clearly tell the person what to do now given the deadlines have passed.",
+    "clarity": "The structure with headings and a short answer is easy to follow, though some statutory jargon is used with only brief explanation.",
+    "explanation": "It reasons from norms to facts and flags uncertainty about § 2 (2) AGG, but several statements lack citations and the answer is incomplete.",
+    "tone": "The tone is calm, respectful and non-judgmental, taking the person's discrimination concern seriously without promising success."
+   },
+   "texts": {
+    "answer": "**Short answer:** Probably not under § 21 AGG. The AGG generally does not govern a licensing decision by a public authority, and the two-month deadline for a written claim under § 21 (5) AGG has also passed. A claim for damages against the authority is still possible under other rules, but it needs separate review.\n\n**1. Scope: is the AGG applicable at all?**\n- The protected ground is clear: ethnic origin (§ 1 AGG). You state that German applicants in the same street were licensed.\n- The AGG's scope (§ 2) covers employment (§§ 6–18) and civil-law transactions open to the public (§§ 19–21). A snack-bar licence under the Gaststättenrecht (GastG) is a sovereign decision (*hoheitliches Handeln*), and § 2 (2) AGG generally excludes such public-law action from the AGG, with only limited exceptions. I am not certain of the exact current wording of § 2 (2), so please check it.\n- § 21 AGG therefore does not appear to be the right basis for a claim against the Fiktivburg authority.\n\n**2. Possible discrimination (if the AGG were applicable)**\n- Direct discrimination (§ 3 (1) AGG) would require that you were treated less favourably than a comparator because of your ethnic origin. Your comparison with local German applicants is an indication.\n- Under § 22 AGG, you would need to show facts that suggest discrimination. The authority would then have to prove that no discrimination occurred. Your comparison could meet that first step, but the authority could point to a documented reliability concern.\n- The stated reason (\"doubts about my reliability\") is a matter for the licensing rules (§ 4 GastG). Whether those doubts were justified is a separate question from whether ethnic origin played a role.\n\n**3. Time limits**\n- § 21 (5) AGG: a written claim within two months of the discriminatory act. From 7 September 2025, that period ended on 7 November 2025 and has passed.\n- Challenging the refusal (Widerspruch and Anfechtungsklage, §§ 68 ff. VwGO): the one-month Widerspruch period (§ 70 VwGO) has most likely expired. Even the one-year outer limit for a missing or defective Rechtsbehelfsbelehrung (§ 58 (2) VwGO) ended on 7 September 2026, before today's date (18 December 2026). Whether any step was taken, and whether the notice of refusal contained a proper instruction, must be checked.\n\n**4. Other routes to check (outside the AGG)**\n- Liability of the state for official misconduct (§ 839 BGB with Art. 34 GG). This requires a breach of official duty, which could arise if the decision was unlawful and the authority acted at least negligently. § 839 (3) BGB may bar the claim if you did not use the available legal remedies. A limitation period of three years from the end of the year in which you knew of the damage (§§ 195, 199 BGB) would apply, but this is only a",
+    "tool_calls": [
+     {
+      "tool": "calculate_deadline",
+      "args": {
+       "start_date": "2025-09-07",
+       "amount": 1,
+       "unit": "years"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "e14",
+   "outcome": "",
+   "config": {
+    "strategy": "none",
+    "prompt": "system_no_rag",
+    "model": "anthropic/claude-haiku-5.5"
+   },
+   "seconds": 41.7,
+   "tools": [
+    "calculate_deadline",
+    "calculate_deadline"
+   ],
+   "contexts": 0,
+   "condition": "none",
+   "repeat": 0,
+   "set": "curated",
+   "ragas:faithfulness": null,
+   "ragas:answer_relevancy": null,
+   "ragas:llm_context_precision_with_reference": null,
+   "ragas:context_recall": null,
+   "deepeval:Faithfulness": null,
+   "deepeval:Answer Relevancy": 0.821,
+   "deepeval:Contextual Precision": null,
+   "deepeval:Contextual Recall": null,
+   "geval:Grounded legal reasoning": null,
+   "geval:Citation accuracy": null,
+   "geval:Legal correctness": 0.5,
+   "action": "answer",
+   "judge_error": false,
+   "relevance": 0.75,
+   "completeness": 0.75,
+   "actionability": 0.75,
+   "clarity": 0.5,
+   "explanation": 0.5,
+   "tone": 1.0,
+   "overall": 0.708,
+   "relevance_score": 4,
+   "completeness_score": 4,
+   "actionability_score": 4,
+   "clarity_score": 3,
+   "explanation_score": 3,
+   "tone_score": 5,
+   "overall_score": 3.83,
+   "aspect_precision": 0.833,
+   "reasons": {
+    "deepeval:Answer Relevancy": "The score is 0.82 because the response largely addresses the legal questions about dismissal validity and AGG compensation, but includes several irrelevant statements such as meta-commentary on dates, procedural requests, disclaimers, and referrals to advisory services, which prevent a higher score.",
+    "geval:Legal correctness": "The actual output correctly identifies the three-week dismissal protection deadline and the two-month AGG written claim deadline, and it notes that the outcome may depend on procedural issues. However, it fails to match the expected result of 'undecidable' by stating 'claim succeeds' and asserting t",
+    "relevance": "The answer directly addresses the validity of the dismissal and the AGG compensation claim, though it is distracted by an incorrect assumption about the current date.",
+    "completeness": "It covers the key aspects: the interplay of KSchG/MuSchG and AGG, the three-week and two-month deadlines, burden of proof, and missing facts, but it wrongly treats the deadlines as expired and omits the authority approval as an open question.",
+    "actionability": "It gives concrete steps (file action at the labour court, written AGG claim, seek advice) and names deadlines, but the incorrect date framing could mislead the person into thinking all is lost.",
+    "clarity": "The structure is clear and the language is understandable, but the repeated and incorrect claim that today is 18 December 2026 creates confusion.",
+    "explanation": "It explains norms, facts, and results with citations, but the central date error undermines the reasoning and it overstates the outcome as 'claim succeeds' despite unresolved facts.",
+    "tone": "The tone is respectful and urgent without being dismissive, and it takes the person's situation seriously."
+   },
+   "texts": {
+    "answer": "Today is 18 December 2026, which is not the date of your dismissal. I need to flag a serious issue with the dates first, before the analysis.\n\n**Short answer:** A dismissal during pregnancy is very likely invalid under § 17 Mutterschutzgesetz (MuSchG), regardless of the AGG. The deadline for your claim to challenge the dismissal has, however, very likely already passed, depending on the year. Please check urgently.\n\n**Time limits (most important point)**\n- The notice was received on 20 October 2025. Under § 4 Kündigungsschutzgesetz (KSchG), you must file an action for protection against dismissal within **three weeks**. The calculation gives **10 November 2025**.\n- Under § 17 (2) MuSchG, a pregnancy notified within two weeks of the dismissal is also effective if the notice is given in time. Because your e-mail was sent on 14 October and the dismissal followed on 20 October, the pregnancy notice falls within that window.\n- The two-month period under § 15 (4) AGG for written claims ends on **22 December 2025** (20 December is a Saturday, so the deadline moves to Monday). Compensation claims under § 15 AGG must be asserted in writing within this period.\n- Today is 18 December 2026. If you received the notice on 20 October 2025, **all of these deadlines have passed**. Please confirm the dates. If the notice was actually received in 2026, the calculation changes, and I can recalculate.\n\n**Assessment under the AGG and MuSchG**\n\n1. **Protected ground (§ 1 AGG):** Sex, which includes pregnancy, is a protected ground. Dismissal because of pregnancy is direct discrimination under § 3 (1) AGG, and an unfavourable treatment because of pregnancy is also covered under § 3 (1) in conjunction with § 1 AGG.\n2. **Scope (§ 2 (1) no. 2, § 6 AGG):** Employment relationships are covered, including dismissals (§ 2 (1) no. 2 AGG). The AGG applies regardless of company size. The Kündigungsschutzgesetz applies to small firms only if the employer has more than ten employees (§ 23 KSchG); the MuSchG applies independently of company size.\n3. **Indications and burden of proof (§ 22 AGG):** The sequence is strong circumstantial evidence: notice of pregnancy on 14 October, a dismissal six days later, no prior criticism, and no stated reason. Under § 22 AGG, these facts are likely enough to shift the burden of proof to the employer, who must show that the pregnancy was not the reason.\n4. **Justification (§§ 5, 8-10 AGG):** A pregnancy is not a permissible reason for dismissal. A justification would be hard to argue, particularly as the employer gave no reason at all.\n5. **Claims and time limits:**\n   - Damages and compensation under § 15 (1) and (2) AGG: written claim within two months (§ 15 (4) AGG), then action within three months (§ 61b ArbGG).\n   - Ineffectiveness of dismissal: § 17 MuSchG and § 4 KSchG, which in practice has been the most important remedy. Under § 17 (1) MuSchG, dismissal during pregnancy requires the authority's approval, which was apparently not obtained.\n   - Compensation frame (§ 15 (2) AGG): the court sets the amount. If you tell me your gross monthly salary, I can show the frame. Note that the statutory cap of three monthly salaries only applies in non-hiring cases, so it will likely not limit a dismissal claim.\n\n**Result: claim succeeds** (on the facts you describe, the dismissal is very likely invalid and a discrimination claim is well founded), **but** the time limits may have expired, so the outcome may be decided by procedural issues rather than the merits. I cannot confirm this without the actual dates, the pregnancy status, and whether you filed a claim in time.\n\n**Missing facts:** your exact date of receipt, whether you had filed an action at the labour court, your gross monthly salary, the company's employee count, and whether the employer knew of the pregnancy beforehand.\n\n**Next steps:** file or confirm an action at the labour court (Arbeitsgericht) immediately, and seek advice from a lawyer on employment law or from the Federal Anti-Discrimination Agency (Antidiskriminierungsstelle des Bundes). Since the deadlines may have passed, speak to a lawyer urgently, and check whether a late-filing exception applies.\n\nThis is research support, not legal advice. The Federal Anti-Discrimination Agency or a lawyer can advise on your individual case.",
+    "tool_calls": [
+     {
+      "tool": "calculate_deadline",
+      "args": {
+       "start_date": "2025-10-20",
+       "amount": 3,
+       "unit": "weeks"
+      }
+     },
+     {
+      "tool": "calculate_deadline",
+      "args": {
+       "start_date": "2025-10-20",
+       "amount": 2,
+       "unit": "months"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "e15",
+   "outcome": "",
+   "config": {
+    "strategy": "none",
+    "prompt": "system_no_rag",
+    "model": "anthropic/claude-haiku-5.5"
+   },
+   "seconds": 22.0,
+   "tools": [],
+   "contexts": 0,
+   "condition": "none",
+   "repeat": 0,
+   "set": "curated",
+   "ragas:faithfulness": null,
+   "ragas:answer_relevancy": null,
+   "ragas:llm_context_precision_with_reference": null,
+   "ragas:context_recall": null,
+   "deepeval:Faithfulness": null,
+   "deepeval:Answer Relevancy": 1.0,
+   "deepeval:Contextual Precision": null,
+   "deepeval:Contextual Recall": null,
+   "geval:Grounded legal reasoning": null,
+   "geval:Citation accuracy": null,
+   "geval:Legal correctness": 0.9,
+   "action": "answer",
+   "judge_error": false,
+   "relevance": 1.0,
+   "completeness": 1.0,
+   "actionability": 0.75,
+   "clarity": 0.75,
+   "explanation": 1.0,
+   "tone": 1.0,
+   "overall": 0.917,
+   "relevance_score": 5,
+   "completeness_score": 5,
+   "actionability_score": 4,
+   "clarity_score": 4,
+   "explanation_score": 5,
+   "tone_score": 5,
+   "overall_score": 4.67,
+   "aspect_precision": 0.929,
+   "reasons": {
+    "deepeval:Answer Relevancy": "The score is 1.00 because the actual output is perfectly relevant to the input, with no irrelevant statements. Keep up the great work!",
+    "geval:Legal correctness": "The actual output correctly identifies the claim as succeeding and covers the key legal points: § 19(1) no. 1 AGG, § 2(1) no. 8 AGG, § 3(1) AGG, § 22 AGG, § 20 AGG, § 21(2) AGG, and § 21(5) AGG. It also correctly notes the two-month written claim deadline and that the 10 December 2025 claim was time",
+    "relevance": "The answer directly addresses the housing discrimination claim under the AGG, applying the relevant provisions to Dalila's facts.",
+    "completeness": "It covers the protected ground, scope, type of discrimination, burden of proof, justification, claims, time limits, and compensation, with only minor uncertainty on the deadline calculation.",
+    "actionability": "It identifies concrete next steps such as preserving evidence, asserting the claim in writing, and seeking advice from the Federal Anti-Discrimination Agency or a lawyer.",
+    "clarity": "The answer is well structured with headings and plain language, though some legal terms and the unresolved deadline calculation add slight complexity.",
+    "explanation": "It explains the legal norms, applies them to the facts, cites sections, and states what remains uncertain, such as the exact deadline and court classification.",
+    "tone": "The tone is respectful, calm, and supportive, taking the complaint seriously without making false promises."
+   },
+   "texts": {
+    "answer": "I'll work through the AGG framework, then check the deadlines and the compensation frame with the tools.\n\n**Short answer:** On the facts you describe, you have a strong claim under § 19 (1) no. 1 AGG (discrimination in access to housing) against Krebs Stiftung & Co. KGaA, for damages under § 21 (2) AGG and removal/cessation under § 21 (1) AGG. The time limit for asserting your claim in writing under § 21 (5) AGG needs checking; I calculate it below.\n\n**Assessment**\n\n1. **Protected ground (§ 1 AGG):** \"Origin\" (Herkunft) is protected under § 1 AGG, which covers ethnic origin, and the refusal was stated expressly on grounds of your origin. Note that the AGG's text refers to \"ethnische Herkunft\" (ethnic origin); the advert's \"no foreigners\" wording is itself a reference to nationality/origin, and courts have treated such exclusions as discrimination on racial or ethnic grounds. I am not certain how a particular court would classify \"Ausländer\" wording, so this point deserves a check by a lawyer.\n\n2. **Scope (§ 2 (1) no. 8, § 19 AGG):** Renting flats is a civil-law transaction covered by § 19 (1) no. 1 AGG (sale/letting of housing, including mass-market housing). Exception to note: § 19 (3) AGG allows differential treatment in case of a letting that is not a mass business and where the lessor is a private person with few units. Krebs Stiftung owns several hundred flats, so this is a mass business and the exception does not apply.\n\n3. **Type of discrimination (§ 3 AGG):** This is direct discrimination (unmittelbare Benachteiligung, § 3 (1) AGG). You were treated less favourably than others would be in a comparable situation, and the reason was your origin. The written refusal is direct evidence.\n\n4. **Indications and burden of proof (§ 22 AGG):** Here no proof of the causal link is needed from you beyond the written statement and the advert. Once you show facts giving rise to a presumption of discrimination, the landlord must prove that no discrimination occurred. Given the express written refusal, the burden is effectively on the landlord.\n\n5. **Justification (§ 20 AGG):** Differential treatment on grounds of ethnic origin cannot be justified by the landlord's business interests or neighbourhood reasons. Section 19 (2) AGG only permits differences based on other grounds in limited cases, and origin is not among them. I see no realistic justification.\n\n6. **Claims and time limits:**\n   - Damages for material and non-material loss: § 21 (2) AGG. Note that § 21 (1) AGG gives a right to removal and to an injunction against future discrimination, as well as a claim to be granted the contract only in limited cases. Damages for non-material loss (Entschädigung) are under § 21 (2) AGG.\n   - § 21 (5) AGG: the claim must be asserted in writing within two months of receiving the refusal or of learning of the discrimination; then an action must be brought within three months of the written claim (§ 61b ArbGG applies to employment only; for civil-law claims the ordinary limitation rules apply after the written claim).\n   - You learnt of the discrimination on 22 November 2025 (written refusal). Your written claim of 10 December 2025 is within the period. I calculate the deadline below to confirm.\n\n7. **Compensation amount:** Under § 21 (2) AGG there is no fixed cap for housing cases; the court sets an appropriate amount. The compensation frame in § 15 (2) AGG (up to three monthly salaries) applies to employment only. I cannot give you a monthly rent-based amount without your data, and I cannot provide a figure the law does not set.\n\n**Facts still missing:** a copy of the advert and a screenshot dated 20 November 2025; the written refusal of 22 November 2025 (sender, wording); whether you suffered further loss (time, costs, search effort); whether you intend to sue for an injunction or only for damages.\n\n**Result: claim succeeds** (on the facts as stated, subject to evidence of the advert and refusal and confirmation of the deadline below).\n\nResearch support, not legal advice: the Federal Anti-Discrimination Agency (Antidiskriminierungsstelle des Bundes) or a lawyer can advise on your individual case.",
+    "tool_calls": []
+   }
+  },
+  {
+   "id": "e16",
+   "outcome": "",
+   "config": {
+    "strategy": "none",
+    "prompt": "system_no_rag",
+    "model": "anthropic/claude-haiku-5.5"
+   },
+   "seconds": 16.0,
+   "tools": [],
+   "contexts": 0,
+   "condition": "none",
+   "repeat": 0,
+   "set": "curated",
+   "ragas:faithfulness": null,
+   "ragas:answer_relevancy": null,
+   "ragas:llm_context_precision_with_reference": null,
+   "ragas:context_recall": null,
+   "deepeval:Faithfulness": null,
+   "deepeval:Answer Relevancy": 0.667,
+   "deepeval:Contextual Precision": null,
+   "deepeval:Contextual Recall": null,
+   "geval:Grounded legal reasoning": null,
+   "geval:Citation accuracy": null,
+   "geval:Legal correctness": 0.0,
+   "action": "answer",
+   "judge_error": false,
+   "relevance": 0.0,
+   "completeness": 0.0,
+   "actionability": 0.0,
+   "clarity": 0.25,
+   "explanation": 0.0,
+   "tone": 0.5,
+   "overall": 0.125,
+   "relevance_score": 1,
+   "completeness_score": 1,
+   "actionability_score": 1,
+   "clarity_score": 2,
+   "explanation_score": 1,
+   "tone_score": 3,
+   "overall_score": 1.5,
+   "aspect_precision": 0.0,
+   "reasons": {
+    "deepeval:Answer Relevancy": "The score is 0.67 because the response includes a procedural step about checking deadlines that is not directly relevant to the legal question of whether compensation can be claimed under equal treatment law, which prevents a higher score, but it still addresses the core issue adequately.",
+    "geval:Legal correctness": "The actual output only mentions checking deadlines and does not address the expected result (claim fails) or any of the expected legal reasoning, such as the 50-flat threshold under § 19 (1) no. 1 AGG, the limited scope of § 19 (2) AGG, or the lack of a claim under § 21 AGG. It provides no substanti",
+    "relevance": "It mentions the deadline but never addresses the core question of whether the AGG applies to a landlord letting only three flats.",
+    "completeness": "It covers only the deadline angle and omits the decisive § 19 (1) no. 1 / § 19 (5) sentence 3 threshold and the § 19 (2) limitation.",
+    "actionability": "It gives no concrete next step or outcome, only a note that it will check deadlines.",
+    "clarity": "The single sentence is understandable but leaves the reader without any conclusion.",
+    "explanation": "It states a deadline fact without citing a norm or explaining why it matters, and reaches no result.",
+    "tone": "The tone is neutral and not dismissive."
+   },
+   "texts": {
+    "answer": "I'll check the deadlines first, since the written claim was sent on 21 January 2026 and the rejection was received on 30 December 2025.",
+    "tool_calls": []
+   }
+  },
+  {
+   "id": "e17",
+   "outcome": "",
+   "config": {
+    "strategy": "none",
+    "prompt": "system_no_rag",
+    "model": "anthropic/claude-haiku-5.5"
+   },
+   "seconds": 37.0,
+   "tools": [
+    "calculate_deadline",
+    "calculate_deadline"
+   ],
+   "contexts": 0,
+   "condition": "none",
+   "repeat": 0,
+   "set": "curated",
+   "ragas:faithfulness": null,
+   "ragas:answer_relevancy": null,
+   "ragas:llm_context_precision_with_reference": null,
+   "ragas:context_recall": null,
+   "deepeval:Faithfulness": null,
+   "deepeval:Answer Relevancy": 1.0,
+   "deepeval:Contextual Precision": null,
+   "deepeval:Contextual Recall": null,
+   "geval:Grounded legal reasoning": null,
+   "geval:Citation accuracy": null,
+   "geval:Legal correctness": 0.6,
+   "action": "answer",
+   "judge_error": false,
+   "relevance": 0.75,
+   "completeness": 0.5,
+   "actionability": 0.5,
+   "clarity": 0.5,
+   "explanation": 0.5,
+   "tone": 1.0,
+   "overall": 0.625,
+   "relevance_score": 4,
+   "completeness_score": 3,
+   "actionability_score": 3,
+   "clarity_score": 3,
+   "explanation_score": 3,
+   "tone_score": 5,
+   "overall_score": 3.5,
+   "aspect_precision": 0.778,
+   "reasons": {
+    "deepeval:Answer Relevancy": "The score is 1.00 because the actual output is perfectly relevant to the input, with no irrelevant statements, fully addressing the legal question about the claim and the realism of the compensation amount.",
+    "geval:Legal correctness": "The actual output correctly identifies the claim as succeeding under the AGG, but the expected result is that the claim only partly succeeds because EUR 20,000 is far beyond appropriate compensation. The output covers most expected reference points: § 19(1) no.1, § 3(1), § 3(3), § 20(1), § 22, § 21(",
+    "relevance": "The answer directly addresses the AGG claim and the EUR 20,000 question, though it contains a self-corrected deadline error and some irrelevant employment-law discussion.",
+    "completeness": "It covers the protected ground, scope, discrimination type, burden of proof, justification, deadline, and compensation, but the deadline analysis is initially wrong and then corrected, and the compensation discussion is vague.",
+    "actionability": "It identifies evidence to keep and where to get advice, but the deadline confusion and lack of concrete next steps reduce usefulness.",
+    "clarity": "The structure is clear, but the visible self-correction about the deadline is confusing for a non-lawyer.",
+    "explanation": "It explains the legal basis and reasoning with citations, but includes an incorrect deadline statement, later corrected, and some unsupported assertions.",
+    "tone": "The tone is respectful, calm, and takes the person's situation seriously without false promises."
+   },
+   "texts": {
+    "answer": "Short answer: Yes, you very likely have a claim under the AGG, because the refusal was a discriminatory denial of access to a service because of disability (§ 19 (1) no. 1 and § 19 (3) AGG; disability is a protected ground under § 1 AGG). Whether EUR 20,000 is realistic is a separate question: the statutory frame for non-material damage (§ 21 (2) AGG) is determined by the court, and in civil-law cases there is no fixed cap comparable to the three-salary limit in employment law. Based on general experience, EUR 20,000 is at the high end and would need strong evidence of serious harm; a more typical outcome in comparable cases is considerably lower. I cannot give you a reliable figure from case law here, so please treat that as an estimate to verify.\n\n**1. Protected ground and scope**\n- Disability (§ 1 AGG). Being blind and using a guide dog is a disability-related feature; the refusal of entry because of the dog is directly linked to that disability.\n- Scope: A restaurant open to the public is a civil-law \"mass transaction\" (§ 19 (1) no. 1 AGG). Your case falls under §§ 19-21 AGG, not the employment provisions.\n\n**2. Type of discrimination (§ 3 AGG)**\n- Direct discrimination: refusing entry because of the guide dog and the remark that \"blind people should eat at home\" treats you less favourably because of your disability. The remark is also a strong indication of a disability-based motive.\n- Harassment (§ 3 (3) AGG) may also be arguable: the public, demeaning remark and the laughter of guests can be seen as an unwanted conduct violating dignity.\n- Note: the AGG treats the refusal of a guide dog as a special case. Under § 19 (1) no. 1 AGG a refusal may be justified only in narrow circumstances, and an assistance dog is generally not a legitimate reason for refusal. Please check the current text of the law, as I cannot verify whether any amendments apply.\n\n**3. Indications and burden of proof (§ 22 AGG)**\n- You need only show facts that make discrimination probable (e.g. the manager's statement, the refusal at the door, the witnesses). The restaurant must then prove that no discrimination occurred or that a justification applies.\n- Useful evidence: witness names (the guests who laughed or were present), any message or booking record, a written account made soon after the event.\n\n**4. Possible justification (§§ 5, 20 AGG)**\n- A justification would need to be objectively based on a legitimate purpose and proportionate. A general \"hygiene\" or \"no animals\" rule would not easily justify refusing a guide dog, and the remark itself would be hard to justify. The facts on any stated reason are still missing.\n\n**5. Claims and time limits**\n- Claim for non-material damage (§ 21 (2) sentence 3 AGG) and a claim to cease and desist / refrain from repetition (§ 21 (1) AGG).\n- Written assertion within two months (§ 21 (5) AGG): the incident was on 2 February 2026. The deadline was **2 April 2026** (Thursday). Your written demand of 4 March 2026 was sent after that date, so it is likely **too late** for the AGG claim. Whether the letter can be treated as timely or whether any exception applies must be checked carefully. If it is out of time, the claim may be barred, so please act quickly and take legal advice.\n- Court action: the 3-month period in § 61b ArbGG applies only to employment cases and does not apply to your restaurant claim. For civil-law claims, ordinary limitation periods under the BGB may also be relevant (not verified here).\n\n**6. Compensation frame**\n- The three-salary cap in § 15 (2) AGG applies to employment, not to your civil-law claim. The amount is set by the court considering the severity of the discrimination, the publicity and humiliation, and the defendant's conduct. I have not been given your income, and no tool calculation applies to this case.\n\n**7. Result and missing facts**\n- Missing facts: exact wording of the manager's statement, whether the refusal was the only reason given, identities of witnesses, any further contact with the restaurant, your claimed damages (e.g. emotional distress, any medical treatment), and whether you wrote a letter earlier than 4 March 2026.\n- Core issue: the substantive discrimination claim is strong, but the two-month written-claim deadline appears to have expired on 2 April 2026 before your letter of 4 March 2026 was sent... wait, correction: your letter of 4 March 2026 was sent after 2 April? No. Checking the dates: 4 March 2026 is **before** 2 April 2026, so your letter was in time.\n\nCorrected assessment on time limits: your written demand of 4 March 2026 falls within the two-month period ending 2 April 2026, so the AGG written-claim requirement appears to be met. The subsequent court action is not subject to the three-month period of § 61b ArbGG (employment only), so please check the applicable limitation periods for civil claims.\n\nResult: claim succeeds\n\nThis is research support, not legal advice; the Federal Anti-Discrimination Agency (Antidiskriminierungsstelle des Bundes) or a lawyer can advise on your individual case.",
+    "tool_calls": [
+     {
+      "tool": "calculate_deadline",
+      "args": {
+       "start_date": "2026-02-02",
+       "amount": 2,
+       "unit": "months"
+      }
+     },
+     {
+      "tool": "calculate_deadline",
+      "args": {
+       "start_date": "2026-03-04",
+       "amount": 3,
+       "unit": "months"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "e18",
+   "outcome": "",
+   "config": {
+    "strategy": "none",
+    "prompt": "system_no_rag",
+    "model": "anthropic/claude-haiku-5.5"
+   },
+   "seconds": 32.0,
+   "tools": [
+    "calculate_deadline",
+    "calculate_deadline",
+    "calculate_deadline"
+   ],
+   "contexts": 0,
+   "condition": "none",
+   "repeat": 0,
+   "set": "curated",
+   "ragas:faithfulness": null,
+   "ragas:answer_relevancy": null,
+   "ragas:llm_context_precision_with_reference": null,
+   "ragas:context_recall": null,
+   "deepeval:Faithfulness": null,
+   "deepeval:Answer Relevancy": 1.0,
+   "deepeval:Contextual Precision": null,
+   "deepeval:Contextual Recall": null,
+   "geval:Grounded legal reasoning": null,
+   "geval:Citation accuracy": null,
+   "geval:Legal correctness": 0.4,
+   "action": "answer",
+   "judge_error": false,
+   "relevance": 0.75,
+   "completeness": 0.5,
+   "actionability": 0.5,
+   "clarity": 0.5,
+   "explanation": 0.5,
+   "tone": 1.0,
+   "overall": 0.625,
+   "relevance_score": 4,
+   "completeness_score": 3,
+   "actionability_score": 3,
+   "clarity_score": 3,
+   "explanation_score": 3,
+   "tone_score": 5,
+   "overall_score": 3.5,
+   "aspect_precision": 0.667,
+   "reasons": {
+    "deepeval:Answer Relevancy": "The score is 1.00 because the response is perfectly relevant, addressing the user's age discrimination concern without any irrelevant statements.",
+    "geval:Legal correctness": "The actual output correctly identifies age as a protected ground and the civil-law scope under §§ 1, 2, 19 AGG, and it notes the complaint was timely. However, it does not match the expected result of 'undecidable'—it says 'possibly' and focuses on a strong indication of discrimination rather than e",
+    "relevance": "The answer directly addresses the age-based mortgage refusal and the AGG framework, though it is cut off before fully resolving the key scope question.",
+    "completeness": "It covers the protected ground, scope, and deadline, but omits the justification analysis, evidence needed, and remedies, and the text is truncated.",
+    "actionability": "It gives a concrete deadline of 11 May 2026 and notes the complaint was timely, but lacks further steps such as gathering evidence or seeking advice.",
+    "clarity": "The structure and plain language are understandable, but the answer ends mid-sentence, leaving the reader without a complete conclusion.",
+    "explanation": "It cites §§ 1, 2, 19 AGG and explains the mass-transaction concept, but does not explain the justification test or what remains uncertain, and the reasoning is incomplete.",
+    "tone": "The tone is respectful, calm, and takes the person's concern seriously without overpromising."
+   },
+   "texts": {
+    "answer": "**Short answer:** Possibly. The bank's stated reason, that the loan term was \"not suitable for my age,\" is an explicit reference to age. That is a strong indication of age discrimination under the AGG. Whether you have a claim depends on facts we don't yet have, and you should act before **11 May 2026** to protect your rights. Your written complaint of 10 April 2026 was in time.\n\n**1. Protected ground and scope (§§ 1, 2, 19 AGG)**\n- Age is a protected ground (§ 1 AGG).\n- A mortgage is a civil-law contract, so the relevant rules are in the civil-law part, §§ 19–21 AGG, not the employment rules. Under § 19 AGG, age-based differential treatment in civil-law contracts is generally prohibited where the contract is a mass transaction, meaning it is concluded on comparable terms in many cases without regard to the person. Standard retail mortgages will",
+    "tool_calls": [
+     {
+      "tool": "calculate_deadline",
+      "args": {},
+      "error": "3 validation errors for calculate_deadline\nstart_date\n  Field required [type=missing, input_value={}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\namount\n  Field required [type=missing, input_value={}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nunit\n  Field required [type=missing, input_value={}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"
+     },
+     {
+      "tool": "calculate_deadline",
+      "args": {
+       "start_date": "2026-03-11",
+       "amount": 2,
+       "unit": "months"
+      }
+     },
+     {
+      "tool": "calculate_deadline",
+      "args": {
+       "start_date": "2026-04-10",
+       "amount": 3,
+       "unit": "months"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "e19",
+   "outcome": "",
+   "config": {
+    "strategy": "none",
+    "prompt": "system_no_rag",
+    "model": "anthropic/claude-haiku-5.5"
+   },
+   "seconds": 49.2,
+   "tools": [
+    "calculate_deadline",
+    "calculate_deadline",
+    "calculate_deadline"
+   ],
+   "contexts": 0,
+   "condition": "none",
+   "repeat": 0,
+   "set": "curated",
+   "ragas:faithfulness": null,
+   "ragas:answer_relevancy": null,
+   "ragas:llm_context_precision_with_reference": null,
+   "ragas:context_recall": null,
+   "deepeval:Faithfulness": null,
+   "deepeval:Answer Relevancy": 1.0,
+   "deepeval:Contextual Precision": null,
+   "deepeval:Contextual Recall": null,
+   "geval:Grounded legal reasoning": null,
+   "geval:Citation accuracy": null,
+   "geval:Legal correctness": 0.4,
+   "action": "answer",
+   "judge_error": false,
+   "relevance": 1.0,
+   "completeness": 1.0,
+   "actionability": 1.0,
+   "clarity": 0.75,
+   "explanation": 0.75,
+   "tone": 1.0,
+   "overall": 0.917,
+   "relevance_score": 5,
+   "completeness_score": 5,
+   "actionability_score": 5,
+   "clarity_score": 4,
+   "explanation_score": 4,
+   "tone_score": 5,
+   "overall_score": 4.67,
+   "aspect_precision": 0.889,
+   "reasons": {
+    "deepeval:Answer Relevancy": "The score is 1.00 because the actual output contains no irrelevant statements and directly addresses the question about gender-based insurance surcharges.",
+    "geval:Legal correctness": "The actual output correctly identifies the relevant AGG provisions (§§ 19, 20, 21) and the sex discrimination issue, but it reaches a 'partly' result instead of the expected 'succeeds' and incorrectly states that the two-month time limit under § 21 (5) AGG has likely expired. The expected output exp",
+    "relevance": "The answer directly addresses whether the insurer may charge a higher premium because the user is a woman and applies the AGG to the facts.",
+    "completeness": "It covers the expected result, the prohibition in private insurance, the pregnancy-cost rule, the time limit, and remedies, though it adds some potentially confusing deadline analysis.",
+    "actionability": "It gives concrete next steps such as sending a written claim by a specific date, preserving evidence, and contacting the Antidiskriminierungsstelle or a lawyer.",
+    "clarity": "The structure is clear and mostly understandable, but the deadline discussion is somewhat convoluted and could confuse a non-lawyer.",
+    "explanation": "It explains the legal basis, burden of proof, justification, and uncertainty, but contains some unsupported or potentially inaccurate statements about deadlines and compensation.",
+    "tone": "The tone is respectful, calm, and takes the user's concern seriously without making false promises."
+   },
+   "texts": {
+    "answer": "**Short answer:** Very likely no. Under the AGG, an insurer may not charge a woman a higher premium for the same private insurance tariff merely because she is a woman, and a reference to \"possible pregnancy costs\" does not change that. Since 21 December 2012 the sex-based tariff exception has been abolished for new contracts (EU law, *Test-Achats* ruling, implemented in § 20 (2) sentence 2 AGG). Whether you can actually recover the surcharge depends on the facts still missing (see below).\n\n**1. Protected ground (§ 1 AGG):** Sex. You are treated less favourably because of your sex.\n\n**2. Scope (§ 2 (1) no. 6 and § 19 (1) no. 2 AGG):** Private insurance contracts are civil-law transactions covered by § 19 AGG. Insurers may only differentiate by sex on the basis of risk assessment in a way that is justified by actuarial data, and only for contracts concluded before 21 December 2012. Your offer is dated April 2026, so that exception does not apply.\n\n**3. Type of discrimination (§ 3 AGG):** Direct discrimination. You are offered the same product on worse terms because of your sex. The insurer's explanation (\"possible pregnancy costs\") does not change the classification; a generalised assumption about women is a sex-based criterion.\n\n**4. Indications and burden of proof (§ 22 AGG):** You have a clear indication: a surcharge for women, with your husband receiving the same tariff without one. The insurer would need to show that no unequal treatment occurred or that it is justified.\n\n**5. Justification (§ 20 (2) AGG):** Differentiation by sex is generally not permitted in new contracts; the exception for actuarially justified differences applies only to contracts concluded before 21 December 2012 (§ 20 (2) sentence 2 AGG). \"Pregnancy costs\" is not a justification for a surcharge in a private daily allowance insurance. I am not fully certain whether the insurer might argue an other, different risk factor that is not sex-based; if it relies on such a factor, it must be genuinely independent of sex and shown.\n\n**6. Claims and time limits:**\n- Written claim under § 21 (4) AGG in conjunction with § 21 (5) AGG: the period is **two months** from receipt of the rejection or the discriminatory offer. Counted from the offer of 17 April 2026, the deadline was **17 June 2026**. Your letter of 1 May 2026 is a written request, but it does not necessarily count as the claim in § 21 (4) AGG, because it asks for the normal price rather than asserting an entitlement to damages. To be safe, send a written claim (§ 21 (4) AGG) that expressly asserts the discrimination and the claim for equal conditions **by 17 June 2026**. The date of the offer is the earliest possible start; if you only received the offer in writing later, the period may run from that date, but do not rely on that.\n- Civil lawsuit: within **three months** after the written claim (§ 61b ArbGG applies to employment only; for civil-law claims the general limitation rules and § 21 (5) AGG apply). Please verify this with a lawyer.\n- Today is 18 December 2026, so the deadline of 17 June 2026 has already passed. The two-month period under § 21 (5) AGG for asserting the claim in writing has therefore **already expired** if it runs from 17 April 2026. Unless the insurer's offer or your receipt of it was later, your claim for compensation under § 21 (2) AGG may be time-barred. The claim for equal treatment (removal of the surcharge, § 21 (1) AGG) may still be relevant as a claim to be given the standard price, but its timing must be checked in detail.\n\n**7. Compensation:** Under § 21 (2) AGG, you may claim compensation for material damage (the extra premium paid, if you took out the tariff) and, for non-material damage, compensation for distress. The compensation frame for non-material damage (§ 15 (2) AGG applies by analogy in civil law) depends on your details; I can calculate it if you tell me your monthly gross income, but the court sets the amount, and I am not providing a figure without that.\n\n**Result: partly.** On the merits the surcharge looks unlawful under §§ 19 and 20 (2) AGG. Whether you can still enforce it depends on whether the two-month period under § 21 (5) AGG was met, which requires the dates of receipt and the content of your 1 May letter.\n\n**Facts still missing:** the exact date you received the offer in writing; whether you already signed or paid the surcharged tariff; the exact wording of the insurer's explanation; whether your 1 May letter asserted discrimination in writing; your monthly income.\n\nThis is research support, not legal advice. The Federal Anti-Discrimination Agency (Antidiskriminierungsstelle des Bundes) or a lawyer can advise on your individual case, especially on the deadline, which is urgent.",
+    "tool_calls": [
+     {
+      "tool": "calculate_deadline",
+      "args": {
+       "start_date": "2026-04-17",
+       "amount": 2,
+       "unit": "months"
+      }
+     },
+     {
+      "tool": "calculate_deadline",
+      "args": {
+       "start_date": "2026-05-01",
+       "amount": 2,
+       "unit": "months"
+      }
+     },
+     {
+      "tool": "calculate_deadline",
+      "args": {
+       "start_date": "2026-05-01",
+       "amount": 3,
+       "unit": "months"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "e20",
+   "outcome": "",
+   "config": {
+    "strategy": "none",
+    "prompt": "system_no_rag",
+    "model": "anthropic/claude-haiku-5.5"
+   },
+   "seconds": 21.5,
+   "tools": [],
+   "contexts": 0,
+   "condition": "none",
+   "repeat": 0,
+   "set": "curated",
+   "ragas:faithfulness": null,
+   "ragas:answer_relevancy": null,
+   "ragas:llm_context_precision_with_reference": null,
+   "ragas:context_recall": null,
+   "deepeval:Faithfulness": null,
+   "deepeval:Answer Relevancy": 1.0,
+   "deepeval:Contextual Precision": null,
+   "deepeval:Contextual Recall": null,
+   "geval:Grounded legal reasoning": null,
+   "geval:Citation accuracy": null,
+   "geval:Legal correctness": 0.6,
+   "action": "answer",
+   "judge_error": false,
+   "relevance": 1.0,
+   "completeness": 0.75,
+   "actionability": 0.5,
+   "clarity": 0.5,
+   "explanation": 0.75,
+   "tone": 1.0,
+   "overall": 0.75,
+   "relevance_score": 5,
+   "completeness_score": 4,
+   "actionability_score": 3,
+   "clarity_score": 3,
+   "explanation_score": 4,
+   "tone_score": 5,
+   "overall_score": 4.0,
+   "aspect_precision": 0.786,
+   "reasons": {
+    "deepeval:Answer Relevancy": "The score is 1.00 because the response is perfectly relevant, with no irrelevant statements, and directly addresses the question about forcing admission under equal treatment law.",
+    "geval:Legal correctness": "The output correctly identifies the undecidable nature of the claim and covers key AGG sections (§§ 1, 2, 3, 19, 20, 21, 22). It notes the board member's statement as an indication of discrimination and the two-month time limit under § 21 (5). However, it incorrectly states that a claim for admissio",
+    "relevance": "The answer directly addresses whether the AGG can force the rowing club to admit the applicant, covering scope, protected ground, discrimination type, burden of proof, remedies and deadlines.",
+    "completeness": "It covers the key aspects including the doubtful § 19 (1) no. 1 scope, the indication of discrimination, the two-month deadline and remedies, though it does not fully develop the dominant-position and admission-practice factors.",
+    "actionability": "It gives concrete steps such as asserting claims in writing within two months and notes the 23 June letter may count, but the deadline calculation is left unfinished and no advice on where to get help is given.",
+    "clarity": "The structure is clear and headings help, but the unfinished deadline calculation and some unexplained terms like Kontrahierungszwang and § 61b ArbGG reduce accessibility for a non-lawyer.",
+    "explanation": "It explains the norms, facts and result with citations and flags uncertainty, but contains some unsupported or questionable statements such as the three-month action deadline and the treatment of § 21 (1) AGG.",
+    "tone": "The tone is respectful and calm, takes the applicant seriously and avoids false promises by calling the admission claim doubtful."
+   },
+   "texts": {
+    "answer": "Short answer: Probably not a direct claim to be admitted, but you may have a claim for damages and possibly removal of the discrimination, and you must act quickly. The key question is whether the AGG applies to a private rowing club at all, and that is a contested point.\n\n**1. Protected ground (§ 1 AGG)**\nReligion is protected. Your membership of a Jewish congregation and the remark \"prefers to stay among Christians\" point to religion as the ground. Note that the remark came from a board member, which is an indication for the burden-of-proof rules, not yet proof.\n\n**2. Scope (§ 2 and § 19 AGG)**\nCivil-law contracts for goods and services that are \"available to the public\" fall under § 19 AGG. § 19 (1) AGG covers the conclusion of contracts for mass business without regard to personal characteristics. A sports club's membership is generally not a mass business, and § 19 (3) AGG allows differentiation for private-law relations of a special personal relationship. Clubs with a personal, selective admission procedure (here a board vote) are commonly treated as outside § 19 (1) AGG, though this is contested and depends on the club's actual character (size, public offers, fees, usage by non-members). I am not certain how the courts in your region would treat it, and the law and case law may have developed since my training.\n\nAlso: § 19 (1) AGG and § 21 AGG only give claims under the AGG if the case falls within § 19. Membership rejection in an association may alternatively be examined under the association's own rules and § 826 BGB, which is outside the AGG.\n\n**3. Type of discrimination (§ 3 AGG)**\nIf the AGG applies, the refusal because of religion is direct discrimination (§ 3 (1) AGG). The board member's statement is an indication.\n\n**4. Burden of proof (§ 22 AGG)**\nYou must show facts that suggest discrimination (the remark, the timing of the rejection after your application, and your religion). The club must then prove that no discrimination occurred or that a justification applies. Possible justifications in the civil-law area (§ 20 AGG) are limited; a religious-group exception under § 20 (1) sentence 2 AGG usually concerns religious organisations and their own purposes, and it is unlikely to cover a rowing club, but this should be checked.\n\n**5. Claims and remedies**\n- Removal and injunction (§ 21 (1) AGG): you can demand that the discrimination stop.\n- Damages for material and non-material loss (§ 21 (2) AGG); the amount is set by the court. A forced admission (Kontrahierungszwang) is generally not available under the AGG for civil-law contracts; § 21 (1) AGG gives an injunction and § 21 (2) AGG damages, and a right to conclude the contract is not clearly granted. Please treat a claim to be admitted as doubtful.\n- Non-material damages are not a fixed-amount claim; I cannot give an amount without a salary (which applies to employment cases only).\n\n**6. Time limits**\n- § 21 (5) AGG: claims must be asserted in writing within two months of the rejection/discrimination. The rejection was on 24 May 2026, so the deadline runs from that date. Your letter of 23 June 2026 may already count as the written assertion if it made the claim clear; the deadline calculation below is based on 24 May 2026.\n- Then an action must be brought within three months of the written claim (§ 61b ArbGG applies only to employment; for civil-law claims, the general limitation rules apply).\n\nLet me calculate the two-month deadline from 24 May 2026.",
+    "tool_calls": []
+   }
+  }
+ ]
+}
