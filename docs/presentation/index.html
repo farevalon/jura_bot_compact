@@ -351,13 +351,13 @@
 
 <!-- 11 · Evaluation -->
 <section class="slide" data-group="Evaluation" data-title="RAG" data-focus="rag kb eval">
-  <div class="head"><div><div class="kicker">Results · RAG (E2, E4, E5)</div><h2>Retrieval makes the answers legally correct</h2></div><div class="mini"></div></div>
+  <div class="head"><div><div class="kicker">Results · RAG (E2, E4, E5)</div><h2>Retrieval improves legal correctness</h2></div><div class="mini"></div></div>
   <div class="cols">
     <div>
       <div class="legend"><span><i style="background:var(--s1)"></i>legal correctness (GEval)</span><span><i style="background:var(--s2)"></i>overall (judge)</span></div>
       <div class="chart" id="ch-e2" data-min="0" data-max="1"></div>
       <details class="data"><summary>Data table</summary><table><tr><th>Strategy</th><th class="num">Legal correctness</th><th class="num">Overall</th><th class="num">Citation accuracy</th></tr>
-        <tr><td>No RAG</td><td class="num">0.475</td><td class="num">0.624</td><td class="num">–</td></tr>
+        <tr><td>No RAG (re-run, 20 answers)</td><td class="num">0.565</td><td class="num">0.800</td><td class="num">–</td></tr>
         <tr><td>Keyword (BM25)</td><td class="num">0.723</td><td class="num">0.861</td><td class="num">0.382</td></tr>
         <tr><td>Semantic (vector)</td><td class="num">0.688</td><td class="num">0.847</td><td class="num">0.358</td></tr>
         <tr><td>Hybrid</td><td class="num">0.682</td><td class="num">0.828</td><td class="num">0.450</td></tr></table></details>
@@ -370,7 +370,7 @@
         <tr><td>one chunk per § section</td><td class="num">0.65</td><td class="num">0.90</td><td class="num">0.760</td></tr>
         <tr><td>Qwen3 embedding (E4 run)</td><td class="num">0.50</td><td class="num">0.85</td><td class="num">0.651</td></tr>
         <tr><td>jura_bot (before)</td><td class="num">–</td><td class="num">0.20</td><td class="num">0.157</td></tr></table>
-      <div class="callout">Any retrieval lifts legal correctness from <b>0.48</b> to <b>0.68–0.72</b>. The three strategies are close on the answers; hybrid
+      <div class="callout">Retrieval raises legal correctness by <b>+0.12 to +0.16</b> over No RAG (significant for keyword and dense; No RAG re-run after a fix, the first run had 12 of 40 empty answers). The three strategies are close on the answers; hybrid
         cites best (0.45) and is never significantly worse, so it stays. Faithfulness: DeepEval 0.99 vs RAGAS 0.58–0.62 on the same answers (two definitions).</div>
     </div>
   </div>
@@ -483,8 +483,7 @@
   <div class="head"><div><div class="kicker">Conclusion</div><h2>Back to the motivation: what was achieved</h2></div><div class="mini"></div></div>
   <table>
     <tr><th style="width:24%">Motivation</th><th>What the app does now (measured)</th></tr>
-    <tr><td>1 · The law is hard to apply</td><td>Assessments in the AGG structure, grounded in the statute and 100 cases: legal correctness 0.68–0.72 with RAG vs 0.48
-      without; the expert rated the answers legally correct 0.95.</td></tr>
+    <tr><td>1 · The law is hard to apply</td><td>Assessments in the AGG structure, grounded in the statute and 100 cases: legal correctness +0.12 to +0.16 with retrieval (0.68–0.72 vs 0.57 without); the expert rated the answers legally correct 0.95.</td></tr>
     <tr><td>2 · Deadlines are short</td><td>The deadline tool computes the § 15 (4) AGG and § 61b ArbGG dates; missing dates are asked for, not guessed.</td></tr>
     <tr><td>3 · Counselling time is scarce</td><td>A first assessment in under a minute for about $0.006, with comparable cases, the facts still missing and the
       next steps, for the counsellor to check.</td></tr>
@@ -631,7 +630,7 @@ barChart("ch-e1", [
   { label: "§ section precision", series: P(0.353, 0.542, 0.515) } ], [0, 0.25, 0.5, 0.75, 1]);
 const S = (a, b) => [{ v: a, c: "var(--s1)", name: "legal correctness" }, { v: b, c: "var(--s2)", name: "overall" }];
 barChart("ch-e2", [
-  { label: "No RAG", series: S(0.475, 0.624) }, { label: "Keyword (BM25)", series: S(0.723, 0.861) },
+  { label: "No RAG (re-run)", series: S(0.565, 0.800) }, { label: "Keyword (BM25)", series: S(0.723, 0.861) },
   { label: "Semantic (vector)", series: S(0.688, 0.847) }, { label: "Hybrid", series: S(0.682, 0.828) } ], [0, 0.25, 0.5, 0.75, 1]);
 const M = (a, b, c) => [{ v: a, c: "var(--s1)", name: "Haiku" }, { v: b, c: "var(--s2)", name: "DeepSeek" }, { v: c, c: "var(--s3)", name: "Gemini" }];
 barChart("ch-e3", [

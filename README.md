@@ -34,7 +34,7 @@ session view and a Settings view (opened from the sidebar), and the same corpus 
   advice) and a referral to an anti-discrimination office or a lawyer.
 - **How:** LangChain + OpenRouter (Claude Haiku 5.5 by default), advanced RAG (query translation, filters, hybrid
   search with RRF), four tools in a capped loop, security layers, Streamlit, deployed on Render.
-- **Measured:** a frozen baseline (E1–E5). With retrieval, legal correctness rises from 0.48 to 0.68–0.72; the
+- **Measured:** a frozen baseline (E1–E5). Retrieval raises legal correctness by 0.12–0.16 over No RAG (0.57); the
   gold page is among the first five in 90% of the questions (jura_bot: 20%). A legal expert rated 30 answers at
   0.95, the same level as the LLM judge (0.94), but the judge cannot rank answers like the expert (kappa ≈ 0):
   [baseline reference](docs/baseline.md).

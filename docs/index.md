@@ -22,7 +22,7 @@ both projects can be compared.
       referral to an office or a lawyer.
     - **How:** LangChain + OpenRouter, advanced RAG (query translation, filters, hybrid search with RRF), four
       tools, security layers, Streamlit on Render.
-    - **Measured:** retrieval lifts legal correctness from 0.48 to 0.68–0.72; a legal expert rated the answers
+    - **Measured:** retrieval raises legal correctness by 0.12–0.16 over No RAG (0.57); a legal expert rated the answers
       0.95, the LLM judge 0.94 (same level, no agreement on the ranking): [Baseline reference](baseline.md).
     - **Presentation:** [16 interactive slides](presentation/index.html) (motivation, system, results, outcome).
 
